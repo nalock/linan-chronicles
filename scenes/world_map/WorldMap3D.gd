@@ -7,7 +7,8 @@ extends Node3D
 
 const MAP_W := 260.0
 const MAP_D := 156.6
-const ELEV_SCALE := 10.5
+const SEA_LEVEL := 64.0 / 255.0
+const ELEV_SCALE := 12.5
 
 var factions: Dictionary = {}
 var cities: Array = []
@@ -29,6 +30,7 @@ var last_mouse := Vector2.ZERO
 var fog_enabled: bool = true
 var anim_time: float = 0.0
 
+## 地形网格着色器（仅渲染陆地 + 湿润海滩 + 缓坡浅海海底，海面由独立半透明水深平面网格渲染）
 const REAL_EARTH_PBR_SHADER := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
@@ -36,10 +38,6 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D landmask_tex : filter_linear_mipmap, repeat_disable;
-uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-
-// 真实无缝平铺 3 大生态 PBR 材质贴图（绿地梯田林地 / 高山崖壁岩石 / 大漠风蚀沙纹）
 uniform sampler2D pbr_grass_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_rock_alb  : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -47,9 +45,80 @@ uniform sampler2D pbr_rock_nrm  : hint_normal, filter_linear_mipmap_anisotropic,
 uniform sampler2D pbr_sand_alb  : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_sand_nrm  : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
-uniform float elev_scale = 10.5;
+uniform float sea_level = 0.25098;
+uniform float elev_scale = 12.5;
 
 varying float v_height;
+varying vec2 v_uv;
+varying vec3 v_world_pos;
+
+void vertex() {
+	v_uv = UV;
+	float h = texture(height_tex, UV).r;
+	v_height = h;
+	VERTEX.y += (h - sea_level) * elev_scale;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 macro_alb = texture(albedo_tex, v_uv).rgb;
+	vec3 macro_nrm = texture(normal_tex, v_uv).rgb;
+	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
+	float close_w = clamp(1.0 - smoothstep(14.0, 125.0, cam_d), 0.0, 1.0);
+
+	float h_above = max(0.0, (v_height - sea_level) / max(0.001, 1.0 - sea_level));
+	float slope = clamp(length(macro_nrm.xy - vec2(0.5)) * 2.8, 0.0, 1.0);
+	float is_sand = smoothstep(0.11, 0.26, macro_alb.r - macro_alb.b) * (1.0 - smoothstep(0.42, 0.70, h_above));
+	float is_rock = clamp(smoothstep(0.24, 0.62, slope) + smoothstep(0.38, 0.74, h_above) * 0.65, 0.0, 1.0);
+	float is_snow = smoothstep(0.68, 0.86, h_above);
+	float is_river = smoothstep(0.14, 0.28, macro_alb.b - macro_alb.r) * step(0.05, v_world_pos.y);
+
+	// 海岸沙滩过渡带（海平面附近自动混入细腻海岸细沙 + 水线湿润压暗，彻底消除断崖与蓝边）
+	float beach_w = smoothstep(0.42, 0.02, v_world_pos.y);
+	float wet_w   = smoothstep(0.20, -0.06, v_world_pos.y);
+	float sub_w   = smoothstep(0.02, -1.20, v_world_pos.y);
+
+	vec2 tile_uv = v_uv * vec2(44.0, 26.5);
+	vec3 g_alb = texture(pbr_grass_alb, tile_uv).rgb;
+	vec3 g_nrm = texture(pbr_grass_nrm, tile_uv).rgb;
+	vec3 s_alb = texture(pbr_sand_alb,  tile_uv * 1.35).rgb;
+	vec3 s_nrm = texture(pbr_sand_nrm,  tile_uv * 1.35).rgb;
+	vec3 r_alb = texture(pbr_rock_alb,  tile_uv * 1.15).rgb;
+	vec3 r_nrm = texture(pbr_rock_nrm,  tile_uv * 1.15).rgb;
+
+	vec3 splat_alb = mix(g_alb, s_alb, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
+	splat_alb = mix(splat_alb, r_alb, is_rock * (1.0 - is_snow * 0.7) * (1.0 - beach_w));
+	splat_alb = mix(splat_alb, vec3(0.95, 0.97, 1.0), is_snow);
+
+	vec3 splat_nrm = mix(g_nrm, s_nrm, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
+	splat_nrm = mix(splat_nrm, r_nrm, is_rock * (1.0 - beach_w));
+
+	float detail_blend = (0.28 + close_w * 0.56) * (1.0 - is_river * 0.85);
+	vec3 final_alb = mix(macro_alb, macro_alb * (0.55 + splat_alb * 0.92), detail_blend);
+	final_alb = mix(final_alb, splat_alb, close_w * 0.32 * (1.0 - is_river));
+
+	// 海岸水线湿沙微暗 + 浅海海底暖沙底色（透过半透明海水呈现逼真大陆架）
+	final_alb = mix(final_alb, final_alb * vec3(0.74, 0.72, 0.68), wet_w * 0.45);
+	final_alb = mix(final_alb, vec3(0.32, 0.44, 0.42), sub_w * 0.65);
+
+	NORMAL_MAP = normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48));
+	NORMAL_MAP_DEPTH = mix(1.55 + close_w * 0.75, 0.55, beach_w);
+	ALBEDO = final_alb;
+	float base_rough = mix(0.84, 0.54, is_rock + is_snow * 0.4);
+	ROUGHNESS = mix(base_rough, 0.34, wet_w * 0.75);
+	METALLIC = is_river * 0.22;
+}
+"""
+
+## 独立半透明水深大洋平面（y = 0.0）：根据真实水深实现浅海透底、滚动拍岸白沫浪花与深海波光
+const OCEAN_WATER_SHADER := """
+shader_type spatial;
+render_mode cull_back, blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D height_tex : filter_linear, repeat_disable;
+uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float sea_level = 0.25098;
+
 varying vec2 v_uv;
 varying vec3 v_world_pos;
 
@@ -67,72 +136,58 @@ float vnoise(vec2 p) {
 
 void vertex() {
 	v_uv = UV;
-	float h = texture(height_tex, UV).r;
-	v_height = h;
-	VERTEX.y += h * elev_scale;
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec3 macro_alb = texture(albedo_tex, v_uv).rgb;
-	float land = texture(landmask_tex, v_uv).r;
+	float h = texture(height_tex, v_uv).r;
+	float depth = sea_level - h;
+	if (depth <= 0.0005) {
+		discard;
+	}
+
 	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
 	float close_w = clamp(1.0 - smoothstep(14.0, 125.0, cam_d), 0.0, 1.0);
 
-	if (land < 0.45) {
-		// 沧溟真实大洋：双层动态海浪法线 + 宋代古海图鎏金经纬线 + 50m 海岸白沫浪花
-		float w1 = vnoise(v_world_pos.xz * 0.55 + vec2(TIME * 0.35, -TIME * 0.22));
-		vec3 sea = macro_alb * (0.90 + w1 * 0.16);
-		vec2 g = abs(fract(v_uv * vec2(16.6, 10.0) + 0.5) - 0.5) / vec2(16.6, 10.0);
-		float grid = 1.0 - smoothstep(0.0003, 0.0012, min(g.x, g.y));
-		sea = mix(sea, vec3(0.68, 0.56, 0.32), grid * 0.16);
-		float foam_wave = sin(TIME * 2.2 - land * 22.0 + w1 * 6.0) * 0.5 + 0.5;
-		float foam = smoothstep(0.18, 0.44, land) * smoothstep(0.35, 0.85, foam_wave);
-		sea = mix(sea, vec3(0.88, 0.95, 0.98), foam * 0.60);
+	// 按真实水深分级着色：浅滩翡翠蓝 -> 大陆架青蓝 -> 沧溟深海普鲁士蓝
+	vec3 col_shallow = vec3(0.11, 0.46, 0.49);
+	vec3 col_mid     = vec3(0.05, 0.25, 0.38);
+	vec3 col_deep    = vec3(0.025, 0.11, 0.22);
 
-		vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0 + vec2(TIME * 0.012, -TIME * 0.008)).rgb;
-		vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0 + vec2(-TIME * 0.015, TIME * 0.010)).rgb;
-		NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), mix(wn1, wn2, 0.5), 0.40 + close_w * 0.45);
-		ALBEDO = sea;
-		ROUGHNESS = 0.16;
-		METALLIC = 0.24;
-	} else {
-		// 按真实宏观地貌与海拔自动计算 3 大生态权重（绿地梯田 / 沙漠沙丘 / 高山峭壁岩石）
-		vec3 macro_nrm = texture(normal_tex, v_uv).rgb;
-		float slope = clamp(length(macro_nrm.xy - vec2(0.5)) * 2.8, 0.0, 1.0);
-		float is_sand = smoothstep(0.11, 0.26, macro_alb.r - macro_alb.b) * (1.0 - smoothstep(0.45, 0.72, v_height));
-		float is_rock = clamp(smoothstep(0.24, 0.62, slope) + smoothstep(0.42, 0.76, v_height) * 0.65, 0.0, 1.0);
-		float is_snow = smoothstep(0.72, 0.88, v_height);
-		float is_river = smoothstep(0.14, 0.28, macro_alb.b - macro_alb.r);
+	float t_mid  = smoothstep(0.004, 0.065, depth);
+	float t_deep = smoothstep(0.055, 0.20, depth);
+	vec3 water = mix(col_shallow, col_mid, t_mid);
+	water = mix(water, col_deep, t_deep);
 
-		// 采样高密平铺 PBR 贴图（tile UV = 38×23 遍布欧亚非，拉近看像真实航拍！）
-		vec2 tile_uv = v_uv * vec2(44.0, 26.5);
-		vec3 g_alb = texture(pbr_grass_alb, tile_uv).rgb;
-		vec3 g_nrm = texture(pbr_grass_nrm, tile_uv).rgb;
-		vec3 s_alb = texture(pbr_sand_alb,  tile_uv * 1.35).rgb;
-		vec3 s_nrm = texture(pbr_sand_nrm,  tile_uv * 1.35).rgb;
-		vec3 r_alb = texture(pbr_rock_alb,  tile_uv * 1.15).rgb;
-		vec3 r_nrm = texture(pbr_rock_nrm,  tile_uv * 1.15).rgb;
+	float w1 = vnoise(v_world_pos.xz * 0.50 + vec2(TIME * 0.32, -TIME * 0.20));
+	water *= (0.92 + w1 * 0.15);
 
-		// 融合三大生态 Albedo 与 Normal
-		vec3 splat_alb = mix(g_alb, s_alb, is_sand);
-		splat_alb = mix(splat_alb, r_alb, is_rock * (1.0 - is_snow * 0.7));
-		splat_alb = mix(splat_alb, vec3(0.95, 0.97, 1.0), is_snow);
+	// 宋代古海图鎏金经纬暗线（仅深水区可见，不干扰近岸沙滩）
+	vec2 g = abs(fract(v_uv * vec2(16.6, 10.0) + 0.5) - 0.5) / vec2(16.6, 10.0);
+	float grid = (1.0 - smoothstep(0.0003, 0.0012, min(g.x, g.y))) * smoothstep(0.03, 0.09, depth);
+	water = mix(water, vec3(0.68, 0.56, 0.32), grid * 0.14);
 
-		vec3 splat_nrm = mix(g_nrm, s_nrm, is_sand);
-		splat_nrm = mix(splat_nrm, r_nrm, is_rock);
+	// 双层滚动拍岸白沫浪花（精确贴合 0.001 ~ 0.024 极浅水带）
+	float surf_phase = sin(depth * 240.0 - TIME * 2.4 + w1 * 4.5) * 0.5 + 0.5;
+	float shore_foam = (1.0 - smoothstep(0.001, 0.022, depth)) * smoothstep(0.28, 0.82, surf_phase);
+	float edge_line  = 1.0 - smoothstep(0.0005, 0.0055, depth);
+	float foam = clamp(shore_foam * 0.72 + edge_line * 0.55, 0.0, 1.0);
+	water = mix(water, vec3(0.90, 0.96, 0.98), foam);
 
-		// 色彩保真混合：保留 4K 真实地球大色调，同时把 PBR 真实质感清晰注入近景！
-		float detail_blend = (0.28 + close_w * 0.56) * (1.0 - is_river * 0.85);
-		vec3 final_alb = mix(macro_alb, macro_alb * (0.55 + splat_alb * 0.92), detail_blend);
-		final_alb = mix(final_alb, splat_alb, close_w * 0.34 * (1.0 - is_river));
+	// 双层动态海浪法线
+	vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0 + vec2(TIME * 0.012, -TIME * 0.008)).rgb;
+	vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0 + vec2(-TIME * 0.015, TIME * 0.010)).rgb;
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), mix(wn1, wn2, 0.5), 0.36 + close_w * 0.44);
+	NORMAL_MAP_DEPTH = mix(0.25, 0.90, t_mid);
 
-		NORMAL_MAP = normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48));
-		NORMAL_MAP_DEPTH = 1.55 + close_w * 0.75;
-		ALBEDO = final_alb;
-		ROUGHNESS = mix(0.84, 0.54, is_rock + is_snow * 0.4);
-		METALLIC = is_river * 0.22;
-	}
+	ALBEDO = water;
+	ROUGHNESS = mix(0.22, 0.13, t_mid) + foam * 0.45;
+	METALLIC = mix(0.08, 0.24, t_mid) * (1.0 - foam);
+
+	// 水线羽化透明 -> 浅海半透明透出海底沙滩 -> 深海不透明
+	float feather = smoothstep(0.0005, 0.008, depth);
+	float depth_alpha = mix(0.40, 0.97, smoothstep(0.003, 0.090, depth));
+	ALPHA = clamp(feather * max(depth_alpha, foam * 0.85), 0.0, 0.98);
 }
 """
 
@@ -141,6 +196,7 @@ func _ready() -> void:
 	_load_height_image()
 	_setup_camera_and_environment()
 	_build_real_earth_terrain()
+	_build_translucent_ocean()
 	_build_refined_cities()
 	_build_3d_routes()
 	_build_sailing_ships()
@@ -154,7 +210,7 @@ func _process(delta: float) -> void:
 		var u := lerpf(ag["a"][0], ag["b"][0], ag["t"])
 		var v := lerpf(ag["a"][1], ag["b"][1], ag["t"])
 		var p := norm_to_world(u, v)
-		p.y = maxf(0.18, p.y + 0.14) + sin(anim_time * 2.4 + ag["idx"]) * 0.04
+		p.y = maxf(0.14, p.y + 0.12) + sin(anim_time * 2.4 + ag["idx"]) * 0.04
 		ag["node"].position = p
 		var target := norm_to_world(ag["b"][0], ag["b"][1])
 		target.y = p.y
@@ -173,10 +229,10 @@ func _load_height_image() -> void:
 	if tex: height_img = tex.get_image()
 
 func _sample_real_height(u: float, v: float) -> float:
-	if height_img == null: return 0.5
+	if height_img == null: return 0.2
 	var ix := clampi(int(u * float(height_img.get_width() - 1)), 0, height_img.get_width() - 1)
 	var iy := clampi(int(v * float(height_img.get_height() - 1)), 0, height_img.get_height() - 1)
-	return height_img.get_pixel(ix, iy).r * ELEV_SCALE
+	return (height_img.get_pixel(ix, iy).r - SEA_LEVEL) * ELEV_SCALE
 
 func norm_to_world(nx: float, ny: float) -> Vector3:
 	return Vector3((nx - 0.5) * MAP_W, _sample_real_height(nx, ny), (ny - 0.5) * MAP_D)
@@ -224,15 +280,31 @@ func _build_real_earth_terrain() -> void:
 	smat.set_shader_parameter("height_tex", load("res://assets/maps/eurasia_heightmap.png"))
 	smat.set_shader_parameter("normal_tex", load("res://assets/maps/eurasia_normalmap.png"))
 	smat.set_shader_parameter("albedo_tex", load("res://assets/maps/eurasia_albedo.jpg"))
-	smat.set_shader_parameter("landmask_tex", load("res://assets/maps/eurasia_landmask.png"))
-	smat.set_shader_parameter("detail_normal_tex", load("res://assets/maps/detail_normal.png"))
 	smat.set_shader_parameter("pbr_grass_alb", load("res://assets/maps/pbr_grass_albedo.jpg"))
 	smat.set_shader_parameter("pbr_grass_nrm", load("res://assets/maps/pbr_grass_normal.png"))
 	smat.set_shader_parameter("pbr_rock_alb",  load("res://assets/maps/pbr_rock_albedo.jpg"))
 	smat.set_shader_parameter("pbr_rock_nrm",  load("res://assets/maps/pbr_rock_normal.png"))
 	smat.set_shader_parameter("pbr_sand_alb",  load("res://assets/maps/pbr_desert_albedo.jpg"))
 	smat.set_shader_parameter("pbr_sand_nrm",  load("res://assets/maps/pbr_desert_normal.png"))
+	smat.set_shader_parameter("sea_level", SEA_LEVEL)
 	smat.set_shader_parameter("elev_scale", ELEV_SCALE)
+	mi.material_override = smat
+	add_child(mi)
+
+func _build_translucent_ocean() -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(MAP_W, MAP_D)
+	pm.subdivide_width = 64
+	pm.subdivide_depth = 38
+	mi.mesh = pm
+	mi.position.y = 0.0
+
+	var sh := Shader.new(); sh.code = OCEAN_WATER_SHADER
+	var smat := ShaderMaterial.new(); smat.shader = sh
+	smat.set_shader_parameter("height_tex", load("res://assets/maps/eurasia_heightmap.png"))
+	smat.set_shader_parameter("detail_normal_tex", load("res://assets/maps/detail_normal.png"))
+	smat.set_shader_parameter("sea_level", SEA_LEVEL)
 	mi.material_override = smat
 	add_child(mi)
 
