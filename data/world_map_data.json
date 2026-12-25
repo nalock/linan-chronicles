@@ -162,12 +162,14 @@
       "tier": "T4",
       "role": "政治·经济·文化",
       "faction": "song",
-      "x": 0.768,
-      "y": 0.488,
+      "x": 0.80813,
+      "y": 0.3375,
       "trait": "丝瓷茶都 / 格物圣地",
       "res": "丝绸·青瓷·龙井茶",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 120.15,
+      "lat": 30.25
     },
     {
       "id": "suzhou",
@@ -175,12 +177,14 @@
       "tier": "T2",
       "role": "丝绸纺织重镇",
       "faction": "song",
-      "x": 0.774,
-      "y": 0.468,
+      "x": 0.81096,
+      "y": 0.327,
       "trait": "丝瓷茶都",
       "res": "苏绣·云锦·稻米",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 120.62,
+      "lat": 31.3
     },
     {
       "id": "jiankang",
@@ -188,12 +192,14 @@
       "tier": "T3",
       "role": "政治·战略留都",
       "faction": "song",
-      "x": 0.752,
-      "y": 0.468,
+      "x": 0.8,
+      "y": 0.3194,
       "trait": "长江防线中枢",
       "res": "稻米·铁器",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 118.8,
+      "lat": 32.06
     },
     {
       "id": "yangzhou",
@@ -201,12 +207,14 @@
       "tier": "T3",
       "role": "战略·盐税经济",
       "faction": "song",
-      "x": 0.76,
-      "y": 0.448,
+      "x": 0.80367,
+      "y": 0.3161,
       "trait": "两淮防线中枢",
       "res": "淮盐·漕运",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 119.41,
+      "lat": 32.39
     },
     {
       "id": "ezhou",
@@ -214,12 +222,14 @@
       "tier": "T3",
       "role": "长江水师基地",
       "faction": "song",
-      "x": 0.722,
-      "y": 0.494,
+      "x": 0.77289,
+      "y": 0.3342,
       "trait": "长江中游枢纽",
       "res": "内河车船·粮仓",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 114.3,
+      "lat": 30.58
     },
     {
       "id": "xiangyang",
@@ -227,12 +237,14 @@
       "tier": "T3",
       "role": "顶级战略生死门",
       "faction": "song",
-      "x": 0.708,
-      "y": 0.47,
+      "x": 0.75988,
+      "y": 0.3199,
       "trait": "绝壁兵城要塞",
       "res": "汉水咽喉",
       "explored": true,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 112.14,
+      "lat": 32.01
     },
     {
       "id": "tanzhou",
@@ -240,12 +252,14 @@
       "tier": "T2",
       "role": "湘江粮道重镇",
       "faction": "song",
-      "x": 0.715,
-      "y": 0.532,
+      "x": 0.7647,
+      "y": 0.3577,
       "trait": "天府粮仓",
       "res": "江南稻米",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 112.94,
+      "lat": 28.23
     },
     {
       "id": "chengdu",
@@ -253,12 +267,14 @@
       "tier": "T3",
       "role": "政治·经济粮仓",
       "faction": "song",
-      "x": 0.658,
-      "y": 0.498,
+      "x": 0.71127,
+      "y": 0.3333,
       "trait": "天府粮仓",
       "res": "稻米·蜀锦·铁矿",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 104.07,
+      "lat": 30.67
     },
     {
       "id": "diaoyucheng",
@@ -266,12 +282,14 @@
       "tier": "T2",
       "role": "川蜀山城要塞",
       "faction": "song",
-      "x": 0.678,
-      "y": 0.514,
+      "x": 0.72482,
+      "y": 0.34,
       "trait": "绝壁兵城要塞",
       "res": "山城防御体系",
       "explored": true,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 106.32,
+      "lat": 30.0
     },
     {
       "id": "mingzhou",
@@ -279,12 +297,14 @@
       "tier": "T2",
       "role": "东海贸易港",
       "faction": "song",
-      "x": 0.782,
-      "y": 0.498,
+      "x": 0.81657,
+      "y": 0.3413,
       "trait": "对日高丽商港",
       "res": "船坞·青瓷",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 121.55,
+      "lat": 29.87
     },
     {
       "id": "fuzhou",
@@ -292,12 +312,14 @@
       "tier": "T2",
       "role": "福船造船重镇",
       "faction": "song",
-      "x": 0.768,
-      "y": 0.542,
+      "x": 0.80301,
+      "y": 0.3792,
       "trait": "远洋造船母港",
       "res": "大型福船·珍木",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 119.3,
+      "lat": 26.08
     },
     {
       "id": "quanzhou",
@@ -305,12 +327,14 @@
       "tier": "T3",
       "role": "世界第一海运母港",
       "faction": "song",
-      "x": 0.758,
-      "y": 0.566,
+      "x": 0.79922,
+      "y": 0.3913,
       "trait": "远洋造船母港",
       "res": "福船·外销瓷·市舶总司",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 118.67,
+      "lat": 24.87
     },
     {
       "id": "guangzhou",
@@ -318,12 +342,14 @@
       "tier": "T3",
       "role": "经济·南海母港",
       "faction": "song",
-      "x": 0.722,
-      "y": 0.598,
+      "x": 0.76663,
+      "y": 0.4087,
       "trait": "远洋造船母港",
       "res": "南海市舶·丝绸",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 113.26,
+      "lat": 23.13
     },
     {
       "id": "taiwan",
@@ -331,12 +357,14 @@
       "tier": "T2",
       "role": "东海南海水道站",
       "faction": "song",
-      "x": 0.788,
-      "y": 0.578,
+      "x": 0.80843,
+      "y": 0.41,
       "trait": "远洋淡水锚地",
       "res": "蔗糖·海峡哨站",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 120.2,
+      "lat": 23.0
     },
     {
       "id": "bianjing",
@@ -344,12 +372,14 @@
       "tier": "T4",
       "role": "北宋故都·可还都",
       "faction": "mongol",
-      "x": 0.724,
-      "y": 0.422,
+      "x": 0.77295,
+      "y": 0.292,
       "trait": "天府粮仓 / 故都",
       "res": "中原麦粮·可建新大内",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 114.31,
+      "lat": 34.8
     },
     {
       "id": "luoyang",
@@ -357,12 +387,14 @@
       "tier": "T3",
       "role": "政治·战略古都",
       "faction": "mongol",
-      "x": 0.704,
-      "y": 0.428,
+      "x": 0.76175,
+      "y": 0.2938,
       "trait": "中原腹心",
       "res": "粮草·官道枢纽",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 112.45,
+      "lat": 34.62
     },
     {
       "id": "tongguan",
@@ -370,12 +402,14 @@
       "tier": "T2",
       "role": "关中东门雄关",
       "faction": "mongol",
-      "x": 0.688,
-      "y": 0.432,
+      "x": 0.74849,
+      "y": 0.2945,
       "trait": "绝壁兵城要塞",
       "res": "黄河锁钥",
       "explored": true,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 110.25,
+      "lat": 34.55
     },
     {
       "id": "changan",
@@ -383,12 +417,14 @@
       "tier": "T3",
       "role": "战略·丝路起点",
       "faction": "mongol",
-      "x": 0.672,
-      "y": 0.438,
+      "x": 0.7406,
+      "y": 0.2974,
       "trait": "丝路商贸中转",
       "res": "关中粮·丝路起点",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 108.94,
+      "lat": 34.26
     },
     {
       "id": "xuzhou",
@@ -396,12 +432,14 @@
       "tier": "T2",
       "role": "淮北兵家必争",
       "faction": "mongol",
-      "x": 0.746,
-      "y": 0.43,
+      "x": 0.79024,
+      "y": 0.2974,
       "trait": "中原门户",
       "res": "漕运·铁矿",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 117.18,
+      "lat": 34.26
     },
     {
       "id": "jinan",
@@ -409,12 +447,14 @@
       "tier": "T2",
       "role": "山东粮仓",
       "faction": "mongol",
-      "x": 0.748,
-      "y": 0.394,
+      "x": 0.78916,
+      "y": 0.2735,
       "trait": "天府粮仓",
       "res": "麦粮·海盐",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 117.0,
+      "lat": 36.65
     },
     {
       "id": "taiyuan",
@@ -422,12 +462,14 @@
       "tier": "T3",
       "role": "战略·煤铁工业",
       "faction": "mongol",
-      "x": 0.704,
-      "y": 0.376,
+      "x": 0.76235,
+      "y": 0.2613,
       "trait": "煤铁工业城",
       "res": "优质煤矿·铁矿(工业核心!)",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 112.55,
+      "lat": 37.87
     },
     {
       "id": "datong",
@@ -435,12 +477,14 @@
       "tier": "T2",
       "role": "北方马政重镇",
       "faction": "mongol",
-      "x": 0.708,
-      "y": 0.338,
+      "x": 0.76687,
+      "y": 0.2392,
       "trait": "天下马场",
       "res": "北方良马·煤矿",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 113.3,
+      "lat": 40.08
     },
     {
       "id": "yanjing",
@@ -448,12 +492,14 @@
       "tier": "T4",
       "role": "北方政治·煤铁",
       "faction": "mongol",
-      "x": 0.74,
-      "y": 0.342,
+      "x": 0.78554,
+      "y": 0.241,
       "trait": "煤铁工业城",
       "res": "河北煤铁·北伐标杆",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 116.4,
+      "lat": 39.9
     },
     {
       "id": "shangdu",
@@ -461,12 +507,14 @@
       "tier": "T3",
       "role": "漠南枢纽",
       "faction": "mongol",
-      "x": 0.726,
-      "y": 0.285,
+      "x": 0.78422,
+      "y": 0.2164,
       "trait": "天下马场",
       "res": "草原战马",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 116.18,
+      "lat": 42.36
     },
     {
       "id": "karakorum",
@@ -474,12 +522,14 @@
       "tier": "T4",
       "role": "大蒙古国首都",
       "faction": "mongol",
-      "x": 0.635,
-      "y": 0.232,
+      "x": 0.70392,
+      "y": 0.168,
       "trait": "草原帝国心脏",
       "res": "草原骏马·毛皮",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 102.85,
+      "lat": 47.2
     },
     {
       "id": "liaoyang",
@@ -487,12 +537,14 @@
       "tier": "T3",
       "role": "辽东铁矿中心",
       "faction": "mongol",
-      "x": 0.782,
-      "y": 0.315,
+      "x": 0.82633,
+      "y": 0.2273,
       "trait": "煤铁工业城",
       "res": "辽东铁矿",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 123.17,
+      "lat": 41.27
     },
     {
       "id": "kaesong",
@@ -500,12 +552,14 @@
       "tier": "T4",
       "role": "高丽抗蒙首都",
       "faction": "goryeo",
-      "x": 0.808,
-      "y": 0.382,
+      "x": 0.84675,
+      "y": 0.2603,
       "trait": "东北亚盟友港",
       "res": "高丽水师·铜铁",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 126.56,
+      "lat": 37.97
     },
     {
       "id": "dali",
@@ -513,12 +567,14 @@
       "tier": "T4",
       "role": "西南生死门",
       "faction": "dali",
-      "x": 0.63,
-      "y": 0.575,
+      "x": 0.68771,
+      "y": 0.3831,
       "trait": "天下马场",
       "res": "滇马·银矿",
       "explored": true,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 100.16,
+      "lat": 25.69
     },
     {
       "id": "lhasa",
@@ -526,12 +582,14 @@
       "tier": "T4",
       "role": "吐蕃高原中枢",
       "faction": "tibet",
-      "x": 0.558,
-      "y": 0.502,
+      "x": 0.63319,
+      "y": 0.3435,
       "trait": "茶马古道中枢",
       "res": "高原良马·牦牛",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 91.11,
+      "lat": 29.65
     },
     {
       "id": "hanoi",
@@ -539,12 +597,14 @@
       "tier": "T4",
       "role": "交趾首都",
       "faction": "dai_viet",
-      "x": 0.68,
-      "y": 0.642,
+      "x": 0.72199,
+      "y": 0.4297,
       "trait": "雨林水战要塞",
       "res": "珍木·战象·铜矿",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 105.85,
+      "lat": 21.03
     },
     {
       "id": "bagan",
@@ -552,12 +612,14 @@
       "tier": "T4",
       "role": "西南出海通道",
       "faction": "burma",
-      "x": 0.606,
-      "y": 0.65,
+      "x": 0.65578,
+      "y": 0.4283,
       "trait": "孟加拉湾门户",
       "res": "柚木·宝石",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 94.86,
+      "lat": 21.17
     },
     {
       "id": "angkor",
@@ -565,12 +627,14 @@
       "tier": "T4",
       "role": "中南半岛巨城",
       "faction": "champa",
-      "x": 0.658,
-      "y": 0.728,
+      "x": 0.71006,
+      "y": 0.5059,
       "trait": "雨林粮仓",
       "res": "占城早熟稻·象牙",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 103.87,
+      "lat": 13.41
     },
     {
       "id": "vijaya",
@@ -578,12 +642,14 @@
       "tier": "T2",
       "role": "南海稻香商港",
       "faction": "champa",
-      "x": 0.696,
-      "y": 0.716,
+      "x": 0.74157,
+      "y": 0.501,
       "trait": "南海补给商港",
       "res": "占城早熟稻·沉香",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 109.1,
+      "lat": 13.9
     },
     {
       "id": "xingqing",
@@ -591,12 +657,14 @@
       "tier": "T3",
       "role": "西夏故都",
       "faction": "mongol",
-      "x": 0.65,
-      "y": 0.378,
+      "x": 0.72428,
+      "y": 0.2551,
       "trait": "天下马场",
       "res": "河套良马·铁鹞子遗民",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 106.23,
+      "lat": 38.49
     },
     {
       "id": "liangzhou",
@@ -604,12 +672,14 @@
       "tier": "T2",
       "role": "河西东端门户",
       "faction": "mongol",
-      "x": 0.62,
-      "y": 0.386,
+      "x": 0.70265,
+      "y": 0.2607,
       "trait": "丝路商贸中转",
       "res": "河西军粮·牧场",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 102.64,
+      "lat": 37.93
     },
     {
       "id": "dunhuang",
@@ -617,12 +687,14 @@
       "tier": "T3",
       "role": "丝路唯一粮道",
       "faction": "mongol",
-      "x": 0.568,
-      "y": 0.365,
+      "x": 0.65458,
+      "y": 0.2386,
       "trait": "丝路商贸中转",
       "res": "大漠绿洲补给",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 94.66,
+      "lat": 40.14
     },
     {
       "id": "gaochan",
@@ -630,12 +702,14 @@
       "tier": "T2",
       "role": "西域绿洲枢纽",
       "faction": "chagatai",
-      "x": 0.524,
-      "y": 0.34,
+      "x": 0.62163,
+      "y": 0.2105,
       "trait": "丝路商贸中转",
       "res": "绿洲粮水·葡萄",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 89.19,
+      "lat": 42.95
     },
     {
       "id": "kashgar",
@@ -643,12 +717,14 @@
       "tier": "T3",
       "role": "葱岭山口集结地",
       "faction": "chagatai",
-      "x": 0.462,
-      "y": 0.37,
+      "x": 0.54211,
+      "y": 0.2453,
       "trait": "丝路商贸中转",
       "res": "和田玉·西域骏马",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 75.99,
+      "lat": 39.47
     },
     {
       "id": "almaliq",
@@ -656,12 +732,14 @@
       "tier": "T4",
       "role": "察合台汗国首都",
       "faction": "chagatai",
-      "x": 0.486,
-      "y": 0.292,
+      "x": 0.56928,
+      "y": 0.198,
       "trait": "伊犁草原中枢",
       "res": "草原战马",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 80.5,
+      "lat": 44.2
     },
     {
       "id": "samarkand",
@@ -669,12 +747,14 @@
       "tier": "T3",
       "role": "中亚第一商都",
       "faction": "chagatai",
-      "x": 0.402,
-      "y": 0.362,
+      "x": 0.48771,
+      "y": 0.2435,
       "trait": "丝路商贸中转 / 马场",
       "res": "丝路巨税·中亚良马",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 66.96,
+      "lat": 39.65
     },
     {
       "id": "bukhara",
@@ -682,12 +762,14 @@
       "tier": "T2",
       "role": "河中手工业重镇",
       "faction": "chagatai",
-      "x": 0.376,
-      "y": 0.374,
+      "x": 0.47241,
+      "y": 0.2423,
       "trait": "丝路商贸中转",
       "res": "地毯·商税",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 64.42,
+      "lat": 39.77
     },
     {
       "id": "alamut",
@@ -695,12 +777,14 @@
       "tier": "T2",
       "role": "阿萨辛暗影总部",
       "faction": "ilkhan",
-      "x": 0.324,
-      "y": 0.384,
+      "x": 0.3891,
+      "y": 0.2756,
       "trait": "绝壁兵城要塞",
       "res": "暗杀谍报交易",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 50.59,
+      "lat": 36.44
     },
     {
       "id": "isfahan",
@@ -708,12 +792,14 @@
       "tier": "T3",
       "role": "波斯高原工商核",
       "faction": "ilkhan",
-      "x": 0.328,
-      "y": 0.448,
+      "x": 0.3956,
+      "y": 0.3135,
       "trait": "波斯工商业中心",
       "res": "波斯钢·挂毯",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 51.67,
+      "lat": 32.65
     },
     {
       "id": "tabriz",
@@ -721,12 +807,14 @@
       "tier": "T4",
       "role": "波斯/伊利汗国都",
       "faction": "ilkhan",
-      "x": 0.29,
-      "y": 0.38,
+      "x": 0.36319,
+      "y": 0.2592,
       "trait": "波斯商贸战略核",
       "res": "宝石·商道税",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 46.29,
+      "lat": 38.08
     },
     {
       "id": "baghdad",
@@ -734,12 +822,14 @@
       "tier": "T4",
       "role": "阿拉伯首都·陆海会师",
       "faction": "arab",
-      "x": 0.286,
-      "y": 0.452,
+      "x": 0.35163,
+      "y": 0.3069,
       "trait": "格物圣地 / 陆海会师",
       "res": "智慧宫医学·纯血战马",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 44.37,
+      "lat": 33.31
     },
     {
       "id": "damascus",
@@ -747,12 +837,14 @@
       "tier": "T3",
       "role": "叙利亚名城",
       "faction": "arab",
-      "x": 0.238,
-      "y": 0.446,
+      "x": 0.30295,
+      "y": 0.3049,
       "trait": "绝壁兵城 / 精钢",
       "res": "大马士革钢",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 36.29,
+      "lat": 33.51
     },
     {
       "id": "jerusalem",
@@ -760,12 +852,14 @@
       "tier": "T3",
       "role": "东地中海要塞",
       "faction": "byzantium",
-      "x": 0.226,
-      "y": 0.474,
+      "x": 0.29645,
+      "y": 0.3223,
       "trait": "绝壁兵城要塞",
       "res": "十字军骑士团要塞",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 35.21,
+      "lat": 31.77
     },
     {
       "id": "cairo",
@@ -773,12 +867,14 @@
       "tier": "T4",
       "role": "马穆鲁克首都",
       "faction": "arab",
-      "x": 0.194,
-      "y": 0.508,
+      "x": 0.27253,
+      "y": 0.3396,
       "trait": "顶级政治经济",
       "res": "尼罗河粮·马穆鲁克重骑",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 31.24,
+      "lat": 30.04
     },
     {
       "id": "alexandria",
@@ -786,12 +882,14 @@
       "tier": "T3",
       "role": "埃及地中海军港",
       "faction": "arab",
-      "x": 0.18,
-      "y": 0.48,
+      "x": 0.26458,
+      "y": 0.328,
       "trait": "远洋造船母港",
       "res": "地中海香料转口",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 29.92,
+      "lat": 31.2
     },
     {
       "id": "mecca",
@@ -799,12 +897,14 @@
       "tier": "T2",
       "role": "红海商道圣城",
       "faction": "arab",
-      "x": 0.244,
-      "y": 0.578,
+      "x": 0.32428,
+      "y": 0.4258,
       "trait": "红海商贸枢纽",
       "res": "乳香·红海补给",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 39.83,
+      "lat": 21.42
     },
     {
       "id": "hormuz",
@@ -812,12 +912,14 @@
       "tier": "T3",
       "role": "波斯湾咽喉",
       "faction": "arab",
-      "x": 0.352,
-      "y": 0.538,
+      "x": 0.4244,
+      "y": 0.3694,
       "trait": "海峡关税咽喉",
       "res": "波斯湾关税·珍珠",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 56.45,
+      "lat": 27.06
     },
     {
       "id": "aden",
@@ -825,12 +927,14 @@
       "tier": "T3",
       "role": "红海黄金咽喉",
       "faction": "arab",
-      "x": 0.28,
-      "y": 0.662,
+      "x": 0.3556,
+      "y": 0.5122,
       "trait": "海峡关税咽喉",
       "res": "乳香·红海通道",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 45.03,
+      "lat": 12.78
     },
     {
       "id": "konya",
@@ -838,12 +942,14 @@
       "tier": "T4",
       "role": "小亚细亚中枢",
       "faction": "rum",
-      "x": 0.214,
-      "y": 0.382,
+      "x": 0.28,
+      "y": 0.2613,
       "trait": "欧亚陆桥",
       "res": "安纳托利亚铁矿",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 32.48,
+      "lat": 37.87
     },
     {
       "id": "kamakura",
@@ -851,12 +957,14 @@
       "tier": "T4",
       "role": "日本幕府首都",
       "faction": "japan",
-      "x": 0.902,
-      "y": 0.402,
+      "x": 0.925,
+      "y": 0.2868,
       "trait": "东海武家强权",
       "res": "白银·刀剑·和纸",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 139.55,
+      "lat": 35.32
     },
     {
       "id": "hakata",
@@ -864,12 +972,14 @@
       "tier": "T3",
       "role": "日本对宋商港",
       "faction": "japan",
-      "x": 0.862,
-      "y": 0.442,
+      "x": 0.86988,
+      "y": 0.3041,
       "trait": "香料金银宝库",
       "res": "硫磺(黑火药!)·白银",
       "explored": true,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 130.4,
+      "lat": 33.59
     },
     {
       "id": "ryukyu",
@@ -877,12 +987,14 @@
       "tier": "T3",
       "role": "东海第一跳板",
       "faction": "ryukyu",
-      "x": 0.822,
-      "y": 0.535,
+      "x": 0.85373,
+      "y": 0.3778,
       "trait": "远洋淡水锚地",
       "res": "转口贸易·补给港",
       "explored": true,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 127.72,
+      "lat": 26.22
     },
     {
       "id": "manila",
@@ -890,12 +1002,14 @@
       "tier": "T3",
       "role": "菲律宾前哨",
       "faction": "champa",
-      "x": 0.79,
-      "y": 0.688,
+      "x": 0.81313,
+      "y": 0.494,
       "trait": "远洋造船木材港",
       "res": "珍木(宝船龙骨)·黄金",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 120.98,
+      "lat": 14.6
     },
     {
       "id": "brunei",
@@ -903,12 +1017,14 @@
       "tier": "T2",
       "role": "南海远洋补给港",
       "faction": "srivijaya",
-      "x": 0.738,
-      "y": 0.808,
+      "x": 0.77675,
+      "y": 0.591,
       "trait": "南海补给锚地",
       "res": "樟脑·珍木",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 114.94,
+      "lat": 4.9
     },
     {
       "id": "malacca",
@@ -916,12 +1032,14 @@
       "tier": "T4",
       "role": "东西航运第一咽喉",
       "faction": "srivijaya",
-      "x": 0.66,
-      "y": 0.842,
+      "x": 0.7003,
+      "y": 0.6181,
       "trait": "海峡关税咽喉",
       "res": "香料·硝石·巨额海税",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 102.25,
+      "lat": 2.19
     },
     {
       "id": "aceh",
@@ -929,12 +1047,14 @@
       "tier": "T2",
       "role": "马六甲西口门户",
       "faction": "srivijaya",
-      "x": 0.618,
-      "y": 0.802,
+      "x": 0.65855,
+      "y": 0.5845,
       "trait": "海峡门户港",
       "res": "胡椒·锡矿",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 95.32,
+      "lat": 5.55
     },
     {
       "id": "majapahit",
@@ -942,12 +1062,14 @@
       "tier": "T4",
       "role": "南洋海洋霸主",
       "faction": "java",
-      "x": 0.716,
-      "y": 0.92,
+      "x": 0.76133,
+      "y": 0.7156,
       "trait": "香料宝库",
       "res": "爪哇巨舰·香料",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 112.38,
+      "lat": -7.56
     },
     {
       "id": "ternate",
@@ -955,12 +1077,14 @@
       "tier": "T2",
       "role": "顶级丁香肉豆蔻岛",
       "faction": "java",
-      "x": 0.824,
-      "y": 0.866,
+      "x": 0.85169,
+      "y": 0.6321,
       "trait": "香料金银宝库",
       "res": "绝世丁香·肉豆蔻",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 127.38,
+      "lat": 0.79
     },
     {
       "id": "chittagong",
@@ -968,12 +1092,14 @@
       "tier": "T3",
       "role": "孟加拉湾棉布港",
       "faction": "india",
-      "x": 0.558,
-      "y": 0.608,
+      "x": 0.63753,
+      "y": 0.4166,
       "trait": "天府粮仓 / 棉纺",
       "res": "棉布·稻米",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 91.83,
+      "lat": 22.34
     },
     {
       "id": "delhi",
@@ -981,12 +1107,14 @@
       "tier": "T4",
       "role": "印度德里苏丹首都",
       "faction": "india",
-      "x": 0.486,
-      "y": 0.552,
+      "x": 0.54946,
+      "y": 0.3539,
       "trait": "北印战象强权",
       "res": "棉布·硝石·战象",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 77.21,
+      "lat": 28.61
     },
     {
       "id": "calicut",
@@ -994,12 +1122,14 @@
       "tier": "T3",
       "role": "印度西岸香料港",
       "faction": "india",
-      "x": 0.474,
-      "y": 0.715,
+      "x": 0.54084,
+      "y": 0.5275,
       "trait": "香料金银宝库",
       "res": "顶级胡椒·硝石·宝石",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 75.78,
+      "lat": 11.25
     },
     {
       "id": "ceylon",
@@ -1007,12 +1137,14 @@
       "tier": "T3",
       "role": "印度洋中心总港",
       "faction": "india",
-      "x": 0.508,
-      "y": 0.778,
+      "x": 0.56542,
+      "y": 0.5707,
       "trait": "远洋母港 / 咽喉",
       "res": "肉桂·蓝宝石·分兵枢纽",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 79.86,
+      "lat": 6.93
     },
     {
       "id": "malindi",
@@ -1020,12 +1152,14 @@
       "tier": "T3",
       "role": "东非瓷器商港",
       "faction": "africa",
-      "x": 0.272,
-      "y": 0.808,
+      "x": 0.32602,
+      "y": 0.6722,
       "trait": "香料金银宝库",
       "res": "象牙·长颈鹿奇珍",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 40.12,
+      "lat": -3.22
     },
     {
       "id": "kilwa",
@@ -1033,12 +1167,14 @@
       "tier": "T4",
       "role": "东非黄金商邦",
       "faction": "africa",
-      "x": 0.252,
-      "y": 0.885,
+      "x": 0.32235,
+      "y": 0.7296,
       "trait": "香料金银宝库",
       "res": "东非黄金·象牙",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 39.51,
+      "lat": -8.96
     },
     {
       "id": "sofala",
@@ -1046,12 +1182,14 @@
       "tier": "T2",
       "role": "南非黄金出口港",
       "faction": "africa",
-      "x": 0.234,
-      "y": 0.928,
+      "x": 0.29355,
+      "y": 0.8415,
       "trait": "香料金银宝库",
       "res": "黄金矿脉",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 34.73,
+      "lat": -20.15
     },
     {
       "id": "cape",
@@ -1059,12 +1197,14 @@
       "tier": "T1",
       "role": "绕非抵欧新前哨",
       "faction": "africa",
-      "x": 0.188,
-      "y": 0.942,
+      "x": 0.1953,
+      "y": 0.9792,
       "trait": "远洋狂风咽喉",
       "res": "大宋可新建深水军港!",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 18.42,
+      "lat": -33.92
     },
     {
       "id": "sarai",
@@ -1072,12 +1212,14 @@
       "tier": "T4",
       "role": "伏尔加草原首都",
       "faction": "golden_horde",
-      "x": 0.296,
-      "y": 0.248,
+      "x": 0.36747,
+      "y": 0.168,
       "trait": "东欧草原霸权",
       "res": "草原马·毛皮",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 47.0,
+      "lat": 47.2
     },
     {
       "id": "kiev",
@@ -1085,12 +1227,14 @@
       "tier": "T3",
       "role": "东欧罗斯商贸城",
       "faction": "golden_horde",
-      "x": 0.216,
-      "y": 0.238,
+      "x": 0.26819,
+      "y": 0.1355,
       "trait": "东欧商贸中心",
       "res": "毛皮·琥珀·铁矿",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 30.52,
+      "lat": 50.45
     },
     {
       "id": "constantinople",
@@ -1098,12 +1242,14 @@
       "tier": "T4",
       "role": "博斯普鲁斯世界之都",
       "faction": "byzantium",
-      "x": 0.184,
-      "y": 0.352,
+      "x": 0.25892,
+      "y": 0.2299,
       "trait": "海峡关税咽喉",
       "res": "希腊火·黑海枢纽",
       "explored": false,
-      "chokepoint": true
+      "chokepoint": true,
+      "lon": 28.98,
+      "lat": 41.01
     },
     {
       "id": "venice",
@@ -1111,12 +1257,14 @@
       "tier": "T4",
       "role": "亚得里亚海商业海权",
       "faction": "venice",
-      "x": 0.1,
-      "y": 0.326,
+      "x": 0.15855,
+      "y": 0.1856,
       "trait": "格物圣地 / 造船母港",
       "res": "白银·精密钟表·复式记账",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 12.32,
+      "lat": 45.44
     },
     {
       "id": "genoa",
@@ -1124,12 +1272,14 @@
       "tier": "T3",
       "role": "西地中海海权",
       "faction": "venice",
-      "x": 0.072,
-      "y": 0.34,
+      "x": 0.13819,
+      "y": 0.1959,
       "trait": "远洋造船母港",
       "res": "重弩·地中海航运",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 8.94,
+      "lat": 44.41
     },
     {
       "id": "palermo",
@@ -1137,12 +1287,14 @@
       "tier": "T4",
       "role": "神圣罗马腓特烈二世",
       "faction": "europe",
-      "x": 0.106,
-      "y": 0.408,
+      "x": 0.16482,
+      "y": 0.2588,
       "trait": "格物圣地",
       "res": "光学仪器·西西里港",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 13.36,
+      "lat": 38.12
     },
     {
       "id": "paris",
@@ -1150,12 +1302,14 @@
       "tier": "T4",
       "role": "法兰西骑士强权",
       "faction": "europe",
-      "x": 0.048,
-      "y": 0.295,
+      "x": 0.09849,
+      "y": 0.1514,
       "trait": "重装骑士强权",
       "res": "欧洲白银·板甲",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": 2.35,
+      "lat": 48.86
     },
     {
       "id": "lisbon",
@@ -1163,12 +1317,14 @@
       "tier": "T3",
       "role": "伊比利亚大西洋门户",
       "faction": "europe",
-      "x": 0.036,
-      "y": 0.392,
+      "x": 0.02928,
+      "y": 0.2528,
       "trait": "绕非抵欧第一港",
       "res": "大西洋帆船·白银",
       "explored": false,
-      "chokepoint": false
+      "chokepoint": false,
+      "lon": -9.14,
+      "lat": 38.72
     }
   ],
   "routes": [
@@ -1672,5 +1828,11 @@
       "lisbon",
       "sea"
     ]
-  ]
+  ],
+  "geo_bounds": {
+    "lon_min": -14.0,
+    "lon_max": 152.0,
+    "lat_min": -36.0,
+    "lat_max": 64.0
+  }
 }
