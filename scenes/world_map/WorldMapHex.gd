@@ -44,6 +44,9 @@ var faction_style_idx := {
 
 var hex_grid: Array = []
 var living_world: LivingWorld3D
+var units_root: Node3D
+var unit_anim_nodes: Array = []
+var _unit_time: float = 0.0
 
 func _ready() -> void:
 	_load_data()
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_setup_lighting_and_camera()
 	_build_crisp_pixel_hex_board()
 	_build_all_3d_cities()
+	_build_all_3d_units()
 	_build_3d_routes()
 	_build_geo_labels()
 	_build_living_world()
@@ -248,12 +252,61 @@ func _build_geo_labels() -> void:
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		geo_root.add_child(lbl)
 
+func _build_all_3d_units() -> void:
+	units_root = Node3D.new()
+	add_child(units_root)
+	var mesh_cache := {}
+	for idx in UnitModelBuilder.WORLD_UNITS.size():
+		var u: Dictionary = UnitModelBuilder.WORLD_UNITS[idx]
+		var uid: String = str(u["id"])
+		var dom: String = str(u["domain"])
+		var fcol := Color.html(str(u["color"]))
+		var cache_key := uid + "_" + str(u["color"])
+		var umesh: ArrayMesh
+		if mesh_cache.has(cache_key):
+			umesh = mesh_cache[cache_key]
+		else:
+			var ub := UnitModelBuilder.new()
+			umesh = ub.build_unit_mesh(uid, dom, fcol, shared_mats)
+			mesh_cache[cache_key] = umesh
+
+		var root := Node3D.new()
+		root.position = hex_to_world(int(u["q"]), int(u["r"]))
+		var mi := MeshInstance3D.new()
+		mi.mesh = umesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var sc := 0.044 if dom == "sea" else (0.040 if dom == "air" else 0.042)
+		mi.scale = Vector3(sc, sc, sc)
+		mi.rotation.y = -0.24
+		root.add_child(mi)
+
+		var lbl := Label3D.new()
+		var icon := "⚓" if dom == "sea" else ("🎈" if dom == "air" else "⚔️")
+		lbl.text = icon + str(u["name"]).split("·")[0]
+		lbl.position = Vector3(0.0, 0.96 if dom == "air" else 0.72, 0.0)
+		lbl.font_size = 22
+		lbl.outline_size = 6
+		lbl.modulate = Color(1.0, 0.95, 0.78) if fcol.r > 0.8 else Color(0.96, 0.90, 0.84)
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		root.add_child(lbl)
+
+		units_root.add_child(root)
+		if dom == "air" or dom == "sea":
+			unit_anim_nodes.append({"node": mi, "amp": 0.045 if dom == "air" else 0.012, "phase": float(idx) * 0.9})
+
+func _process(delta: float) -> void:
+	if unit_anim_nodes.is_empty(): return
+	_unit_time += delta * 2.2
+	for item in unit_anim_nodes:
+		var mi: MeshInstance3D = item["node"]
+		mi.position.y = sin(_unit_time + float(item["phase"])) * float(item["amp"])
+
 func toggle_fog() -> void:
 	show_geo = not show_geo
 	if geo_root: geo_root.visible = show_geo
 
 func explore_all_nearby() -> void:
-	EventBus.toast_message.emit("HD-2D 混合精雕 3D 地标大舆图就绪（24 座专属名城奇观 + 54 座文明重镇 · 按 L 键切换昼夜）！")
+	EventBus.toast_message.emit("HD-2D 3D 大舆图就绪（78 城 + 26 支三军精雕兵模 · L 昼夜 / V 生机 / U 兵棋）！")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible: return
@@ -263,6 +316,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_V and living_world:
 			living_world.visible = not living_world.visible
 			EventBus.toast_message.emit("🐎 已%s大地图生机动态（草原牛马/丝路驼队/远洋航船/飞鸟/炊烟）" % ("开启" if living_world.visible else "关闭"))
+		elif event.keycode == KEY_U and units_root:
+			units_root.visible = not units_root.visible
+			EventBus.toast_message.emit("⚔️ 已%s陆海空三军 24 大精雕 3D 兵棋" % ("开启" if units_root.visible else "关闭"))
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_dist = clampf(cam_dist * 0.85, 5.0, 145.0); _update_camera()
