@@ -176,7 +176,7 @@ func _build_all_3d_cities() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = city_mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		var sc := 0.045 if (is_bespoke and tier == 2) else (0.041 if is_bespoke else (0.038 if tier == 2 else (0.034 if tier == 1 else 0.029)))
+		var sc := 0.047 if (is_bespoke and tier == 2) else (0.043 if is_bespoke else (0.044 if tier == 2 else (0.040 if tier == 1 else 0.036)))
 		mi.scale = Vector3(sc, sc, sc)
 		mi.rotation.y = -0.26 # 略微斜转 15° 展现立体正面与侧立面层次
 		root.add_child(mi)

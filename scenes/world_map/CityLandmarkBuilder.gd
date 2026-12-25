@@ -484,32 +484,18 @@ func _lantern(cx: float, y0: float, cz: float) -> void:
 	_box(cx, y0 + 1.78, cz, 0.44, 0.50, 0.44, P["GLOW"], M_GLOW)
 
 func _build_hex_base(base_kind: String, faction_col: Color) -> void:
-	var top_col: Color = P["GRASS"]
-	if base_kind == "plain": top_col = Color(0.49, 0.64, 0.30)
-	elif base_kind == "steppe": top_col = Color(0.64, 0.67, 0.36)
-	elif base_kind == "desert": top_col = P["SAND"]
-	elif base_kind == "jungle": top_col = Color(0.20, 0.44, 0.22)
-	elif base_kind == "cliff": top_col = P["CLIFF"]
-	elif base_kind == "snow": top_col = P["SNOW"]
-	elif base_kind == "lagoon": top_col = P["WATER"]
-
-	_cyl(0.0, 0.14, 0.0, 22.0, 22.8, 0.36, 6, faction_col, M_PLAIN, PI/6.0, 0.85, 1.0)
-	_cyl(0.0, 0.28, 0.0, 21.0, 21.4, 0.24, 6, top_col, M_GROUND, PI/6.0, 0.92, 1.0)
+	var r_pad := 15.2 if (base_kind == "lagoon" or base_kind == "jiangnan" or base_kind == "coast") else 12.6
+	_cyl(0.0, 0.14, 0.0, r_pad + 0.6, r_pad + 1.1, 0.28, 6, faction_col, M_PLAIN, PI/6.0, 0.86, 1.0)
+	_cyl(0.0, 0.26, 0.0, r_pad, r_pad + 0.3, 0.22, 6, P["STONE_L"], M_GROUND, PI/6.0, 0.90, 1.0)
 	if base_kind == "jiangnan":
-		_cyl(10.8, 0.34, 6.8, 9.2, 9.2, 0.25, 14, P["WATER_L"], M_WATER)
-	elif base_kind == "coast":
-		_box(12.6, 0.28, 2.5, 14.0, 0.26, 24.5, P["WATER"], M_WATER)
-		_box(5.8,  0.38, 2.5,  1.8, 0.38, 23.5, P["SAND"], M_GROUND)
-	elif base_kind == "river":
-		_box(0.0, 0.34, 12.6, 37.0, 0.24, 5.6, P["WATER_L"], M_WATER)
-		_box(0.0, 0.44,  9.7, 35.0, 0.36, 0.9, P["STONE_L"], M_BRICK)
+		_cyl(9.2, 0.32, 5.4, 7.2, 7.2, 0.22, 14, P["WATER_L"], M_WATER)
 	elif base_kind == "cliff":
-		_cyl(0.0, 2.5, 0.0, 16.0, 21.0, 4.8, 8, P["CLIFF"], M_BRICK, 0.2, 0.60, 0.95)
-		_cyl(0.0, 5.0, 0.0, 15.4, 16.0, 0.4, 8, P["GRASS"], M_GROUND, 0.2)
+		_cyl(0.0, 2.5, 0.0, 13.5, 16.5, 4.8, 8, P["CLIFF"], M_BRICK, 0.2, 0.60, 0.95)
+		_cyl(0.0, 5.0, 0.0, 13.0, 13.6, 0.4, 8, P["GRASS"], M_GROUND, 0.2)
 	elif base_kind == "lagoon":
-		_cyl(0.0, 0.36, 0.0, 21.0, 21.5, 0.36, 6, P["WATER_L"], M_WATER, PI/6.0)
-		_box(-4.2, 0.76, -0.5, 14.8, 0.95, 18.0, P["MARBLE"], M_BRICK)
-		_box( 9.6, 0.76,  1.0,  8.8, 0.95, 14.8, P["MARBLE"], M_BRICK)
+		_cyl(0.0, 0.32, 0.0, 16.2, 16.6, 0.28, 6, P["WATER_L"], M_WATER, PI/6.0)
+		_box(-4.2, 0.64, -0.5, 13.4, 0.72, 15.8, P["MARBLE"], M_BRICK)
+		_box( 8.8, 0.64,  1.0,  7.4, 0.72, 13.2, P["MARBLE"], M_BRICK)
 
 func _commit_mesh(shared_mats: Array[StandardMaterial3D]) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -520,13 +506,16 @@ func _commit_mesh(shared_mats: Array[StandardMaterial3D]) -> ArrayMesh:
 			mesh.surface_set_material(surf_idx, shared_mats[i])
 	return mesh
 
+const NORTH_HAN_WALLED := ["luoyang", "tongguan", "xuzhou", "jinan", "taiyuan", "datong", "shangdu", "liaoyang", "xingqing", "liangzhou", "dunhuang"]
+
 func build_city_mesh(city: Dictionary, faction_col: Color, style_idx: int, shared_mats: Array[StandardMaterial3D]) -> ArrayMesh:
 	var cid: String = str(city.get("id", ""))
 	if BESPOKE_BASE.has(cid):
 		var target_id := "malacca" if cid == "majapahit" else cid
 		_build_bespoke(target_id, faction_col)
 		return _commit_mesh(shared_mats)
-	_build_regional(city, faction_col, style_idx)
+	var eff_style := 0 if NORTH_HAN_WALLED.has(cid) else style_idx
+	_build_regional(city, faction_col, eff_style)
 	return _commit_mesh(shared_mats)
 
 func _build_bespoke(city_id: String, faction_col: Color) -> void:
