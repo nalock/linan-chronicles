@@ -14,21 +14,16 @@ var factions: Dictionary = {}
 var cities: Array = []
 var routes: Array = []
 var city_nodes: Dictionary = {}
-var flag_nodes: Array = []
-var moving_agents: Array = []
 
 var height_img: Image
 var cam_pivot: Node3D
 var camera: Camera3D
 var sun_light: DirectionalLight3D
-var yaw: float = 6.0
-var pitch: float = -42.0
-var cam_dist: float = 48.0
+const TOPDOWN_PITCH := -86.0
+var cam_dist: float = 52.0
 var dragging_pan: bool = false
-var dragging_rot: bool = false
 var last_mouse := Vector2.ZERO
 var fog_enabled: bool = true
-var anim_time: float = 0.0
 
 ## 地形网格着色器（仅渲染陆地 + 湿润海滩 + 缓坡浅海海底，海面由独立半透明水深平面网格渲染）
 const REAL_EARTH_PBR_SHADER := """
@@ -159,7 +154,7 @@ void fragment() {
 	vec3 water = mix(col_shallow, col_mid, t_mid);
 	water = mix(water, col_deep, t_deep);
 
-	float w1 = vnoise(v_world_pos.xz * 0.50 + vec2(TIME * 0.32, -TIME * 0.20));
+	float w1 = vnoise(v_world_pos.xz * 0.50);
 	water *= (0.92 + w1 * 0.15);
 
 	// 宋代古海图鎏金经纬暗线（仅深水区可见，不干扰近岸沙滩）
@@ -167,16 +162,16 @@ void fragment() {
 	float grid = (1.0 - smoothstep(0.0003, 0.0012, min(g.x, g.y))) * smoothstep(0.03, 0.09, depth);
 	water = mix(water, vec3(0.68, 0.56, 0.32), grid * 0.14);
 
-	// 双层滚动拍岸白沫浪花（精确贴合 0.001 ~ 0.024 极浅水带）
-	float surf_phase = sin(depth * 240.0 - TIME * 2.4 + w1 * 4.5) * 0.5 + 0.5;
+	// 海岸极浅水带自然白沫浪线（静态高清，不晃动）
+	float surf_phase = sin(depth * 240.0 + w1 * 4.5) * 0.5 + 0.5;
 	float shore_foam = (1.0 - smoothstep(0.001, 0.022, depth)) * smoothstep(0.28, 0.82, surf_phase);
 	float edge_line  = 1.0 - smoothstep(0.0005, 0.0055, depth);
 	float foam = clamp(shore_foam * 0.72 + edge_line * 0.55, 0.0, 1.0);
 	water = mix(water, vec3(0.90, 0.96, 0.98), foam);
 
-	// 双层动态海浪法线
-	vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0 + vec2(TIME * 0.012, -TIME * 0.008)).rgb;
-	vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0 + vec2(-TIME * 0.015, TIME * 0.010)).rgb;
+	// 静态细腻海面法线纹理
+	vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0).rgb;
+	vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0).rgb;
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), mix(wn1, wn2, 0.5), 0.36 + close_w * 0.44);
 	NORMAL_MAP_DEPTH = mix(0.25, 0.90, t_mid);
 
@@ -199,23 +194,6 @@ func _ready() -> void:
 	_build_translucent_ocean()
 	_build_refined_cities()
 	_build_3d_routes()
-	_build_sailing_ships()
-
-func _process(delta: float) -> void:
-	anim_time += delta
-	for f in flag_nodes:
-		f.rotation.y = sin(anim_time * 2.8 + f.position.x) * 0.18
-	for ag in moving_agents:
-		ag["t"] = fmod(ag["t"] + delta * 0.035, 1.0)
-		var u := lerpf(ag["a"][0], ag["b"][0], ag["t"])
-		var v := lerpf(ag["a"][1], ag["b"][1], ag["t"])
-		var p := norm_to_world(u, v)
-		p.y = maxf(0.14, p.y + 0.12) + sin(anim_time * 2.4 + ag["idx"]) * 0.04
-		ag["node"].position = p
-		var target := norm_to_world(ag["b"][0], ag["b"][1])
-		target.y = p.y
-		if p.distance_to(target) > 0.2:
-			ag["node"].look_at(target, Vector3.UP)
 
 func _load_world_data() -> void:
 	var path := "res://data/world_map_data.json"
@@ -263,8 +241,8 @@ func _setup_camera_and_environment() -> void:
 
 func _update_camera_transform() -> void:
 	if camera == null: return
-	var pr := deg_to_rad(pitch); var yr := deg_to_rad(yaw)
-	camera.position = Vector3(sin(yr)*cos(pr)*cam_dist, -sin(pr)*cam_dist, cos(yr)*cos(pr)*cam_dist)
+	var pr := deg_to_rad(TOPDOWN_PITCH)
+	camera.position = Vector3(0.0, -sin(pr) * cam_dist, cos(pr) * cam_dist)
 	camera.look_at(cam_pivot.position, Vector3.UP)
 
 func _build_real_earth_terrain() -> void:
@@ -387,7 +365,6 @@ func _build_refined_cities() -> void:
 		var bkey := "mongol" if style == "steppe" else (style if banner_mats.has(style) else "song")
 		flag.material_override = banner_mats[bkey]
 		root.add_child(flag)
-		flag_nodes.append(flag)
 
 		var lbl := Label3D.new(); lbl.text = c["name"]; lbl.position = Vector3(0, 2.10*s, 0)
 		lbl.font_size = 38 if c["tier"] == "T4" else 26; lbl.outline_size = 8
@@ -417,38 +394,19 @@ func _build_3d_routes() -> void:
 	var mat_s := StandardMaterial3D.new(); mat_s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat_s.albedo_color = Color(0.42, 0.88, 0.86, 0.72); ms.material_override = mat_s; add_child(ms)
 
-func _build_sailing_ships() -> void:
-	var by_id := {}; for c in cities: by_id[c["id"]] = c
-	var sea_pairs := [["linan","hakata"], ["quanzhou","ryukyu"], ["quanzhou","malacca"], ["malacca","ceylon"], ["ceylon","calicut"], ["calicut","hormuz"], ["aden","cairo"]]
-	var mat_wood := _make_mat(Color(0.46, 0.28, 0.15), 0.78, 0.05)
-	var mat_sail := _make_mat(Color(0.97, 0.93, 0.82), 0.85, 0.0)
-	for idx in range(sea_pairs.size()):
-		var pair = sea_pairs[idx]
-		if not by_id.has(pair[0]) or not by_id.has(pair[1]): continue
-		var a = by_id[pair[0]]; var b = by_id[pair[1]]
-		var ship := Node3D.new()
-		var hull := MeshInstance3D.new()
-		var hm := CapsuleMesh.new(); hm.radius = 0.24; hm.height = 1.25
-		hull.mesh = hm; hull.rotation_degrees = Vector3(90, 0, 0); hull.scale = Vector3(1.0, 0.65, 1.0)
-		hull.material_override = mat_wood; ship.add_child(hull)
-		for oz in [-0.22, 0.22]:
-			var sail := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(0.65, 0.75, 0.06)
-			sail.mesh = sm; sail.position = Vector3(0, 0.48, oz); sail.material_override = mat_sail; ship.add_child(sail)
-		add_child(ship)
-		moving_agents.append({"node": ship, "a": [a["x"], a["y"]], "b": [b["x"], b["y"]], "t": float(idx) * 0.17, "idx": idx})
-
 func toggle_fog() -> void: fog_enabled = not fog_enabled
-func explore_all_nearby() -> void: EventBus.toast_message.emit("4K 真实地球 + 多生态 PBR 贴图大舆图已就绪！")
+func explore_all_nearby() -> void: EventBus.toast_message.emit("4K 真实地球俯视大舆图已就绪！")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible: return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP: cam_dist = clampf(cam_dist * 0.86, 10.0, 210.0); _update_camera_transform()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: cam_dist = clampf(cam_dist * 1.16, 10.0, 210.0); _update_camera_transform()
-		elif event.button_index == MOUSE_BUTTON_RIGHT: dragging_rot = event.pressed; last_mouse = event.position
 		elif event.button_index == MOUSE_BUTTON_LEFT: dragging_pan = event.pressed; last_mouse = event.position
 	elif event is InputEventMouseMotion:
 		var d: Vector2 = event.position - last_mouse; last_mouse = event.position
-		if dragging_rot: yaw -= d.x * 0.35; pitch = clampf(pitch - d.y * 0.28, -82.0, -16.0); _update_camera_transform()
-		elif dragging_pan:
-			var speed := cam_dist * 0.0022; cam_pivot.position.x -= d.x * speed; cam_pivot.position.z -= d.y * speed; _update_camera_transform()
+		if dragging_pan:
+			var speed := cam_dist * 0.0018
+			cam_pivot.position.x = clampf(cam_pivot.position.x - d.x * speed, -MAP_W * 0.5, MAP_W * 0.5)
+			cam_pivot.position.z = clampf(cam_pivot.position.z - d.y * speed, -MAP_D * 0.5, MAP_D * 0.5)
+			_update_camera_transform()
