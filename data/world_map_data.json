@@ -169,7 +169,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 120.15,
-      "lat": 30.25
+      "lat": 30.25,
+      "q": 133,
+      "r": 33
     },
     {
       "id": "suzhou",
@@ -184,7 +186,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 120.62,
-      "lat": 31.3
+      "lat": 31.3,
+      "q": 134,
+      "r": 31
     },
     {
       "id": "jiankang",
@@ -199,7 +203,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 118.8,
-      "lat": 32.06
+      "lat": 32.06,
+      "q": 132,
+      "r": 31
     },
     {
       "id": "yangzhou",
@@ -214,7 +220,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 119.41,
-      "lat": 32.39
+      "lat": 32.39,
+      "q": 131,
+      "r": 31
     },
     {
       "id": "ezhou",
@@ -229,7 +237,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 114.3,
-      "lat": 30.58
+      "lat": 30.58,
+      "q": 127,
+      "r": 33
     },
     {
       "id": "xiangyang",
@@ -244,7 +254,9 @@
       "explored": true,
       "chokepoint": true,
       "lon": 112.14,
-      "lat": 32.01
+      "lat": 32.01,
+      "q": 125,
+      "r": 31
     },
     {
       "id": "tanzhou",
@@ -259,7 +271,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 112.94,
-      "lat": 28.23
+      "lat": 28.23,
+      "q": 126,
+      "r": 35
     },
     {
       "id": "chengdu",
@@ -274,7 +288,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 104.07,
-      "lat": 30.67
+      "lat": 30.67,
+      "q": 117,
+      "r": 33
     },
     {
       "id": "diaoyucheng",
@@ -289,7 +305,9 @@
       "explored": true,
       "chokepoint": true,
       "lon": 106.32,
-      "lat": 30.0
+      "lat": 30.0,
+      "q": 120,
+      "r": 34
     },
     {
       "id": "mingzhou",
@@ -304,7 +322,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 121.55,
-      "lat": 29.87
+      "lat": 29.87,
+      "q": 135,
+      "r": 34
     },
     {
       "id": "fuzhou",
@@ -319,7 +339,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 119.3,
-      "lat": 26.08
+      "lat": 26.08,
+      "q": 132,
+      "r": 37
     },
     {
       "id": "quanzhou",
@@ -334,7 +356,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 118.67,
-      "lat": 24.87
+      "lat": 24.87,
+      "q": 132,
+      "r": 38
     },
     {
       "id": "guangzhou",
@@ -349,7 +373,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 113.26,
-      "lat": 23.13
+      "lat": 23.13,
+      "q": 127,
+      "r": 40
     },
     {
       "id": "taiwan",
@@ -364,7 +390,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 120.2,
-      "lat": 23.0
+      "lat": 23.0,
+      "q": 134,
+      "r": 41
     },
     {
       "id": "bianjing",
@@ -379,7 +407,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 114.31,
-      "lat": 34.8
+      "lat": 34.8,
+      "q": 127,
+      "r": 29
     },
     {
       "id": "luoyang",
@@ -394,7 +424,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 112.45,
-      "lat": 34.62
+      "lat": 34.62,
+      "q": 125,
+      "r": 29
     },
     {
       "id": "tongguan",
@@ -409,7 +441,9 @@
       "explored": true,
       "chokepoint": true,
       "lon": 110.25,
-      "lat": 34.55
+      "lat": 34.55,
+      "q": 123,
+      "r": 29
     },
     {
       "id": "changan",
@@ -424,7 +458,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 108.94,
-      "lat": 34.26
+      "lat": 34.26,
+      "q": 122,
+      "r": 29
     },
     {
       "id": "xuzhou",
@@ -439,7 +475,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 117.18,
-      "lat": 34.26
+      "lat": 34.26,
+      "q": 130,
+      "r": 29
     },
     {
       "id": "jinan",
@@ -454,7 +492,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 117.0,
-      "lat": 36.65
+      "lat": 36.65,
+      "q": 130,
+      "r": 27
     },
     {
       "id": "taiyuan",
@@ -469,7 +509,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 112.55,
-      "lat": 37.87
+      "lat": 37.87,
+      "q": 126,
+      "r": 26
     },
     {
       "id": "datong",
@@ -484,7 +526,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 113.3,
-      "lat": 40.08
+      "lat": 40.08,
+      "q": 126,
+      "r": 23
     },
     {
       "id": "yanjing",
@@ -499,7 +543,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 116.4,
-      "lat": 39.9
+      "lat": 39.9,
+      "q": 130,
+      "r": 24
     },
     {
       "id": "shangdu",
@@ -514,7 +560,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 116.18,
-      "lat": 42.36
+      "lat": 42.36,
+      "q": 129,
+      "r": 21
     },
     {
       "id": "karakorum",
@@ -529,7 +577,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 102.85,
-      "lat": 47.2
+      "lat": 47.2,
+      "q": 116,
+      "r": 16
     },
     {
       "id": "liaoyang",
@@ -544,7 +594,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 123.17,
-      "lat": 41.27
+      "lat": 41.27,
+      "q": 137,
+      "r": 22
     },
     {
       "id": "kaesong",
@@ -559,7 +611,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 126.56,
-      "lat": 37.97
+      "lat": 37.97,
+      "q": 140,
+      "r": 26
     },
     {
       "id": "dali",
@@ -574,7 +628,9 @@
       "explored": true,
       "chokepoint": true,
       "lon": 100.16,
-      "lat": 25.69
+      "lat": 25.69,
+      "q": 114,
+      "r": 38
     },
     {
       "id": "lhasa",
@@ -589,7 +645,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 91.11,
-      "lat": 29.65
+      "lat": 29.65,
+      "q": 105,
+      "r": 34
     },
     {
       "id": "hanoi",
@@ -604,7 +662,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 105.85,
-      "lat": 21.03
+      "lat": 21.03,
+      "q": 119,
+      "r": 42
     },
     {
       "id": "bagan",
@@ -619,7 +679,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 94.86,
-      "lat": 21.17
+      "lat": 21.17,
+      "q": 108,
+      "r": 42
     },
     {
       "id": "angkor",
@@ -634,7 +696,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 103.87,
-      "lat": 13.41
+      "lat": 13.41,
+      "q": 117,
+      "r": 50
     },
     {
       "id": "vijaya",
@@ -649,7 +713,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 109.1,
-      "lat": 13.9
+      "lat": 13.9,
+      "q": 122,
+      "r": 50
     },
     {
       "id": "xingqing",
@@ -664,7 +730,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 106.23,
-      "lat": 38.49
+      "lat": 38.49,
+      "q": 119,
+      "r": 25
     },
     {
       "id": "liangzhou",
@@ -679,7 +747,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 102.64,
-      "lat": 37.93
+      "lat": 37.93,
+      "q": 116,
+      "r": 26
     },
     {
       "id": "dunhuang",
@@ -694,7 +764,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 94.66,
-      "lat": 40.14
+      "lat": 40.14,
+      "q": 108,
+      "r": 23
     },
     {
       "id": "gaochan",
@@ -709,7 +781,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 89.19,
-      "lat": 42.95
+      "lat": 42.95,
+      "q": 102,
+      "r": 21
     },
     {
       "id": "kashgar",
@@ -724,7 +798,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 75.99,
-      "lat": 39.47
+      "lat": 39.47,
+      "q": 89,
+      "r": 24
     },
     {
       "id": "almaliq",
@@ -739,7 +815,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 80.5,
-      "lat": 44.2
+      "lat": 44.2,
+      "q": 94,
+      "r": 19
     },
     {
       "id": "samarkand",
@@ -754,7 +832,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 66.96,
-      "lat": 39.65
+      "lat": 39.65,
+      "q": 80,
+      "r": 24
     },
     {
       "id": "bukhara",
@@ -769,7 +849,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 64.42,
-      "lat": 39.77
+      "lat": 39.77,
+      "q": 78,
+      "r": 24
     },
     {
       "id": "alamut",
@@ -784,7 +866,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 50.59,
-      "lat": 36.44
+      "lat": 36.44,
+      "q": 64,
+      "r": 27
     },
     {
       "id": "isfahan",
@@ -799,7 +883,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 51.67,
-      "lat": 32.65
+      "lat": 32.65,
+      "q": 65,
+      "r": 31
     },
     {
       "id": "tabriz",
@@ -814,7 +900,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 46.29,
-      "lat": 38.08
+      "lat": 38.08,
+      "q": 59,
+      "r": 25
     },
     {
       "id": "baghdad",
@@ -829,7 +917,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 44.37,
-      "lat": 33.31
+      "lat": 33.31,
+      "q": 58,
+      "r": 30
     },
     {
       "id": "damascus",
@@ -844,7 +934,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 36.29,
-      "lat": 33.51
+      "lat": 33.51,
+      "q": 50,
+      "r": 30
     },
     {
       "id": "jerusalem",
@@ -859,7 +951,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 35.21,
-      "lat": 31.77
+      "lat": 31.77,
+      "q": 49,
+      "r": 32
     },
     {
       "id": "cairo",
@@ -874,7 +968,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 31.24,
-      "lat": 30.04
+      "lat": 30.04,
+      "q": 44,
+      "r": 33
     },
     {
       "id": "alexandria",
@@ -889,7 +985,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 29.92,
-      "lat": 31.2
+      "lat": 31.2,
+      "q": 43,
+      "r": 33
     },
     {
       "id": "mecca",
@@ -904,7 +1002,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 39.83,
-      "lat": 21.42
+      "lat": 21.42,
+      "q": 53,
+      "r": 42
     },
     {
       "id": "hormuz",
@@ -919,7 +1019,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 56.45,
-      "lat": 27.06
+      "lat": 27.06,
+      "q": 70,
+      "r": 36
     },
     {
       "id": "aden",
@@ -934,7 +1036,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 45.03,
-      "lat": 12.78
+      "lat": 12.78,
+      "q": 58,
+      "r": 50
     },
     {
       "id": "konya",
@@ -949,7 +1053,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 32.48,
-      "lat": 37.87
+      "lat": 37.87,
+      "q": 46,
+      "r": 26
     },
     {
       "id": "kamakura",
@@ -964,7 +1070,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 139.55,
-      "lat": 35.32
+      "lat": 35.32,
+      "q": 153,
+      "r": 28
     },
     {
       "id": "hakata",
@@ -979,7 +1087,9 @@
       "explored": true,
       "chokepoint": false,
       "lon": 130.4,
-      "lat": 33.59
+      "lat": 33.59,
+      "q": 144,
+      "r": 30
     },
     {
       "id": "ryukyu",
@@ -994,7 +1104,9 @@
       "explored": true,
       "chokepoint": true,
       "lon": 127.72,
-      "lat": 26.22
+      "lat": 26.22,
+      "q": 141,
+      "r": 37
     },
     {
       "id": "manila",
@@ -1009,7 +1121,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 120.98,
-      "lat": 14.6
+      "lat": 14.6,
+      "q": 134,
+      "r": 49
     },
     {
       "id": "brunei",
@@ -1024,7 +1138,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 114.94,
-      "lat": 4.9
+      "lat": 4.9,
+      "q": 128,
+      "r": 59
     },
     {
       "id": "malacca",
@@ -1039,7 +1155,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 102.25,
-      "lat": 2.19
+      "lat": 2.19,
+      "q": 115,
+      "r": 61
     },
     {
       "id": "aceh",
@@ -1054,7 +1172,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 95.32,
-      "lat": 5.55
+      "lat": 5.55,
+      "q": 109,
+      "r": 58
     },
     {
       "id": "majapahit",
@@ -1069,7 +1189,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 112.38,
-      "lat": -7.56
+      "lat": -7.56,
+      "q": 125,
+      "r": 71
     },
     {
       "id": "ternate",
@@ -1084,7 +1206,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 127.38,
-      "lat": 0.79
+      "lat": 0.79,
+      "q": 141,
+      "r": 63
     },
     {
       "id": "chittagong",
@@ -1099,7 +1223,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 91.83,
-      "lat": 22.34
+      "lat": 22.34,
+      "q": 105,
+      "r": 41
     },
     {
       "id": "delhi",
@@ -1114,7 +1240,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 77.21,
-      "lat": 28.61
+      "lat": 28.61,
+      "q": 90,
+      "r": 35
     },
     {
       "id": "calicut",
@@ -1129,7 +1257,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 75.78,
-      "lat": 11.25
+      "lat": 11.25,
+      "q": 89,
+      "r": 52
     },
     {
       "id": "ceylon",
@@ -1144,7 +1274,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 79.86,
-      "lat": 6.93
+      "lat": 6.93,
+      "q": 93,
+      "r": 57
     },
     {
       "id": "malindi",
@@ -1159,7 +1291,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 40.12,
-      "lat": -3.22
+      "lat": -3.22,
+      "q": 53,
+      "r": 67
     },
     {
       "id": "kilwa",
@@ -1174,7 +1308,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 39.51,
-      "lat": -8.96
+      "lat": -8.96,
+      "q": 52,
+      "r": 72
     },
     {
       "id": "sofala",
@@ -1189,7 +1325,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 34.73,
-      "lat": -20.15
+      "lat": -20.15,
+      "q": 48,
+      "r": 84
     },
     {
       "id": "cape",
@@ -1204,7 +1342,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 18.42,
-      "lat": -33.92
+      "lat": -33.92,
+      "q": 32,
+      "r": 97
     },
     {
       "id": "sarai",
@@ -1219,7 +1359,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 47.0,
-      "lat": 47.2
+      "lat": 47.2,
+      "q": 61,
+      "r": 16
     },
     {
       "id": "kiev",
@@ -1234,7 +1376,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 30.52,
-      "lat": 50.45
+      "lat": 50.45,
+      "q": 44,
+      "r": 13
     },
     {
       "id": "constantinople",
@@ -1249,7 +1393,9 @@
       "explored": false,
       "chokepoint": true,
       "lon": 28.98,
-      "lat": 41.01
+      "lat": 41.01,
+      "q": 42,
+      "r": 22
     },
     {
       "id": "venice",
@@ -1264,7 +1410,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 12.32,
-      "lat": 45.44
+      "lat": 45.44,
+      "q": 26,
+      "r": 18
     },
     {
       "id": "genoa",
@@ -1279,7 +1427,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 8.94,
-      "lat": 44.41
+      "lat": 44.41,
+      "q": 22,
+      "r": 19
     },
     {
       "id": "palermo",
@@ -1294,7 +1444,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 13.36,
-      "lat": 38.12
+      "lat": 38.12,
+      "q": 27,
+      "r": 26
     },
     {
       "id": "paris",
@@ -1309,7 +1461,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": 2.35,
-      "lat": 48.86
+      "lat": 48.86,
+      "q": 15,
+      "r": 15
     },
     {
       "id": "lisbon",
@@ -1324,7 +1478,9 @@
       "explored": false,
       "chokepoint": false,
       "lon": -9.14,
-      "lat": 38.72
+      "lat": 38.72,
+      "q": 4,
+      "r": 25
     }
   ],
   "routes": [

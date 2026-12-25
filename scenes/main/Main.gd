@@ -3,7 +3,7 @@ extends Node
 
 var palace_scene: Node3D
 var city_scene: Node3D
-var world_map: Node3D
+var world_map: Node2D
 var hex_battle: Control
 var hud_layer: CanvasLayer
 var top_label: Label
@@ -23,7 +23,7 @@ func _ready() -> void:
 	city_scene.visible = false
 	add_child(city_scene)
 
-	world_map = load("res://scenes/world_map/WorldMap3D.gd").new()
+	world_map = load("res://scenes/world_map/WorldMapHex.gd").new()
 	world_map.visible = false
 	add_child(world_map)
 
@@ -56,7 +56,7 @@ func _build_hud() -> void:
 	_add_btn(hbox, "凤凰山皇宫", func(): _switch_mode("palace"))
 	_add_btn(hbox, "临安都城(6坊)", func(): _switch_mode("city"))
 	_add_btn(hbox, "早朝·科技·后宫", func(): _toggle_court_panel())
-	_add_btn(hbox, "3D 世界舆图", func(): _switch_mode("world"))
+	_add_btn(hbox, "HD-2D 世界舆图", func(): _switch_mode("world"))
 	_add_btn(hbox, "六角格战棋", func(): _switch_mode("battle"))
 	hud_layer.add_child(top_bar)
 
@@ -78,7 +78,8 @@ func _build_hud() -> void:
 	world_toolbar = HBoxContainer.new()
 	world_toolbar.position = Vector2(20, 676)
 	world_toolbar.visible = false
-	_add_btn(world_toolbar, "左键平移 / 右键360°旋转俯仰 / 滚轮缩放", func(): world_map.explore_all_nearby())
+	_add_btn(world_toolbar, "左键平移 / 滚轮缩放 / 点击任意六角格或名城", func(): world_map.explore_all_nearby())
+	_add_btn(world_toolbar, "切换山川地标", func(): world_map.toggle_fog())
 	hud_layer.add_child(world_toolbar)
 
 	hex_battle = load("res://scenes/hex_battle/HexBattle.gd").new()
@@ -174,12 +175,14 @@ func _switch_mode(mode: String) -> void:
 	city_toolbar.visible = (mode == "city")
 	world_toolbar.visible = (mode == "world")
 	battle_toolbar.visible = (mode == "battle")
+	if world_map and world_map.camera:
+		world_map.camera.enabled = (mode == "world")
 	if mode == "palace" and palace_scene.camera:
 		palace_scene.camera.current = true
 	elif mode == "city" and city_scene.camera:
 		city_scene.camera.current = true
 	elif mode == "world" and world_map.camera:
-		world_map.camera.current = true
+		world_map.camera.make_current()
 
 func _show_dialogue(speaker: String, title: String, text: String, _choices: Array) -> void:
 	dialog_text.text = "【%s · %s】：\n%s" % [speaker, title, text]
