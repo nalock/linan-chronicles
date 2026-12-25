@@ -484,9 +484,9 @@ func _lantern(cx: float, y0: float, cz: float) -> void:
 	_box(cx, y0 + 1.78, cz, 0.44, 0.50, 0.44, P["GLOW"], M_GLOW)
 
 func _build_hex_base(base_kind: String, faction_col: Color) -> void:
-	var r_pad := 15.2 if (base_kind == "lagoon" or base_kind == "jiangnan" or base_kind == "coast") else 12.6
-	_cyl(0.0, 0.14, 0.0, r_pad + 0.6, r_pad + 1.1, 0.28, 6, faction_col, M_PLAIN, PI/6.0, 0.86, 1.0)
-	_cyl(0.0, 0.26, 0.0, r_pad, r_pad + 0.3, 0.22, 6, P["STONE_L"], M_GROUND, PI/6.0, 0.90, 1.0)
+	var r_pad := 13.6 if (base_kind == "lagoon" or base_kind == "jiangnan" or base_kind == "coast") else 11.4
+	_cyl(0.0, 0.14, 0.0, r_pad + 0.5, r_pad + 0.9, 0.24, 12, faction_col, M_PLAIN, 0.0, 0.86, 1.0)
+	_cyl(0.0, 0.24, 0.0, r_pad, r_pad + 0.25, 0.20, 12, P["STONE_L"], M_GROUND, 0.0, 0.90, 1.0)
 	if base_kind == "jiangnan":
 		_cyl(9.2, 0.32, 5.4, 7.2, 7.2, 0.22, 14, P["WATER_L"], M_WATER)
 	elif base_kind == "cliff":
