@@ -149,8 +149,8 @@ func _build_crisp_pixel_hex_board() -> void:
 
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = load("res://assets/maps/hex_board_hd2d.png")
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.roughness = 0.92
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.roughness = 0.88
 	mat.metallic = 0.0
 	mi.material_override = mat
 	add_child(mi)
