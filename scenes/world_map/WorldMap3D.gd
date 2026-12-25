@@ -34,6 +34,7 @@ uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D watermask_tex : filter_linear_mipmap, repeat_disable;
+uniform sampler2D riverflow_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D pbr_grass_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_rock_alb  : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -47,83 +48,6 @@ uniform float elev_scale = 12.5;
 varying float v_height;
 varying vec2 v_uv;
 varying vec3 v_world_pos;
-
-void vertex() {
-	v_uv = UV;
-	float h = texture(height_tex, UV).r;
-	v_height = h;
-	VERTEX.y += (h - sea_level) * elev_scale;
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
-void fragment() {
-	vec3 macro_alb = texture(albedo_tex, v_uv).rgb;
-	vec3 macro_nrm = texture(normal_tex, v_uv).rgb;
-	vec2 wmask = texture(watermask_tex, v_uv).rg;
-	float is_river = clamp(wmask.r, 0.0, 1.0);
-	float is_lake  = clamp(wmask.g, 0.0, 1.0);
-	float is_inland_water = max(is_river, is_lake);
-
-	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
-	float close_w = clamp(1.0 - smoothstep(14.0, 125.0, cam_d), 0.0, 1.0);
-
-	float h_above = max(0.0, (v_height - sea_level) / max(0.001, 1.0 - sea_level));
-	float slope = clamp(length(macro_nrm.xy - vec2(0.5)) * 2.8, 0.0, 1.0);
-	float is_sand = smoothstep(0.11, 0.26, macro_alb.r - macro_alb.b) * (1.0 - smoothstep(0.42, 0.70, h_above));
-	float is_rock = clamp(smoothstep(0.24, 0.62, slope) + smoothstep(0.38, 0.74, h_above) * 0.65, 0.0, 1.0);
-	float is_snow = smoothstep(0.68, 0.86, h_above);
-
-	// 海岸沙滩过渡带（海平面附近自动混入细腻海岸细沙 + 水线湿润压暗，彻底消除断崖与蓝边）
-	float beach_w = smoothstep(0.42, 0.02, v_world_pos.y);
-	float wet_w   = smoothstep(0.20, -0.06, v_world_pos.y);
-	float sub_w   = smoothstep(0.02, -1.20, v_world_pos.y);
-
-	vec2 tile_uv = v_uv * vec2(44.0, 26.5);
-	vec3 g_alb = texture(pbr_grass_alb, tile_uv).rgb;
-	vec3 g_nrm = texture(pbr_grass_nrm, tile_uv).rgb;
-	vec3 s_alb = texture(pbr_sand_alb,  tile_uv * 1.35).rgb;
-	vec3 s_nrm = texture(pbr_sand_nrm,  tile_uv * 1.35).rgb;
-	vec3 r_alb = texture(pbr_rock_alb,  tile_uv * 1.15).rgb;
-	vec3 r_nrm = texture(pbr_rock_nrm,  tile_uv * 1.15).rgb;
-
-	vec3 splat_alb = mix(g_alb, s_alb, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
-	splat_alb = mix(splat_alb, r_alb, is_rock * (1.0 - is_snow * 0.7) * (1.0 - beach_w));
-	splat_alb = mix(splat_alb, vec3(0.95, 0.97, 1.0), is_snow);
-
-	vec3 splat_nrm = mix(g_nrm, s_nrm, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
-	splat_nrm = mix(splat_nrm, r_nrm, is_rock * (1.0 - beach_w));
-
-	float detail_blend = (0.28 + close_w * 0.56) * (1.0 - is_inland_water * 0.90);
-	vec3 final_alb = mix(macro_alb, macro_alb * (0.55 + splat_alb * 0.92), detail_blend);
-	final_alb = mix(final_alb, splat_alb, close_w * 0.32 * (1.0 - is_inland_water));
-
-	// 海岸水线湿沙微暗 + 浅海海底暖沙底色
-	final_alb = mix(final_alb, final_alb * vec3(0.74, 0.72, 0.68), wet_w * 0.45);
-	final_alb = mix(final_alb, vec3(0.32, 0.44, 0.42), sub_w * 0.65);
-
-	// 仅对湖泊保留微澜波光（河流改由独立 3D 沿河道丝带网格 + 顺流 UV 着色器渲染！）
-	if (is_lake > 0.06) {
-		float lake_rip = sin(v_world_pos.x * 2.8 + TIME * 1.4) * sin(v_world_pos.z * 2.8 - TIME * 1.1) * 0.5 + 0.5;
-		vec3 lake_col = mix(vec3(0.12, 0.38, 0.50), vec3(0.28, 0.62, 0.74), lake_rip * 0.55);
-		final_alb = mix(final_alb, lake_col, smoothstep(0.08, 0.55, is_lake));
-	}
-
-	NORMAL_MAP = mix(normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48)), vec3(0.5, 0.5, 1.0), is_lake * 0.75);
-	NORMAL_MAP_DEPTH = mix(1.55 + close_w * 0.75, 0.55, beach_w);
-	ALBEDO = final_alb;
-	float base_rough = mix(0.84, 0.54, is_rock + is_snow * 0.4);
-	base_rough = mix(base_rough, 0.34, wet_w * 0.75);
-	ROUGHNESS = mix(base_rough, 0.14, is_lake);
-	METALLIC = is_lake * 0.26;
-}
-"""
-
-## 专属 3D 河道丝带顺流着色器（UV.x 沿河道由上游向下游递增，UV.y 为左岸 0.0 -> 河心 0.5 -> 右岸 1.0）
-const RIVER_FLOW_SHADER := """
-shader_type spatial;
-render_mode cull_disabled, blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
-
-varying vec2 v_uv;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -139,36 +63,83 @@ float vnoise(vec2 p) {
 
 void vertex() {
 	v_uv = UV;
+	float h = texture(height_tex, UV).r;
+	v_height = h;
+	VERTEX.y += (h - sea_level) * elev_scale;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	// 河心距离权重：河岸 0.0 -> 河心 1.0
-	float center = clamp(1.0 - abs(v_uv.y - 0.5) * 2.0, 0.0, 1.0);
-	// 流体力学流速剖面：河心流速快、河岸略缓，水纹严格沿河道 UV.x 由上游向下游推进
-	float flow_u1 = v_uv.x * 1.15 - TIME * (1.10 + center * 0.35);
-	float flow_u2 = v_uv.x * 2.60 - TIME * (1.85 + center * 0.45);
+	vec3 macro_alb = texture(albedo_tex, v_uv).rgb;
+	vec3 macro_nrm = texture(normal_tex, v_uv).rgb;
+	float is_lake = clamp(texture(watermask_tex, v_uv).g, 0.0, 1.0);
+	vec3 rf = texture(riverflow_tex, v_uv).rgb;
+	float is_river = smoothstep(0.08, 0.62, rf.b) * step(0.01, v_world_pos.y);
+	float is_inland_water = max(is_lake, is_river);
 
-	float n1 = vnoise(vec2(flow_u1, v_uv.y * 4.5));
-	float n2 = vnoise(vec2(flow_u2, v_uv.y * 8.5 + 3.1));
-	// 顺河道细长流动亮丝（波纹顺着每一处河湾奔流）
-	float filament = smoothstep(0.44, 0.90, n1 * 0.58 + n2 * 0.42);
-	float crest = sin(flow_u1 * 5.2 + n2 * 2.8) * 0.5 + 0.5;
+	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
+	float close_w = clamp(1.0 - smoothstep(14.0, 115.0, cam_d), 0.0, 1.0);
 
-	vec3 col_deep = vec3(0.08, 0.34, 0.49);
-	vec3 col_mid  = vec3(0.16, 0.52, 0.66);
-	vec3 col_foam = vec3(0.68, 0.92, 0.98);
+	float h_above = max(0.0, (v_height - sea_level) / max(0.001, 1.0 - sea_level));
+	float slope = clamp(length(macro_nrm.xy - vec2(0.5)) * 2.8, 0.0, 1.0);
+	float is_sand = smoothstep(0.11, 0.26, macro_alb.r - macro_alb.b) * (1.0 - smoothstep(0.42, 0.70, h_above));
+	float is_rock = clamp(smoothstep(0.22, 0.58, slope) + smoothstep(0.36, 0.72, h_above) * 0.65, 0.0, 1.0);
+	float is_snow = smoothstep(0.68, 0.86, h_above);
 
-	vec3 water = mix(col_mid, col_deep, center * 0.65);
-	water = mix(water, col_foam, filament * (0.45 + crest * 0.35) * (0.35 + center * 0.65));
+	float beach_w = smoothstep(0.42, 0.02, v_world_pos.y);
+	float wet_w   = smoothstep(0.20, -0.06, v_world_pos.y);
+	float sub_w   = smoothstep(0.02, -1.20, v_world_pos.y);
 
-	// 河岸柔化细白浪边
-	float bank_foam = smoothstep(0.08, 0.26, center) * (1.0 - smoothstep(0.26, 0.52, center)) * n1;
-	water = mix(water, vec3(0.84, 0.95, 0.98), bank_foam * 0.55);
+	vec2 tile_uv = v_uv * vec2(36.0, 21.6);
+	vec3 g_alb = texture(pbr_grass_alb, tile_uv).rgb;
+	vec3 g_nrm = texture(pbr_grass_nrm, tile_uv).rgb;
+	vec3 s_alb = texture(pbr_sand_alb,  tile_uv * 1.25).rgb;
+	vec3 s_nrm = texture(pbr_sand_nrm,  tile_uv * 1.25).rgb;
+	vec3 r_alb = texture(pbr_rock_alb,  tile_uv * 1.10).rgb;
+	vec3 r_nrm = texture(pbr_rock_nrm,  tile_uv * 1.10).rgb;
 
-	ALBEDO = water;
-	ROUGHNESS = 0.14;
-	METALLIC = 0.24;
-	ALPHA = smoothstep(0.0, 0.30, center) * 0.92;
+	vec3 splat_alb = mix(g_alb, s_alb, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
+	splat_alb = mix(splat_alb, r_alb, is_rock * (1.0 - is_snow * 0.7) * (1.0 - beach_w));
+	splat_alb = mix(splat_alb, vec3(0.95, 0.97, 1.0), is_snow);
+
+	vec3 splat_nrm = mix(g_nrm, s_nrm, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
+	splat_nrm = mix(splat_nrm, r_nrm, is_rock * (1.0 - beach_w));
+
+	// 柔和低噪点细节融合：完整保留 4K 山体浮雕阴影、干净沃野与手绘蓬松树冠林海
+	float detail_blend = (0.14 + close_w * 0.28) * (1.0 - is_inland_water * 0.92);
+	vec3 final_alb = mix(macro_alb, macro_alb * (0.72 + splat_alb * 0.56), detail_blend);
+
+	final_alb = mix(final_alb, final_alb * vec3(0.74, 0.72, 0.68), wet_w * 0.45);
+	final_alb = mix(final_alb, vec3(0.32, 0.44, 0.42), sub_w * 0.65);
+
+	// 湖泊微澜波光
+	if (is_lake > 0.06) {
+		float lake_rip = sin(v_world_pos.x * 2.8 + TIME * 1.4) * sin(v_world_pos.z * 2.8 - TIME * 1.1) * 0.5 + 0.5;
+		vec3 lake_col = mix(vec3(0.11, 0.38, 0.50), vec3(0.28, 0.64, 0.76), lake_rip * 0.52);
+		final_alb = mix(final_alb, lake_col, smoothstep(0.08, 0.55, is_lake));
+	}
+
+	// 零穿模 Flowmap 双相位沿河道顺流河水（每像素严格沿河道切线方向流动，绝不断裂！）
+	if (is_river > 0.04) {
+		vec2 fdir = normalize((rf.rg * 2.0 - 1.0) + vec2(1e-5));
+		float p1 = fract(TIME * 0.34);
+		float p2 = fract(TIME * 0.34 + 0.5);
+		float blend = abs(2.0 * p1 - 1.0);
+		vec2 r_uv = v_uv * vec2(520.0, 312.0);
+		float n1 = vnoise(r_uv - fdir * p1 * 5.2);
+		float n2 = vnoise(r_uv - fdir * p2 * 5.2);
+		float flow_glint = smoothstep(0.38, 0.86, mix(n1, n2, blend));
+		vec3 r_col = mix(vec3(0.10, 0.39, 0.54), vec3(0.50, 0.84, 0.94), flow_glint * 0.72);
+		final_alb = mix(final_alb, r_col, is_river * 0.92);
+	}
+
+	NORMAL_MAP = mix(normalize(mix(macro_nrm, splat_nrm, 0.16 + close_w * 0.34)), vec3(0.5, 0.5, 1.0), is_inland_water * 0.80);
+	NORMAL_MAP_DEPTH = mix(1.85 + close_w * 0.55, 0.50, beach_w);
+	ALBEDO = final_alb;
+	float base_rough = mix(0.84, 0.54, is_rock + is_snow * 0.4);
+	base_rough = mix(base_rough, 0.34, wet_w * 0.75);
+	ROUGHNESS = mix(base_rough, 0.14, is_inland_water);
+	METALLIC = is_inland_water * 0.25;
 }
 """
 
@@ -211,7 +182,6 @@ void fragment() {
 	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
 	float close_w = clamp(1.0 - smoothstep(14.0, 125.0, cam_d), 0.0, 1.0);
 
-	// 按真实水深分级着色：浅滩翡翠蓝 -> 大陆架青蓝 -> 沧溟深海普鲁士蓝
 	vec3 col_shallow = vec3(0.11, 0.46, 0.49);
 	vec3 col_mid     = vec3(0.05, 0.25, 0.38);
 	vec3 col_deep    = vec3(0.025, 0.11, 0.22);
@@ -221,24 +191,20 @@ void fragment() {
 	vec3 water = mix(col_shallow, col_mid, t_mid);
 	water = mix(water, col_deep, t_deep);
 
-	// 柔和流动海流纹理
 	float w1 = vnoise(v_world_pos.xz * 0.48 + vec2(TIME * 0.22, -TIME * 0.14));
 	float w2 = vnoise(v_world_pos.xz * 1.15 + vec2(-TIME * 0.18, TIME * 0.12));
 	water *= (0.91 + (w1 * 0.65 + w2 * 0.35) * 0.16);
 
-	// 宋代古海图鎏金经纬暗线（仅深水区可见，不干扰近岸沙滩）
 	vec2 g = abs(fract(v_uv * vec2(16.6, 10.0) + 0.5) - 0.5) / vec2(16.6, 10.0);
 	float grid = (1.0 - smoothstep(0.0003, 0.0012, min(g.x, g.y))) * smoothstep(0.03, 0.09, depth);
 	water = mix(water, vec3(0.68, 0.56, 0.32), grid * 0.14);
 
-	// 轻柔拍岸流动白沫浪线（精确贴合 0.001 ~ 0.022 极浅水带）
 	float surf_phase = sin(depth * 240.0 - TIME * 1.5 + w1 * 4.5) * 0.5 + 0.5;
 	float shore_foam = (1.0 - smoothstep(0.001, 0.022, depth)) * smoothstep(0.28, 0.82, surf_phase);
 	float edge_line  = 1.0 - smoothstep(0.0005, 0.0055, depth);
 	float foam = clamp(shore_foam * 0.72 + edge_line * 0.55, 0.0, 1.0);
 	water = mix(water, vec3(0.90, 0.96, 0.98), foam);
 
-	// 双层柔和流动海面法线
 	vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0 + vec2(TIME * 0.008, -TIME * 0.005)).rgb;
 	vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0 + vec2(-TIME * 0.010, TIME * 0.007)).rgb;
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), mix(wn1, wn2, 0.5), 0.36 + close_w * 0.44);
@@ -248,7 +214,6 @@ void fragment() {
 	ROUGHNESS = mix(0.22, 0.13, t_mid) + foam * 0.45;
 	METALLIC = mix(0.08, 0.24, t_mid) * (1.0 - foam);
 
-	// 水线羽化透明 -> 浅海半透明透出海底沙滩 -> 深海不透明
 	float feather = smoothstep(0.0005, 0.008, depth);
 	float depth_alpha = mix(0.40, 0.97, smoothstep(0.003, 0.090, depth));
 	ALPHA = clamp(feather * max(depth_alpha, foam * 0.85), 0.0, 0.98);
@@ -261,8 +226,6 @@ func _ready() -> void:
 	_setup_camera_and_environment()
 	_build_real_earth_terrain()
 	_build_translucent_ocean()
-	_build_flowing_rivers()
-	_build_3d_forests()
 	_build_refined_cities()
 	_build_3d_routes()
 	_build_geo_feature_labels()
@@ -331,6 +294,7 @@ func _build_real_earth_terrain() -> void:
 	smat.set_shader_parameter("normal_tex", load("res://assets/maps/eurasia_normalmap.png"))
 	smat.set_shader_parameter("albedo_tex", load("res://assets/maps/eurasia_albedo.jpg"))
 	smat.set_shader_parameter("watermask_tex", load("res://assets/maps/eurasia_watermask.png"))
+	smat.set_shader_parameter("riverflow_tex", load("res://assets/maps/eurasia_riverflow.png"))
 	smat.set_shader_parameter("pbr_grass_alb", load("res://assets/maps/pbr_grass_albedo.jpg"))
 	smat.set_shader_parameter("pbr_grass_nrm", load("res://assets/maps/pbr_grass_normal.png"))
 	smat.set_shader_parameter("pbr_rock_alb",  load("res://assets/maps/pbr_rock_albedo.jpg"))
