@@ -113,32 +113,32 @@ func _process_monthly_economy() -> void:
 	city_prosperity = clampf(city_prosperity + growth, 5.0, 100.0)
 
 	# 3. 科研与策略点、资源月产出
-	var tech_bonus := palace_levels["geology_hall"] * 12 + (15 if city_focus == "culture" else 0)
+	var tech_bonus: int = int(palace_levels["geology_hall"]) * 12 + (15 if city_focus == "culture" else 0)
 	science_points += 25 + tech_bonus
-	policy_points += 18 + int(stats["admin"] * 0.2)
-	resources["food"] += 140
-	resources["iron"] += 35 + (25 if city_focus == "industry" else 0)
-	resources["coal"] += 15 + (45 if northern_palace_unlocked else 0)
-	resources["gunpowder"] += 25
-	resources["timber"] += 30
+	policy_points += 18 + int(float(stats["admin"]) * 0.2)
+	resources["food"] = int(resources["food"]) + 140
+	resources["iron"] = int(resources["iron"]) + 35 + (25 if city_focus == "industry" else 0)
+	resources["coal"] = int(resources["coal"]) + 15 + (45 if northern_palace_unlocked else 0)
+	resources["gunpowder"] = int(resources["gunpowder"]) + 25
+	resources["timber"] = int(resources["timber"]) + 30
 
 func issue_huizi_emergency() -> void:
 	silver += 600
-	huizi_credit = max(15, huizi_credit - 14)
+	huizi_credit = maxi(15, huizi_credit - 14)
 	EventBus.toast_message.emit("紧急增发会子 +600 贯！会子信用下降至 %d" % huizi_credit)
 	EventBus.state_changed.emit()
 
 func upgrade_palace_wing(wing_key: String, cost_silver: int, cost_timber: int) -> bool:
-	if silver < cost_silver or resources["timber"] < cost_timber:
+	if silver < cost_silver or int(resources["timber"]) < cost_timber:
 		EventBus.toast_message.emit("国库银两或珍木不足，无法扩建！")
 		return false
-	if palace_levels.get(wing_key, 0) >= 3:
+	if int(palace_levels.get(wing_key, 0)) >= 3:
 		EventBus.toast_message.emit("该宫殿院落已达帝国奇观最高级！")
 		return false
 	silver -= cost_silver
-	resources["timber"] -= cost_timber
-	palace_levels[wing_key] = palace_levels.get(wing_key, 0) + 1
-	stats["prestige"] = min(100, stats["prestige"] + 4)
+	resources["timber"] = int(resources["timber"]) - cost_timber
+	palace_levels[wing_key] = int(palace_levels.get(wing_key, 0)) + 1
+	stats["prestige"] = mini(100, int(stats["prestige"]) + 4)
 	EventBus.toast_message.emit("皇城扩建完成！新院落已落成。")
 	EventBus.state_changed.emit()
 	return true

@@ -856,7 +856,7 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 	var is_building := (prosp >= 26.0 and prosp < 56.0)
 	var trade_boost := 1 if policy == "trade" else 0
 	var ind_boost := (1 if policy == "industry" else 0) + (1 if era_idx >= 2 else 0)
-	var ban_cols := [P["VERM"], P["SONG_B"], P["GOLD"], P["JADE"], P["CRIM"]]
+	var ban_cols: Array[Color] = [P["VERM"], P["SONG_B"], P["GOLD"], P["JADE"], P["CRIM"]]
 
 	var place_ward := func(coords: Array, extra_fl: int, brick: bool, glaze: bool) -> void:
 		for idx in coords.size():

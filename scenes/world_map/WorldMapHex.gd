@@ -180,7 +180,7 @@ func _build_all_3d_cities() -> void:
 		var r := int(c.get("r", 0))
 		var pos := hex_to_world(q, r)
 		var fac: Dictionary = factions.get(c["faction"], {})
-		var fcol := Color.html(fac.get("color", "#e6b84c"))
+		var fcol: Color = Color.html(str(fac.get("color", "#e6b84c")))
 		var si: int = faction_style_idx.get(c["faction"], 0)
 		var tier := 2 if c["tier"] == "T4" else (1 if c["tier"] == "T3" else 0)
 		var is_bespoke := CityLandmarkBuilder.is_bespoke(cid)

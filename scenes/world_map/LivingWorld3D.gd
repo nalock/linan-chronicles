@@ -30,8 +30,8 @@ func setup(hex_grid: Array, cities: Array, routes: Array, hex_to_world_cb: Calla
 		city_set["%d,%d" % [q, r]] = true
 		by_id[str(c.get("id", ""))] = c
 
-	var rows := hex_grid.size()
-	var cols := (str(hex_grid[0]).length() if rows > 0 and typeof(hex_grid[0]) == TYPE_STRING else (hex_grid[0].size() if rows > 0 else 0))
+	var rows: int = hex_grid.size()
+	var cols: int = (str(hex_grid[0]).length() if rows > 0 and typeof(hex_grid[0]) == TYPE_STRING else (int(hex_grid[0].size()) if rows > 0 else 0))
 
 	var grass_hexes: Array = []
 	var plain_hexes: Array = []
@@ -270,7 +270,7 @@ func _process(delta: float) -> void:
 	if _camels_mm:
 		for i in range(_camel_items.size()):
 			var it = _camel_items[i]
-			var cyc := fposmod(_time * it["speed"] / maxf(1.0, it["dist"]) + it["phase"] - it["offset"] / maxf(1.0, it["dist"]), 2.0)
+			var cyc: float = fposmod(_time * float(it["speed"]) / maxf(1.0, float(it["dist"])) + float(it["phase"]) - float(it["offset"]) / maxf(1.0, float(it["dist"])), 2.0)
 			var f := cyc if cyc <= 1.0 else (2.0 - cyc)
 			var dir := 1.0 if cyc <= 1.0 else -1.0
 			var pos: Vector3 = it["a"].lerp(it["b"], f)
@@ -283,7 +283,7 @@ func _process(delta: float) -> void:
 	if _ships_mm:
 		for i in range(_ship_items.size()):
 			var sp = _ship_items[i]
-			var cyc := fposmod(_time * sp["speed"] / maxf(1.0, sp["dist"]) + sp["phase"], 2.0)
+			var cyc: float = fposmod(_time * float(sp["speed"]) / maxf(1.0, float(sp["dist"])) + float(sp["phase"]), 2.0)
 			var f := cyc if cyc <= 1.0 else (2.0 - cyc)
 			var dir := 1.0 if cyc <= 1.0 else -1.0
 			var pos: Vector3 = sp["a"].lerp(sp["b"], f)

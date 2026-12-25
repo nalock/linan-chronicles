@@ -320,7 +320,7 @@ func _init_citizens() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234099
-	var city_cols := [
+	var city_cols: Array[Color] = [
 		Color(0.90, 0.88, 0.82), Color(0.17, 0.34, 0.54), Color(0.62, 0.44, 0.27),
 		Color(0.92, 0.64, 0.74), Color(0.15, 0.48, 0.52), Color(0.85, 0.83, 0.77)
 	]
@@ -334,8 +334,8 @@ func _init_citizens() -> void:
 		var from_n: int = sg["a"] if forward else sg["b"]
 		var to_n: int = sg["b"] if forward else sg["a"]
 		var t := rng.randf()
-		var lane := (rng.randf() - 0.5) * minf(2.2, sg["w"] * 0.9)
-		var col := (Color(0.68, 0.18, 0.15) if i % 2 == 0 else Color(0.17, 0.34, 0.54)) if in_palace else city_cols[i % city_cols.size()]
+		var lane: float = (rng.randf() - 0.5) * minf(2.2, float(sg["w"]) * 0.9)
+		var col: Color = (Color(0.68, 0.18, 0.15) if i % 2 == 0 else Color(0.17, 0.34, 0.54)) if in_palace else city_cols[i % city_cols.size()]
 		citizens.append({
 			"from": from_n, "to": to_n, "seg": seg_idx, "t": t, "lane": lane,
 			"speed": 6.5 + rng.randf() * 5.2,
@@ -708,7 +708,7 @@ func _step_citizens(delta: float, is_b: bool) -> void:
 		var eff_lane: float = c["lane"] * (0.45 if sg["kind"] == "bridge" else 1.0)
 		var cx: float = a2["x"] + dx2 * c["t"] + nx * eff_lane
 		var cz: float = a2["z"] + dz2 * c["t"] + nz * eff_lane
-		var cy := LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b) + 1.05 + absf(sin(anim_time * 6.5 + c["phase"])) * 0.14
+		var cy: float = LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b) + 1.05 + absf(sin(anim_time * 6.5 + float(c["phase"]))) * 0.14
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, cy, cz)))
 
 func _step_dynamic_props() -> void:

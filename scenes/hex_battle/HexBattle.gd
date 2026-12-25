@@ -113,16 +113,16 @@ func end_player_turn() -> void:
 					best_d = d
 					target_idx = i
 		if target_idx != -1:
-			var t := units[target_idx]
-			if best_d <= e["rng"]:
-				var dmg := max(8, int(e["atk"] * 0.65 - t["def"] * 0.3))
-				t["hp"] = max(0, t["hp"] - dmg)
+			var t: Dictionary = units[target_idx]
+			if best_d <= int(e["rng"]):
+				var dmg: int = maxi(8, int(float(e["atk"]) * 0.65 - float(t["def"]) * 0.3))
+				t["hp"] = maxi(0, int(t["hp"]) - dmg)
 				battle_log = "%s 攻击了 %s，造成 %d 伤亡！" % [e["name"], t["name"], dmg]
 			else:
-				var dq := signi(t["q"] - e["q"])
-				var dr := signi(t["r"] - e["r"])
-				var nq := clampi(e["q"] + dq, 0, COLS - 1)
-				var nr := clampi(e["r"] + dr, 0, ROWS - 1)
+				var dq: int = signi(int(t["q"]) - int(e["q"]))
+				var dr: int = signi(int(t["r"]) - int(e["r"]))
+				var nq: int = clampi(int(e["q"]) + dq, 0, COLS - 1)
+				var nr: int = clampi(int(e["r"]) + dr, 0, ROWS - 1)
 				if _unit_at(nq, nr) == -1:
 					e["q"] = nq
 					e["r"] = nr
@@ -136,9 +136,9 @@ func end_player_turn() -> void:
 			if u["supplied"]:
 				u["food"] = u["max_food"]
 			else:
-				u["food"] = max(0, u["food"] - 2)
-				if u["food"] == 0:
-					u["hp"] = max(10, u["hp"] - 12)
+				u["food"] = maxi(0, int(u["food"]) - 2)
+				if int(u["food"]) == 0:
+					u["hp"] = maxi(10, int(u["hp"]) - 12)
 	selected_unit_idx = -1
 	queue_redraw()
 
@@ -175,22 +175,22 @@ func _handle_hex_click(q: int, r: int) -> void:
 			selected_unit_idx = clicked_idx
 			battle_log = "已选中【%s】粮草:%d/%d | 点击空格移动或点击射程内敌军进攻" % [units[clicked_idx]["name"], units[clicked_idx]["food"], units[clicked_idx]["max_food"]]
 	else:
-		var u := units[selected_unit_idx]
+		var u: Dictionary = units[selected_unit_idx]
 		if clicked_idx != -1 and units[clicked_idx]["faction"] == "enemy":
-			var dist := hex_dist(u["q"], u["r"], q, r)
-			if dist <= u["rng"]:
-				var e := units[clicked_idx]
-				var dmg := max(12, int(u["atk"] * 0.85 - e["def"] * 0.28))
-				e["hp"] = max(0, e["hp"] - dmg)
+			var dist := hex_dist(int(u["q"]), int(u["r"]), q, r)
+			if dist <= int(u["rng"]):
+				var e: Dictionary = units[clicked_idx]
+				var dmg: int = maxi(12, int(float(u["atk"]) * 0.85 - float(e["def"]) * 0.28))
+				e["hp"] = maxi(0, int(e["hp"]) - dmg)
 				u["acted"] = true
-				co_charge = min(100, co_charge + 20)
+				co_charge = mini(100, co_charge + 20)
 				battle_log = "【%s】击中【%s】造成 %d 伤害！军势+%d" % [u["name"], e["name"], dmg, 20]
-				if e["hp"] <= 0:
+				if int(e["hp"]) <= 0:
 					battle_log += "（敌军全歼！）"
 					units.remove_at(clicked_idx)
 				selected_unit_idx = -1
 		elif clicked_idx == -1:
-			var dist := hex_dist(u["q"], u["r"], q, r)
+			var dist := hex_dist(int(u["q"]), int(u["r"]), q, r)
 			if dist <= u["mp"]:
 				var t_type: int = grid[r][q]
 				if u["domain"] == "sea" and t_type != 2:
