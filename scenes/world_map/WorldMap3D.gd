@@ -101,27 +101,74 @@ void fragment() {
 	final_alb = mix(final_alb, final_alb * vec3(0.74, 0.72, 0.68), wet_w * 0.45);
 	final_alb = mix(final_alb, vec3(0.32, 0.44, 0.42), sub_w * 0.65);
 
-	// 流动大江大河与微澜湖泊（双层顺流光带 + 水面波光高光）
-	if (is_inland_water > 0.06) {
-		float flow1 = sin((v_world_pos.x * 2.4 + v_world_pos.z * 1.7) - TIME * 2.8) * 0.5 + 0.5;
-		float flow2 = sin((v_world_pos.x * 5.8 - v_world_pos.z * 3.6) - TIME * 4.2) * 0.5 + 0.5;
-		float river_glint = smoothstep(0.45, 0.95, flow1 * 0.65 + flow2 * 0.35);
-		vec3 river_col = mix(vec3(0.14, 0.42, 0.55), vec3(0.46, 0.80, 0.90), river_glint * 0.75);
-
+	// 仅对湖泊保留微澜波光（河流改由独立 3D 沿河道丝带网格 + 顺流 UV 着色器渲染！）
+	if (is_lake > 0.06) {
 		float lake_rip = sin(v_world_pos.x * 2.8 + TIME * 1.4) * sin(v_world_pos.z * 2.8 - TIME * 1.1) * 0.5 + 0.5;
 		vec3 lake_col = mix(vec3(0.12, 0.38, 0.50), vec3(0.28, 0.62, 0.74), lake_rip * 0.55);
-
-		vec3 water_col = mix(lake_col, river_col, smoothstep(0.1, 0.6, is_river));
-		final_alb = mix(final_alb, water_col, smoothstep(0.08, 0.55, is_inland_water));
+		final_alb = mix(final_alb, lake_col, smoothstep(0.08, 0.55, is_lake));
 	}
 
-	NORMAL_MAP = mix(normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48)), vec3(0.5, 0.5, 1.0), is_inland_water * 0.75);
+	NORMAL_MAP = mix(normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48)), vec3(0.5, 0.5, 1.0), is_lake * 0.75);
 	NORMAL_MAP_DEPTH = mix(1.55 + close_w * 0.75, 0.55, beach_w);
 	ALBEDO = final_alb;
 	float base_rough = mix(0.84, 0.54, is_rock + is_snow * 0.4);
 	base_rough = mix(base_rough, 0.34, wet_w * 0.75);
-	ROUGHNESS = mix(base_rough, 0.14, is_inland_water);
-	METALLIC = is_inland_water * 0.26;
+	ROUGHNESS = mix(base_rough, 0.14, is_lake);
+	METALLIC = is_lake * 0.26;
+}
+"""
+
+## 专属 3D 河道丝带顺流着色器（UV.x 沿河道由上游向下游递增，UV.y 为左岸 0.0 -> 河心 0.5 -> 右岸 1.0）
+const RIVER_FLOW_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
+
+varying vec2 v_uv;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+	           mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	v_uv = UV;
+}
+
+void fragment() {
+	// 河心距离权重：河岸 0.0 -> 河心 1.0
+	float center = clamp(1.0 - abs(v_uv.y - 0.5) * 2.0, 0.0, 1.0);
+	// 流体力学流速剖面：河心流速快、河岸略缓，水纹严格沿河道 UV.x 由上游向下游推进
+	float flow_u1 = v_uv.x * 1.15 - TIME * (1.10 + center * 0.35);
+	float flow_u2 = v_uv.x * 2.60 - TIME * (1.85 + center * 0.45);
+
+	float n1 = vnoise(vec2(flow_u1, v_uv.y * 4.5));
+	float n2 = vnoise(vec2(flow_u2, v_uv.y * 8.5 + 3.1));
+	// 顺河道细长流动亮丝（波纹顺着每一处河湾奔流）
+	float filament = smoothstep(0.44, 0.90, n1 * 0.58 + n2 * 0.42);
+	float crest = sin(flow_u1 * 5.2 + n2 * 2.8) * 0.5 + 0.5;
+
+	vec3 col_deep = vec3(0.08, 0.34, 0.49);
+	vec3 col_mid  = vec3(0.16, 0.52, 0.66);
+	vec3 col_foam = vec3(0.68, 0.92, 0.98);
+
+	vec3 water = mix(col_mid, col_deep, center * 0.65);
+	water = mix(water, col_foam, filament * (0.45 + crest * 0.35) * (0.35 + center * 0.65));
+
+	// 河岸柔化细白浪边
+	float bank_foam = smoothstep(0.08, 0.26, center) * (1.0 - smoothstep(0.26, 0.52, center)) * n1;
+	water = mix(water, vec3(0.84, 0.95, 0.98), bank_foam * 0.55);
+
+	ALBEDO = water;
+	ROUGHNESS = 0.14;
+	METALLIC = 0.24;
+	ALPHA = smoothstep(0.0, 0.30, center) * 0.92;
 }
 """
 
@@ -214,6 +261,7 @@ func _ready() -> void:
 	_setup_camera_and_environment()
 	_build_real_earth_terrain()
 	_build_translucent_ocean()
+	_build_flowing_rivers()
 	_build_3d_forests()
 	_build_refined_cities()
 	_build_3d_routes()
@@ -308,6 +356,66 @@ func _build_translucent_ocean() -> void:
 	smat.set_shader_parameter("height_tex", load("res://assets/maps/eurasia_heightmap.png"))
 	smat.set_shader_parameter("detail_normal_tex", load("res://assets/maps/detail_normal.png"))
 	smat.set_shader_parameter("sea_level", SEA_LEVEL)
+	mi.material_override = smat
+	add_child(mi)
+
+func _build_flowing_rivers() -> void:
+	var path := "res://data/rivers_polylines.json"
+	if not FileAccess.file_exists(path): return
+	var parsed = JSON.parse_string(FileAccess.open(path, FileAccess.READ).get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY: return
+	var rlist: Array = parsed.get("rivers", [])
+	if rlist.is_empty(): return
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for rv in rlist:
+		var pts: Array = rv.get("pts", [])
+		var base_w: float = float(rv.get("w", 0.36))
+		if pts.size() < 2: continue
+
+		var wpts: Array[Vector3] = []
+		for p in pts:
+			var wp := norm_to_world(float(p[0]), float(p[1]))
+			wp.y = maxf(0.04, wp.y + 0.09)
+			wpts.append(wp)
+
+		var lefts: Array[Vector3] = []
+		var rights: Array[Vector3] = []
+		var u_arcs: Array[float] = []
+		var arc_len := 0.0
+		var n := wpts.size()
+		for i in range(n):
+			if i > 0:
+				arc_len += Vector2(wpts[i].x - wpts[i - 1].x, wpts[i].z - wpts[i - 1].z).length()
+			var p_prev := wpts[maxi(0, i - 1)]
+			var p_next := wpts[mini(n - 1, i + 1)]
+			var tangent := Vector2(p_next.x - p_prev.x, p_next.z - p_prev.z)
+			if tangent.length() < 0.0001: tangent = Vector2(1.0, 0.0)
+			else: tangent = tangent.normalized()
+			var perp := Vector3(-tangent.y, 0.0, tangent.x)
+			var t_prog := float(i) / float(n - 1)
+			var half_w := base_w * (0.35 + t_prog * 0.80)
+			lefts.append(wpts[i] - perp * half_w)
+			rights.append(wpts[i] + perp * half_w)
+			u_arcs.append(arc_len)
+
+		for i in range(n - 1):
+			var l0 := lefts[i]; var r0 := rights[i]
+			var l1 := lefts[i + 1]; var r1 := rights[i + 1]
+			var u0 := u_arcs[i]; var u1 := u_arcs[i + 1]
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(u0, 0.0)); st.add_vertex(l0)
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(u1, 0.0)); st.add_vertex(l1)
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(r1)
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(u0, 0.0)); st.add_vertex(l0)
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(r1)
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(u0, 1.0)); st.add_vertex(r0)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var sh := Shader.new(); sh.code = RIVER_FLOW_SHADER
+	var smat := ShaderMaterial.new(); smat.shader = sh
 	mi.material_override = smat
 	add_child(mi)
 
