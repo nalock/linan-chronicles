@@ -192,8 +192,10 @@ func _ready() -> void:
 	_setup_camera_and_environment()
 	_build_real_earth_terrain()
 	_build_translucent_ocean()
+	_build_3d_forests()
 	_build_refined_cities()
 	_build_3d_routes()
+	_build_geo_feature_labels()
 
 func _load_world_data() -> void:
 	var path := "res://data/world_map_data.json"
@@ -393,6 +395,82 @@ func _build_3d_routes() -> void:
 	var ms := MeshInstance3D.new(); ms.mesh = st_s.commit()
 	var mat_s := StandardMaterial3D.new(); mat_s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat_s.albedo_color = Color(0.42, 0.88, 0.86, 0.72); ms.material_override = mat_s; add_child(ms)
+
+func _build_3d_forests() -> void:
+	var ftex := load("res://assets/maps/eurasia_forestmask.png") as Texture2D
+	if ftex == null: return
+	var fimg := ftex.get_image()
+	var fw := fimg.get_width(); var fh := fimg.get_height()
+	var rng := RandomNumberGenerator.new(); rng.seed = 1234
+	var transforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+
+	for y in range(4, fh - 4, 5):
+		for x in range(4, fw - 4, 5):
+			var fv := fimg.get_pixel(x, y).r
+			if fv > 0.14:
+				var u := (float(x) + rng.randf_range(-2.2, 2.2)) / float(fw)
+				var v := (float(y) + rng.randf_range(-2.2, 2.2)) / float(fh)
+				var wp := norm_to_world(u, v)
+				if wp.y < 0.14 or wp.y > 6.2: continue
+				var sc := 0.45 + fv * 0.65 + rng.randf_range(-0.1, 0.12)
+				var xf := Transform3D(Basis().scaled(Vector3(sc, sc * 1.25, sc)), Vector3(wp.x, wp.y + 0.25 * sc, wp.z))
+				transforms.append(xf)
+				# 南方亚热带/热带雨林偏翠绿，北方针叶林偏深松绿
+				if v > 0.42:
+					colors.append(Color(0.11, 0.35 + rng.randf_range(-0.04, 0.05), 0.17))
+				else:
+					colors.append(Color(0.10, 0.25 + rng.randf_range(-0.03, 0.04), 0.15))
+
+	if transforms.is_empty(): return
+	var mm := MultiMesh.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0; cone.bottom_radius = 0.44; cone.height = 0.78; cone.radial_segments = 5
+	mm.mesh = cone
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+		mm.set_instance_color(i, colors[i])
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.88
+	mmi.material_override = mat
+	add_child(mmi)
+
+func _build_geo_feature_labels() -> void:
+	var path := "res://data/geo_features.json"
+	if not FileAccess.file_exists(path): return
+	var parsed = JSON.parse_string(FileAccess.open(path, FileAccess.READ).get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY: return
+	var feats: Array = parsed.get("features", [])
+	var color_map := {
+		"mountain": Color(0.95, 0.97, 1.0),
+		"lake": Color(0.56, 0.91, 0.96),
+		"river": Color(0.49, 0.86, 0.94),
+		"plain": Color(0.85, 0.94, 0.62),
+		"forest": Color(0.54, 0.90, 0.66),
+		"desert": Color(0.96, 0.82, 0.55)
+	}
+	var icon_map := {
+		"mountain": "▲ ", "lake": "💧 ", "river": "〰 ", "plain": "🌾 ", "forest": "🌲 ", "desert": "🏜 "
+	}
+	for g in feats:
+		var pos := norm_to_world(g["x"], g["y"])
+		pos.y = maxf(0.16, pos.y) + 0.45
+		var lbl := Label3D.new()
+		var t: String = g.get("type", "mountain")
+		lbl.text = icon_map.get(t, "") + g["name"]
+		lbl.position = pos
+		lbl.font_size = 24
+		lbl.outline_size = 6
+		lbl.modulate = color_map.get(t, Color.WHITE)
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(lbl)
 
 func toggle_fog() -> void: fog_enabled = not fog_enabled
 func explore_all_nearby() -> void: EventBus.toast_message.emit("4K 真实地球俯视大舆图已就绪！")
