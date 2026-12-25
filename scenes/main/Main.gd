@@ -3,7 +3,7 @@ extends Node
 
 var palace_scene: Node3D
 var city_scene: Node3D
-var world_map: Node2D
+var world_map: Node3D
 var hex_battle: Control
 var hud_layer: CanvasLayer
 var top_label: Label
@@ -175,14 +175,12 @@ func _switch_mode(mode: String) -> void:
 	city_toolbar.visible = (mode == "city")
 	world_toolbar.visible = (mode == "world")
 	battle_toolbar.visible = (mode == "battle")
-	if world_map and world_map.camera:
-		world_map.camera.enabled = (mode == "world")
 	if mode == "palace" and palace_scene.camera:
 		palace_scene.camera.current = true
 	elif mode == "city" and city_scene.camera:
 		city_scene.camera.current = true
 	elif mode == "world" and world_map.camera:
-		world_map.camera.make_current()
+		world_map.camera.current = true
 
 func _show_dialogue(speaker: String, title: String, text: String, _choices: Array) -> void:
 	dialog_text.text = "【%s · %s】：\n%s" % [speaker, title, text]
