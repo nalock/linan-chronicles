@@ -35,9 +35,10 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D height_tex : filter_linear, repeat_disable;
-uniform sampler2D normal_tex : hint_normal, filter_linear, repeat_disable;
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D landmask_tex : filter_linear, repeat_disable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D landmask_tex : filter_linear_mipmap, repeat_disable;
+uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float elev_scale = 10.5;
 
 varying float v_height;
@@ -55,6 +56,9 @@ float vnoise(vec2 p) {
 	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
 	           mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+float fbm3(vec2 p) {
+	return vnoise(p) * 0.55 + vnoise(p * 2.13 + 11.7) * 0.30 + vnoise(p * 4.41 + 23.1) * 0.15;
+}
 
 void vertex() {
 	v_uv = UV;
@@ -67,31 +71,54 @@ void vertex() {
 void fragment() {
 	vec3 alb = texture(albedo_tex, v_uv).rgb;
 	float land = texture(landmask_tex, v_uv).r;
-	float detail = vnoise(v_world_pos.xz * 1.45) * 0.08 + vnoise(v_world_pos.xz * 4.2) * 0.04;
+	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
+	// 拉近权重：镜头越近，多尺度 PBR 细节贴图越锐利！
+	float close_w = clamp(1.0 - smoothstep(18.0, 110.0, cam_d), 0.0, 1.0);
 
 	if (land < 0.45) {
-		// 沧溟真实大洋：多层动态海浪高光 + 宋代古海图鎏金经纬线 + 海岸浪花
-		float w1 = vnoise(v_world_pos.xz * 0.45 + vec2(TIME * 0.35, -TIME * 0.22));
-		float w2 = vnoise(v_world_pos.xz * 1.25 + vec2(-TIME * 0.40, TIME * 0.28));
+		float w1 = fbm3(v_world_pos.xz * 0.55 + vec2(TIME * 0.35, -TIME * 0.22));
+		float w2 = vnoise(v_world_pos.xz * 2.4 + vec2(-TIME * 0.45, TIME * 0.32));
 		vec3 sea = alb * (0.90 + w1 * 0.16) + vec3(0.015, 0.04, 0.05) * w2;
-		// 古海图微弱经纬金线
 		vec2 g = abs(fract(v_uv * vec2(16.6, 10.0) + 0.5) - 0.5) / vec2(16.6, 10.0);
-		float grid = 1.0 - smoothstep(0.0004, 0.0014, min(g.x, g.y));
+		float grid = 1.0 - smoothstep(0.0003, 0.0012, min(g.x, g.y));
 		sea = mix(sea, vec3(0.68, 0.56, 0.32), grid * 0.16);
-		// 贴近真实 50m 海岸线的动态白色浪花
-		float foam_wave = sin(TIME * 2.2 - land * 18.0 + w1 * 5.0) * 0.5 + 0.5;
+		float foam_wave = sin(TIME * 2.2 - land * 22.0 + w1 * 6.0) * 0.5 + 0.5;
 		float foam = smoothstep(0.18, 0.44, land) * smoothstep(0.35, 0.85, foam_wave);
-		sea = mix(sea, vec3(0.86, 0.94, 0.97), foam * 0.55);
+		sea = mix(sea, vec3(0.88, 0.95, 0.98), foam * 0.60);
 
+		vec3 dn_sea = texture(detail_normal_tex, v_uv * 60.0 + vec2(TIME * 0.012, -TIME * 0.008)).rgb;
+		NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), dn_sea, 0.35 + close_w * 0.45);
 		ALBEDO = sea;
-		ROUGHNESS = 0.20;
-		METALLIC = 0.22;
+		ROUGHNESS = 0.18;
+		METALLIC = 0.24;
 	} else {
-		// 真实地球陆地：NASA 宋韵暖金青绿地表 + 微距颗粒肌理 + Sobel 真实山脉法线凹凸
-		ALBEDO = alb * (0.95 + detail);
-		NORMAL_MAP = texture(normal_tex, v_uv).rgb;
-		NORMAL_MAP_DEPTH = 1.45;
-		ROUGHNESS = mix(0.88, 0.62, smoothstep(0.35, 0.85, v_height));
+		// 多尺度高清近景细节混合（岩石节理、森林树冠、江南农田、沙漠风纹）
+		float m_med = fbm3(v_world_pos.xz * 1.15);
+		float m_fine = fbm3(v_world_pos.xz * 4.8);
+		float strata = sin(v_world_pos.y * 5.2 + m_med * 5.0) * 0.5 + 0.5;
+		float is_sand = smoothstep(0.12, 0.28, alb.r - alb.b);
+		float is_mount = smoothstep(0.28, 0.72, v_height);
+
+		// 沙漠风蚀沙纹 + 平原梯田林冠 + 山壁岩层微对比
+		float sand_rip = sin(v_world_pos.x * 3.8 + v_world_pos.z * 2.4 + m_med * 4.0) * 0.5 + 0.5;
+		float field_grid = hash21(floor(v_world_pos.xz * 1.35));
+		float micro_mod = 1.0 + close_w * (
+			(m_fine - 0.5) * 0.24 +
+			is_sand * (sand_rip - 0.5) * 0.16 +
+			(1.0 - is_sand) * (1.0 - is_mount) * (field_grid - 0.5) * 0.12 +
+			is_mount * (strata - 0.5) * 0.18
+		);
+
+		// 融合 4K 宏观山脉法线 + 双频无缝细节法线（放大 10 倍依然凹凸锐利！）
+		vec3 base_n = texture(normal_tex, v_uv).rgb;
+		vec3 det_n1 = texture(detail_normal_tex, v_uv * 54.0).rgb;
+		vec3 det_n2 = texture(detail_normal_tex, v_uv * 175.0).rgb;
+		vec3 det_mix = mix(det_n1, det_n2, 0.45);
+		NORMAL_MAP = normalize(mix(base_n, det_mix, 0.18 + close_w * 0.36));
+		NORMAL_MAP_DEPTH = 1.55 + close_w * 0.65;
+
+		ALBEDO = alb * micro_mod;
+		ROUGHNESS = mix(0.86, 0.56, is_mount);
 		METALLIC = 0.02;
 	}
 }
@@ -197,8 +224,8 @@ func _build_real_earth_terrain() -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(MAP_W, MAP_D)
-	pm.subdivide_width = 256
-	pm.subdivide_depth = 154
+	pm.subdivide_width = 360
+	pm.subdivide_depth = 216
 	mi.mesh = pm
 
 	var sh := Shader.new()
@@ -209,6 +236,7 @@ func _build_real_earth_terrain() -> void:
 	smat.set_shader_parameter("normal_tex", load("res://assets/maps/eurasia_normalmap.png"))
 	smat.set_shader_parameter("albedo_tex", load("res://assets/maps/eurasia_albedo.jpg"))
 	smat.set_shader_parameter("landmask_tex", load("res://assets/maps/eurasia_landmask.png"))
+	smat.set_shader_parameter("detail_normal_tex", load("res://assets/maps/detail_normal.png"))
 	smat.set_shader_parameter("elev_scale", ELEV_SCALE)
 	mi.material_override = smat
 	add_child(mi)
