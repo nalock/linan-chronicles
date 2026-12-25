@@ -42,6 +42,9 @@ var faction_style_idx := {
 	"byzantium": 7, "venice": 7, "europe": 7
 }
 
+var hex_grid: Array = []
+var living_world: LivingWorld3D
+
 func _ready() -> void:
 	_load_data()
 	shared_mats = CityLandmarkBuilder.create_shared_materials()
@@ -50,8 +53,14 @@ func _ready() -> void:
 	_build_all_3d_cities()
 	_build_3d_routes()
 	_build_geo_labels()
+	_build_living_world()
 
 func _load_data() -> void:
+	var hpath := "res://data/hex_world_map.json"
+	if FileAccess.file_exists(hpath):
+		var hp = JSON.parse_string(FileAccess.open(hpath, FileAccess.READ).get_as_text())
+		if typeof(hp) == TYPE_DICTIONARY:
+			hex_grid = hp.get("grid", [])
 	var wpath := "res://data/world_map_data.json"
 	if FileAccess.file_exists(wpath):
 		var wp = JSON.parse_string(FileAccess.open(wpath, FileAccess.READ).get_as_text())
@@ -64,6 +73,11 @@ func _load_data() -> void:
 		var gp = JSON.parse_string(FileAccess.open(gpath, FileAccess.READ).get_as_text())
 		if typeof(gp) == TYPE_DICTIONARY:
 			geo_features = gp.get("features", [])
+
+func _build_living_world() -> void:
+	living_world = LivingWorld3D.new()
+	add_child(living_world)
+	living_world.setup(hex_grid, cities, routes, hex_to_world)
 
 func _setup_lighting_and_camera() -> void:
 	var env := Environment.new()
@@ -246,6 +260,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_L:
 			cycle_lighting()
+		elif event.keycode == KEY_V and living_world:
+			living_world.visible = not living_world.visible
+			EventBus.toast_message.emit("🐎 已%s大地图生机动态（草原牛马/丝路驼队/远洋航船/飞鸟/炊烟）" % ("开启" if living_world.visible else "关闭"))
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_dist = clampf(cam_dist * 0.85, 5.0, 145.0); _update_camera()
