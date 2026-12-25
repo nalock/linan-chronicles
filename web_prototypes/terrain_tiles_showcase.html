@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>《临安风云》12 大地形地块精雕 3D 沙盘预览展台（确认后合并大地图）</title>
+<style>
+  :root {
+    --bg: #08121c; --panel: rgba(13, 21, 31, 0.96); --gold: #ecc87a;
+    --jade: #66c7af; --ink: #f6eedc; --border: rgba(236, 200, 122, 0.42);
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink); font-family:"Noto Serif SC","Songti SC","Microsoft YaHei",serif; overflow:hidden; }
+  #header { height:50px; background:linear-gradient(180deg,#1a2a3b 0%,#0d1722 100%); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 14px; gap:10px; z-index:20; }
+  #header h1 { margin:0; font-size:15px; color:var(--gold); letter-spacing:1.1px; display:flex; align-items:center; gap:8px; }
+  .pill { font-size:11px; background:rgba(102,199,175,0.16); border:1px solid rgba(102,199,175,0.45); padding:2px 8px; border-radius:12px; color:#a2f2dc; font-weight:normal; }
+  .controls { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  button { font-family:inherit; background:linear-gradient(180deg,#2a3b4e 0%,#17222e 100%); color:var(--ink); border:1px solid var(--border); border-radius:5px; padding:5px 10px; font-size:11.5px; cursor:pointer; transition:all 0.14s; }
+  button:hover { border-color:var(--gold); color:#fff; background:#354b62; }
+  button.active { background:linear-gradient(180deg,#9c752b 0%,#634815 100%); border-color:#ffe7a8; color:#fff; }
+  #main { flex:1; display:flex; overflow:hidden; }
+  #sidebar { width:282px; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+  #cat-tabs { display:flex; gap:3px; padding:8px; border-bottom:1px solid rgba(255,255,255,0.08); flex-wrap:wrap; }
+  #cat-tabs button { flex:1; padding:4px 4px; font-size:10.5px; }
+  #tile-list { flex:1; overflow-y:auto; padding:6px; display:flex; flex-direction:column; gap:5px; }
+  .tile-card { padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.025); cursor:pointer; transition:all 0.14s; }
+  .tile-card:hover { border-color:rgba(236,200,122,0.55); background:rgba(236,200,122,0.08); }
+  .tile-card.active { border-color:var(--gold); background:rgba(236,200,122,0.17); box-shadow:inset 3px 0 0 var(--gold); }
+  .tile-card .row1 { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:bold; color:#fff; }
+  .tile-card .row2 { font-size:10.5px; color:#d9c8a0; margin-top:3px; line-height:1.35; }
+  .tile-card .stats { display:flex; gap:6px; margin-top:4px; font-size:10px; color:#8fd6c6; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  #viewport-wrap { flex:1; position:relative; background:radial-gradient(circle at 50% 42%, #24405c 0%, #09131e 100%); overflow:hidden; }
+  canvas#stageGL { width:100%; height:100%; display:block; cursor:grab; }
+  canvas#stageGL:active { cursor:grabbing; }
+  #info-overlay { position:absolute; left:16px; bottom:16px; max-width:520px; background:rgba(10, 17, 26, 0.90); border:1px solid var(--gold); border-radius:9px; padding:12px 15px; backdrop-filter:blur(6px); pointer-events:none; box-shadow:0 10px 28px rgba(0,0,0,0.6); }
+  #info-overlay h2 { margin:0 0 4px; font-size:18px; color:var(--gold); display:flex; align-items:center; gap:8px; }
+  #info-overlay .badge { font-size:10.5px; padding:2px 7px; border-radius:4px; background:rgba(102,199,175,0.2); color:#a2f2dc; border:1px solid rgba(102,199,175,0.45); }
+  #info-overlay .feat-name { font-size:12.5px; color:#fff2cc; font-weight:bold; margin:4px 0; }
+  #info-overlay p { margin:0; font-size:11.5px; color:#d8ccb4; line-height:1.55; }
+  #info-overlay .mesh-stat { margin-top:6px; font-size:10.5px; color:#9ec8e0; border-top:1px solid rgba(255,255,255,0.08); padding-top:5px; }
+  #hint-bar { position:absolute; right:16px; bottom:16px; background:rgba(10,17,26,0.84); border:1px solid var(--border); border-radius:6px; padding:6px 12px; font-size:11px; color:#d6ccb8; pointer-events:none; }
+  #gallery-grid { position:absolute; inset:0; overflow-y:auto; padding:16px; display:none; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; background:#0b1520; z-index:10; }
+  #gallery-grid.show { display:grid; }
+  .gal-tile { background:rgba(18, 28, 40, 0.95); border:1px solid var(--border); border-radius:8px; overflow:hidden; cursor:pointer; transition:transform 0.15s, border-color 0.15s; display:flex; flex-direction:column; }
+  .gal-tile:hover { transform:translateY(-2px); border-color:#ffe5a0; }
+  .gal-tile img { width:100%; height:172px; object-fit:cover; background:radial-gradient(circle at 50% 45%, #233c56 0%, #0b141e 100%); display:block; }
+  .gal-tile .meta { padding:9px 11px; }
+  .gal-tile .meta b { color:var(--gold); font-size:13px; display:block; }
+  .gal-tile .meta span { color:#d2c5a9; font-size:10.5px; display:block; margin-top:2px; line-height:1.35; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>⬡ 《临安风云》12 大地形地块精雕 3D 沙盘展台 <span class="pill">立体地形起伏 + 实景拼接 + 实时软阴影 + 9 种微距材质</span></h1>
+  <div class="controls">
+    <button id="btn-diorama" class="active" onclick="setViewMode('diorama')">🗺️ 19 格实景拼接</button>
+    <button id="btn-single" onclick="setViewMode('single')">🔍 单格特写</button>
+    <button id="btn-gallery" onclick="setViewMode('gallery')">🧱 12 地块全览</button>
+    <button id="btn-light" onclick="cycleLighting()">☀️ 白昼暖阳</button>
+    <button id="btn-grid" class="active" onclick="toggleGrid()">⬡ 格线</button>
+    <button id="btn-spin" class="active" onclick="toggleSpin()">🔄 旋转</button>
+    <button id="btn-angle" onclick="toggleMapAngle()">📐 大地图俯角</button>
+  </div>
+</div>
+<div id="main">
+  <div id="sidebar">
+    <div id="cat-tabs">
+      <button class="active" onclick="filterCat('all',this)">全部(12)</button>
+      <button onclick="filterCat('water',this)">海域水系</button>
+      <button onclick="filterCat('land',this)">沃野林原</button>
+      <button onclick="filterCat('high',this)">山川荒漠</button>
+    </div>
+    <div id="tile-list"></div>
+  </div>
+  <div id="viewport-wrap">
+    <canvas id="stageGL"></canvas>
+    <div id="info-overlay"></div>
+    <div id="hint-bar">🖱️ <b>左键拖拽</b> 360° 旋转 · <b>滚轮</b> 无级缩放 · 切换「19 格实景拼接」直观检验与 3D 城池衔接效果</div>
+    <div id="gallery-grid"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 12 大真实地理地形定义（与 data/hex_world_map.json 完全一致）
+// ============================================================================
+const BIOMES = [
+  { id: 0, key:'deep_ocean', name:'沧溟深海', cat:'water', color:'#1c4e80', move:1, def:0, tier:0,
+    feat:'深蓝起伏波涌 + 碎白浪沫 + 远洋福船剪影与深海礁影',
+    desc:'远洋福船与宝船航道，波涛汹涌、海色深邃；实时双波纹动态水面倒映天光，配合白浪起伏呈现深海史诗感。' },
+  { id: 1, key:'coastal_sea', name:'浅海大陆架', cat:'water', color:'#2e8b9c', move:1, def:5, tier:0,
+    feat:'翡翠浅滩渐变 + 礁石浪花环 + 近海渔舟与航标木塔',
+    desc:'近海商港与水师登陆要冲：清透青绿浅海映出海底浅沙，嶙峋海礁四周白沫翻涌，近海木质航标灯塔与渔舟点缀其间。' },
+  { id: 2, key:'lake', name:'内陆大湖', cat:'water', color:'#3898c8', move:1, def:15, tier:1,
+    feat:'青石芦苇堤岸 + 湖心垂柳亭 + 荷叶红莲 + 宋代白帆小舟',
+    desc:'太湖/洞庭/鄱阳等内河水师基地：四周青石芦苇洲岸环抱碧波，湖心绿洲红莲盛放，木栈码头泊有白帆车船。' },
+  { id: 3, key:'plain', name:'沃野平原', cat:'land', color:'#7fb04c', move:1, def:0, tier:1,
+    feat:'江南水田麦浪畦垄 + 灌溉渠桥 + 粉墙黛瓦农舍 + 水车草垛',
+    desc:'中原与江南赋税粮仓：错落有致的青绿稻田与金黄麦畦间穿插碧水灌渠与石板小桥，粉墙黛瓦村舍炊烟暖灯、木质水车静转。' },
+  { id: 4, key:'grassland', name:'万里草原', cat:'land', color:'#a4ae4a', move:1, def:0, tier:1,
+    feat:'起伏绿黄草甸 + 石砌敖包经幡 + 游牧白毡包 + 营火马群',
+    desc:'漠北与中亚骑兵驰骋之所（骑兵冲锋+30%）：微幅波浪起伏的牧场草坡上，石砌敖包飘扬彩幡，毡帐旁篝火暖燃。' },
+  { id: 5, key:'forest', name:'苍翠密林', cat:'land', color:'#38783e', move:2, def:35, tier:1,
+    feat:'24 株多层次松杉枫木 + 林间苔石溪流 + 原木瞭望猎亭',
+    desc:'步兵伏击+35%并盛产造船良材：高矮错落的深翠云杉、苍松与微红秋枫密织成林，林间幽径溪流旁隐现原木瞭望台。' },
+  { id: 6, key:'jungle', name:'热带雨林', cat:'land', color:'#246636', move:3, def:45, tier:1,
+    feat:'层叠巨榕与热带椰棕 + 翡翠林泉 + 青苔南洋石佛残龛',
+    desc:'中南半岛与南洋群岛秘境（伏击+45%）：板根巨榕、阔叶棕榈与灌木蕨丛交织成双层雨林冠盖，林中碧潭旁矗立青苔古石龛。' },
+  { id: 7, key:'hills', name:'丘陵高地', cat:'high', color:'#8e9854', move:2, def:25, tier:2,
+    feat:'层叠岩阶起伏丘坡 + 山顶青砖烽燧火盆 + 梯田茶垄 + 矿洞',
+    desc:'居高临下弓弩射程占优且富铁矿：两座圆润起伏的石灰岩阶梯丘岗间遍布茶树梯田，制高点耸立燃着烈焰的边防烽火台。' },
+  { id: 8, key:'mountain', name:'峻岭高山', cat:'high', color:'#767066', move:3, def:55, tier:3,
+    feat:'青绿山水多峰峭壁 + 悬瀑银练幽潭 + 崖松悬寺与栈道',
+    desc:'一夫当关万夫莫开的天堑雄峰：五座尖峭褶皱花岗岩主侧峰高低错落，岩层纹理分明，一道银白飞瀑自山涧直泻深潭，崖畔悬立古刹。' },
+  { id: 9, key:'snow_peak', name:'极寒雪峰', cat:'high', color:'#d8e6f4', move:4, def:75, tier:4,
+    feat:'喜马拉雅刃脊冰峰 + 蓝白万年冰川舌 + 暗岩绝壁 + 垭口经幡',
+    desc:'青藏与天山高寒绝壁：棱角凌厉的刃状雪峰在陡坡露出深蓝片岩肌理，宽阔冰川舌沿谷倾泻，高寒垭口拉起五彩飘动经幡。' },
+  { id: 10, key:'desert', name:'大漠黄沙', cat:'high', color:'#d8b068', move:2, def:10, tier:1,
+    feat:'风蚀新月沙丘锋脊 + 红砂岩风蚀石门 + 月牙泉绿洲驼队帐篷',
+    desc:'丝绸之路大漠咽喉：精准塑形的非对称新月形沙丘呈现出锋利明暗交界线与风吹波纹，沙谷间碧绿月牙泉被椰枣树与商队彩帐环抱。' },
+  { id: 11, key:'tundra', name:'极北冻原', cat:'high', color:'#9cb2be', move:2, def:20, tier:2,
+    feat:'霜白冻土起伏丘 + 冰封裂纹寒潭 + 积雪泰加针叶林 + 暖窗木屋',
+    desc:'苦寒林海冻土（盛产貂皮）：霜雪覆盖的灰蓝冻土与黝黑玄武岩交错，中央冰潭泛着幽蓝冷光，披雪云杉林间透出猎户木屋暖黄灯火。' }
+];
+
+// 9 种程序化微距表面材质 ID
+const M_PLAIN = 0, M_GRASS = 1, M_ROCK = 2, M_WATER = 3, M_SAND = 4, M_SNOW = 5, M_FOLIAGE = 6, M_BRICK = 7, M_GLOW = 8, M_CLOTH = 9;
+
+const C = {
+  DEEP_SEA: [0.06, 0.21, 0.39], SHALLOW: [0.13, 0.50, 0.59], TURQ_W: [0.18, 0.64, 0.72],
+  FOAM:     [0.86, 0.94, 0.97], LAKE_W:  [0.14, 0.52, 0.72], ICE_W:  [0.54, 0.75, 0.88],
+  GRASS:    [0.42, 0.62, 0.27], GRASS_L: [0.54, 0.71, 0.32], PADDY:  [0.34, 0.58, 0.28],
+  WHEAT:    [0.84, 0.72, 0.34], STEPPE:  [0.58, 0.64, 0.30], STEPPE_D:[0.48, 0.53, 0.26],
+  FOREST_G: [0.24, 0.43, 0.22], JUNGLE_G:[0.16, 0.38, 0.19], HILL_G: [0.49, 0.56, 0.30],
+  PINE_D:   [0.11, 0.34, 0.17], PINE_M:  [0.18, 0.47, 0.23], PINE_L: [0.26, 0.57, 0.27],
+  MAPLE:    [0.78, 0.34, 0.18], JUNG_L:  [0.14, 0.50, 0.24], PALM_L: [0.28, 0.64, 0.25],
+  ROCK:     [0.46, 0.44, 0.42], ROCK_L:  [0.64, 0.61, 0.57], ROCK_D: [0.28, 0.30, 0.34],
+  EARTH:    [0.44, 0.34, 0.23], EARTH_D: [0.33, 0.25, 0.17], CLIFF:  [0.50, 0.46, 0.41],
+  SNOW:     [0.93, 0.96, 1.00], SNOW_S:  [0.74, 0.84, 0.94], TUNDRA: [0.68, 0.75, 0.79],
+  SAND:     [0.88, 0.74, 0.46], SAND_L:  [0.95, 0.83, 0.56], SAND_D: [0.72, 0.56, 0.34],
+  MESA:     [0.74, 0.42, 0.26], WHITE:   [0.95, 0.93, 0.88], SONG_R: [0.16, 0.29, 0.40],
+  VERM:     [0.78, 0.22, 0.18], WOOD:    [0.52, 0.36, 0.21], WOOD_D: [0.32, 0.21, 0.12],
+  GOLD:     [0.98, 0.80, 0.28], GLOW:    [1.00, 0.88, 0.42], CRIM:   [0.84, 0.20, 0.18],
+  BLUE_F:   [0.18, 0.44, 0.78], PINK:    [0.96, 0.56, 0.68], STONE_L:[0.74, 0.73, 0.69]
+};
+
+function mix3(a, b, t) {
+  const k = Math.max(0, Math.min(1, t));
+  return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k];
+}
+function hash2(x, z) {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+// ============================================================================
+// 立体地形 + 建筑道具统一构造器
+// ============================================================================
+const HEX_R = 14.0;
+
+function makeTerrainBuilder() {
+  const pos = [], nrm = [], col = [], meta = []; // meta = [ao, matId]
+  const embers = []; // [x, y, z]
+
+  const pushTri = (a, b, c, color, matId = 0, aoA = 1, aoB = 1, aoC = 1) => {
+    const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const nl = Math.hypot(nx, ny, nz) || 1; nx/=nl; ny/=nl; nz/=nl;
+    pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+    nrm.push(nx,ny,nz, nx,ny,nz, nx,ny,nz);
+    col.push(color[0],color[1],color[2], color[0],color[1],color[2], color[0],color[1],color[2]);
+    meta.push(aoA, matId, aoB, matId, aoC, matId);
+  };
+  const pushTriCol = (a, b, c, colA, colB, colC, matId = 0, aoA = 1, aoB = 1, aoC = 1) => {
+    const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const nl = Math.hypot(nx, ny, nz) || 1; nx/=nl; ny/=nl; nz/=nl;
+    pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+    nrm.push(nx,ny,nz, nx,ny,nz, nx,ny,nz);
+    col.push(colA[0],colA[1],colA[2], colB[0],colB[1],colB[2], colC[0],colC[1],colC[2]);
+    meta.push(aoA, matId, aoB, matId, aoC, matId);
+  };
+  const pushQuad = (a, b, c, d, color, matId = 0, aoBot = 0.72, aoTop = 1.0) => {
+    pushTri(a, b, c, color, matId, aoBot, aoBot, aoTop);
+    pushTri(a, c, d, color, matId, aoBot, aoTop, aoTop);
+  };
+
+  const box = (cx, cy, cz, sx, sy, sz, color, matId = 0, rotY = 0, aoBot = 0.76, aoTop = 1.0) => {
+    const x0=-sx/2, x1=sx/2, y0=-sy/2, y1=sy/2, z0=-sz/2, z1=sz/2;
+    const co=Math.cos(rotY), si=Math.sin(rotY);
+    const P3=(x,y,z)=>[cx+x*co-z*si, cy+y, cz+x*si+z*co];
+    const v000=P3(x0,y0,z0), v100=P3(x1,y0,z0), v110=P3(x1,y1,z0), v010=P3(x0,y1,z0);
+    const v001=P3(x0,y0,z1), v101=P3(x1,y0,z1), v111=P3(x1,y1,z1), v011=P3(x0,y1,z1);
+    pushQuad(v001,v101,v111,v011,color,matId,aoBot,aoTop);
+    pushQuad(v100,v000,v010,v110,color,matId,aoBot,aoTop);
+    pushQuad(v101,v100,v110,v111,color,matId,aoBot,aoTop);
+    pushQuad(v000,v001,v011,v010,color,matId,aoBot,aoTop);
+    pushQuad(v011,v111,v110,v010,color,matId,aoTop,aoTop);
+    pushQuad(v000,v100,v101,v001,color,matId,aoBot,aoBot);
+  };
+
+  const cyl = (cx, cy, cz, rt, rb, h, seg, color, matId = 0, rotY = 0, aoBot = 0.74, aoTop = 1.0) => {
+    const y0 = cy - h/2, y1 = cy + h/2;
+    for (let i = 0; i < seg; i++) {
+      const a0 = rotY + (i/seg)*Math.PI*2, a1 = rotY + ((i+1)/seg)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const b0=[cx+rb*c0,y0,cz+rb*s0], b1=[cx+rb*c1,y0,cz+rb*s1];
+      const t0=[cx+rt*c0,y1,cz+rt*s0], t1=[cx+rt*c1,y1,cz+rt*s1];
+      if (rb > 0.001 && rt > 0.001) pushQuad(b1, b0, t0, t1, color, matId, aoBot, aoTop);
+      else if (rb > 0.001) pushTri(b1, b0, [cx, y1, cz], color, matId, aoBot, aoBot, aoTop);
+      if (rt > 0.001) pushTri([cx, y1, cz], t1, t0, color, matId, aoTop, aoTop, aoTop);
+    }
+  };
+
+  // 核心：5 环 × 6 扇区细分六角立体起伏地形表层 + 岩层边缘断崖底座！
+  // Pointy-top hex corners at angle = PI/6 + k*PI/3 (matching world map hex orientation!)
+  const hexSurface = (ox, oz, baseH, skirtDepth, skirtCol, topMat, heightFn, colorFn, showGrid = true) => {
+    const rings = 5;
+    const corner = k => {
+      const a = Math.PI/6 + k * Math.PI/3;
+      return [Math.cos(a) * HEX_R, Math.sin(a) * HEX_R];
+    };
+    const corners = [0,1,2,3,4,5].map(corner);
+    const samplePt = (lx, lz) => {
+      const distNorm = Math.min(1, Math.hypot(lx, lz) / HEX_R);
+      const h = baseH + heightFn(lx, lz, distNorm);
+      const cl = colorFn(lx, lz, h - baseH, distNorm);
+      const ao = 0.84 + 0.16 * Math.min(1, Math.max(0, (h - baseH + 1.2) / 3.0));
+      return { p: [ox + lx, h, oz + lz], c: cl, ao };
+    };
+
+    // Build 6 triangular sectors subdivided into `rings` rows each -> 6 * rings^2 = 150 triangles per hex top!
+    const edgeVerts = [[], [], [], [], [], []];
+    for (let s = 0; s < 6; s++) {
+      const cA = corners[s], cB = corners[(s + 1) % 6];
+      const grid = [];
+      for (let r = 0; r <= rings; r++) {
+        const row = [];
+        for (let j = 0; j <= r; j++) {
+          const u = r === 0 ? 0 : (r - j) / rings;
+          const v = r === 0 ? 0 : j / rings;
+          const lx = cA[0] * u + cB[0] * v;
+          const lz = cA[1] * u + cB[1] * v;
+          row.push(samplePt(lx, lz));
+        }
+        grid.push(row);
+      }
+      edgeVerts[s] = grid[rings];
+      for (let r = 0; r < rings; r++) {
+        for (let j = 0; j <= r; j++) {
+          const p0 = grid[r][j], p1 = grid[r+1][j], p2 = grid[r+1][j+1];
+          pushTriCol(p0.p, p2.p, p1.p, p0.c, p2.c, p1.c, topMat, p0.ao, p2.ao, p1.ao);
+          if (j < r) {
+            const p3 = grid[r][j+1];
+            pushTriCol(p0.p, p3.p, p2.p, p0.c, p3.c, p2.c, topMat, p0.ao, p3.ao, p2.ao);
+          }
+        }
+      }
+    }
+
+    // Beveled 3D cliff skirt around all 6 edges (outward normals!)
+    const botY = -skirtDepth;
+    const midY = baseH - 0.55;
+    for (let s = 0; s < 6; s++) {
+      const ev = edgeVerts[s];
+      for (let j = 0; j < ev.length - 1; j++) {
+        const t0 = ev[j].p, t1 = ev[j+1].p;
+        const m0 = [t0[0], Math.min(t0[1]-0.2, midY), t0[2]];
+        const m1 = [t1[0], Math.min(t1[1]-0.2, midY), t1[2]];
+        const b0 = [t0[0], botY, t0[2]];
+        const b1 = [t1[0], botY, t1[2]];
+        pushQuad(m1, m0, t0, t1, mix3(ev[j].c, skirtCol, 0.52), M_ROCK, 0.78, 0.96);
+        pushQuad(b1, b0, m0, m1, skirtCol, M_ROCK, 0.52, 0.80);
+      }
+      if (showGrid) {
+        // 紧贴六角地格真实 3D 边缘起伏的细金边描线（直接沿边界顶点向内收缩生成，绝对精准无错位！）
+        const inset = 0.972;
+        for (let j = 0; j < ev.length - 1; j++) {
+          const p0 = ev[j].p, p1 = ev[j+1].p;
+          const q0 = [ox + (p0[0]-ox)*inset, p0[1] + 0.07, oz + (p0[2]-oz)*inset];
+          const q1 = [ox + (p1[0]-ox)*inset, p1[1] + 0.07, oz + (p1[2]-oz)*inset];
+          const e0 = [p0[0], p0[1] + 0.07, p0[2]];
+          const e1 = [p1[0], p1[1] + 0.07, p1[2]];
+          pushQuad(e1, e0, q0, q1, [0.92, 0.82, 0.54], M_PLAIN, 0.95, 1.0);
+        }
+      }
+    }
+  };
+
+  // 自然与微缩人文道具库
+  const pineTree = (x, y, z, scale = 1.0, colTop = C.PINE_L, colBot = C.PINE_D, snowCap = false) => {
+    cyl(x, y + 0.55*scale, z, 0.11*scale, 0.17*scale, 1.1*scale, 5, C.WOOD_D);
+    cyl(x, y + 1.45*scale, z, 0.14*scale, 1.08*scale, 1.25*scale, 7, colBot, M_FOLIAGE, hash2(x,z)*3);
+    cyl(x, y + 2.28*scale, z, 0.10*scale, 0.84*scale, 1.12*scale, 7, colTop, M_FOLIAGE, hash2(z,x)*3);
+    cyl(x, y + 3.00*scale, z, 0.00,       0.56*scale, 0.96*scale, 7, snowCap ? C.SNOW : colTop, snowCap ? M_SNOW : M_FOLIAGE, 0.5);
+  };
+
+  const broadTree = (x, y, z, scale = 1.0, leafCol = C.PINE_M) => {
+    cyl(x, y + 0.72*scale, z, 0.13*scale, 0.22*scale, 1.44*scale, 6, C.WOOD_D);
+    cyl(x, y + 1.75*scale, z, 0.65*scale, 1.18*scale, 0.95*scale, 8, leafCol, M_FOLIAGE);
+    cyl(x + 0.36*scale, y + 2.28*scale, z + 0.22*scale, 0.35*scale, 0.88*scale, 0.82*scale, 8, mix3(leafCol, C.GRASS_L, 0.35), M_FOLIAGE);
+    cyl(x - 0.34*scale, y + 2.15*scale, z - 0.20*scale, 0.28*scale, 0.74*scale, 0.72*scale, 7, mix3(leafCol, C.PINE_D, 0.25), M_FOLIAGE);
+  };
+
+  const palmTree = (x, y, z, scale = 1.0) => {
+    const leanX = (hash2(x, z) - 0.5) * 0.5 * scale;
+    cyl(x + leanX*0.3, y + 1.2*scale, z, 0.11*scale, 0.20*scale, 2.4*scale, 6, C.WOOD);
+    for (let i = 0; i < 6; i++) {
+      const a = (i/6)*Math.PI*2 + hash2(x,z);
+      box(x + leanX*0.5 + Math.cos(a)*0.85*scale, y + 2.35*scale, z + Math.sin(a)*0.85*scale, 1.7*scale, 0.14*scale, 0.42*scale, C.PALM_L, M_FOLIAGE, a);
+    }
+  };
+
+  const boulder = (x, y, z, r = 0.9, colR = C.ROCK) => {
+    cyl(x, y + r*0.38, z, r*0.52, r, r*0.85, 6, colR, M_ROCK, hash2(x,z)*4);
+  };
+
+  const craggyPeak = (x, y, z, rad, h, baseCol, topCol, topMat, snowLine = 0.58) => {
+    const segs = 7, tiers = 4;
+    const jit = [];
+    for (let i = 0; i < segs; i++) jit.push(0.76 + hash2(x + i*3.1, z - i*2.3) * 0.46);
+    const rot = hash2(x, z) * Math.PI;
+    for (let t = 0; t < tiers; t++) {
+      const f0 = t / tiers, f1 = (t + 1) / tiers;
+      const y0 = y + h * f0, y1 = y + h * f1;
+      const r0 = rad * Math.pow(1 - f0, 0.88), r1 = rad * Math.pow(1 - f1, 0.88);
+      const isSnow0 = f0 >= snowLine, isSnow1 = f1 >= snowLine;
+      const c0 = isSnow0 ? topCol : mix3(baseCol, topCol, f0 * 0.35);
+      const c1 = isSnow1 ? topCol : mix3(baseCol, topCol, f1 * 0.45);
+      const mat = isSnow1 ? topMat : M_ROCK;
+      for (let i = 0; i < segs; i++) {
+        const a0 = rot + (i/segs)*Math.PI*2, a1 = rot + ((i+1)/segs)*Math.PI*2;
+        const p00 = [x + Math.cos(a0)*r0*jit[i], y0, z + Math.sin(a0)*r0*jit[i]];
+        const p10 = [x + Math.cos(a1)*r0*jit[(i+1)%segs], y0, z + Math.sin(a1)*r0*jit[(i+1)%segs]];
+        const p01 = [x + Math.cos(a0)*r1*jit[i], y1, z + Math.sin(a0)*r1*jit[i]];
+        const p11 = [x + Math.cos(a1)*r1*jit[(i+1)%segs], y1, z + Math.sin(a1)*r1*jit[(i+1)%segs]];
+        if (t < tiers - 1) {
+          pushTriCol(p10, p00, p01, c0, c0, c1, mat, 0.72 + f0*0.28, 0.72 + f0*0.28, 0.75 + f1*0.25);
+          pushTriCol(p10, p01, p11, c0, c1, c1, mat, 0.72 + f0*0.28, 0.75 + f1*0.25, 0.75 + f1*0.25);
+        } else {
+          pushTriCol(p10, p00, [x, y1, z], c0, c0, topCol, topMat, 0.82, 0.82, 1.0);
+        }
+      }
+    }
+  };
+
+  const farmHouse = (x, y, z, rotY = 0, wallCol = C.WHITE, roofCol = C.SONG_R) => {
+    box(x, y + 0.75, z, 2.2, 1.5, 1.65, wallCol, M_BRICK, rotY);
+    box(x, y + 0.74, z, 1.1, 0.56, 1.72, C.GLOW, M_GLOW, rotY);
+    // Double-sloped tiled gable roof
+    cyl(x, y + 1.92, z, 0.25, 1.72, 1.05, 4, roofCol, M_BRICK, rotY + Math.PI/4);
+    box(x, y + 2.46, z, 1.8, 0.16, 0.16, C.STONE_L, M_PLAIN, rotY);
+  };
+
+  const skiff = (x, y, z, rotY = 0, big = false) => {
+    const s = big ? 1.45 : 1.0;
+    box(x, y + 0.28*s, z, 2.8*s, 0.45*s, 1.05*s, C.WOOD, M_PLAIN, rotY);
+    box(x - 0.8*s*Math.cos(rotY), y + 0.65*s, z - 0.8*s*Math.sin(rotY), 0.75*s, 0.48*s, 0.9*s, C.VERM, M_PLAIN, rotY);
+    cyl(x, y + 1.5*s, z, 0.05*s, 0.08*s, 2.4*s, 5, C.WOOD_D);
+    box(x + 0.1*s, y + 1.6*s, z, 0.12*s, 1.65*s, 1.35*s, C.WHITE, M_CLOTH, rotY + 0.24);
+  };
+
+  const flagBanner = (x, y, z, h, flagCol) => {
+    cyl(x, y + h*0.5, z, 0.05, 0.07, h, 5, C.WOOD_D);
+    box(x + 0.48, y + h - 0.45, z, 0.95, 0.62, 0.08, flagCol, M_CLOTH);
+  };
+
+  const watchTower = (x, y, z) => {
+    cyl(x, y + 1.6, z, 1.05, 1.45, 3.2, 4, C.ROCK_L, M_BRICK, Math.PI/4);
+    box(x, y + 3.35, z, 2.0, 0.35, 2.0, C.ROCK, M_BRICK);
+    for (const sx of [-0.82, 0.82]) for (const sz of [-0.82, 0.82]) box(x+sx, y+3.72, z+sz, 0.42, 0.45, 0.42, C.ROCK_L, M_BRICK);
+    box(x, y + 3.92, z, 0.76, 0.72, 0.76, C.GLOW, M_GLOW);
+    embers.push([x, y + 4.3, z]);
+  };
+
+  const yurt = (x, y, z, s = 1.0, goldTop = false) => {
+    cyl(x, y + 0.12*s, z, 1.48*s, 1.55*s, 0.24*s, 12, C.ROCK_L, M_ROCK);
+    cyl(x, y + 0.72*s, z, 1.28*s, 1.38*s, 1.15*s, 14, C.WHITE, M_PLAIN);
+    // 草原彩绘腰带 + 朱红门框
+    cyl(x, y + 1.22*s, z, 1.32*s, 1.34*s, 0.18*s, 14, goldTop ? C.CRIM : C.BLUE_F, M_PLAIN);
+    box(x, y + 0.62*s, z + 1.34*s, 0.56*s, 0.92*s, 0.14*s, C.VERM, M_PLAIN);
+    box(x, y + 0.62*s, z + 1.39*s, 0.34*s, 0.66*s, 0.08*s, C.GLOW, M_GLOW);
+    cyl(x, y + 1.68*s, z, 0.22*s, 1.50*s, 0.85*s, 14, goldTop ? C.GOLD : [0.93,0.89,0.78], M_PLAIN);
+    cyl(x, y + 2.22*s, z, 0.0, 0.28*s, 0.45*s, 8, C.GOLD, M_PLAIN);
+  };
+
+  const grassTuft = (x, y, z, s = 1.0, colG = C.GRASS_L) => {
+    box(x, y + 0.22*s, z, 0.55*s, 0.42*s, 0.10*s, colG, M_FOLIAGE, 0.4);
+    box(x, y + 0.22*s, z, 0.55*s, 0.42*s, 0.10*s, mix3(colG, C.STEPPE_D, 0.3), M_FOLIAGE, 1.9);
+  };
+
+  const horse = (x, y, z, rotY = 0, bodyCol = C.WOOD) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    box(x, y + 0.62, z, 1.05, 0.42, 0.42, bodyCol, M_PLAIN, rotY);
+    box(x + 0.52*co, y + 0.92, z + 0.52*si, 0.36, 0.48, 0.26, bodyCol, M_PLAIN, rotY);
+    box(x + 0.72*co, y + 1.05, z + 0.72*si, 0.36, 0.22, 0.22, bodyCol, M_PLAIN, rotY);
+    for (const [lx, lz] of [[-0.36,-0.14],[-0.36,0.14],[0.36,-0.14],[0.36,0.14]]) {
+      box(x + lx*co - lz*si, y + 0.25, z + lx*si + lz*co, 0.11, 0.48, 0.11, C.WOOD_D, M_PLAIN, rotY);
+    }
+  };
+
+  // 微缩大宋城池（用于 19 格实景拼接对比展示：验证地块与 3D 城池美术 100% 融合！）
+  const miniSongCity = (ox, y0, oz) => {
+    box(ox, y0 + 1.1, oz, 10.6, 2.2, 9.2, C.ROCK_L, M_BRICK);
+    for (let x = -4.8; x <= 4.81; x += 1.2) {
+      box(ox+x, y0+2.42, oz-4.5, 0.55, 0.45, 0.35, C.ROCK_L, M_BRICK);
+      box(ox+x, y0+2.42, oz+4.5, 0.55, 0.45, 0.35, C.ROCK_L, M_BRICK);
+    }
+    for (const sx of [-5.1, 5.1]) for (const sz of [-4.4, 4.4]) {
+      box(ox+sx, y0+1.6, oz+sz, 1.8, 3.2, 1.8, C.ROCK_L, M_BRICK);
+      cyl(ox+sx, y0+3.8, oz+sz, 0.12, 1.55, 1.25, 4, C.SONG_R, M_BRICK, Math.PI/4);
+    }
+    // 中心二重飞檐大殿
+    box(ox, y0 + 2.5, oz - 0.6, 6.2, 1.6, 4.2, C.VERM, M_PLAIN);
+    box(ox, y0 + 2.5, oz + 1.56, 4.4, 0.65, 0.14, C.GLOW, M_GLOW);
+    cyl(ox, y0 + 3.9, oz - 0.6, 1.4, 4.8, 1.35, 4, C.SONG_R, M_BRICK, Math.PI/4);
+    box(ox, y0 + 4.9, oz - 0.6, 4.0, 1.3, 2.8, C.VERM, M_PLAIN);
+    cyl(ox, y0 + 6.1, oz - 0.6, 0.25, 3.4, 1.35, 4, C.SONG_R, M_BRICK, Math.PI/4);
+    box(ox, y0 + 6.82, oz - 0.6, 2.2, 0.22, 0.22, C.GOLD, M_PLAIN);
+    // 城外侧五层小宝塔
+    for (let t = 0; t < 4; t++) {
+      const r = 1.25 - t*0.2;
+      cyl(ox + 6.2, y0 + 0.6 + t*1.05, oz + 2.2, r*0.88, r, 0.85, 8, C.MESA, M_BRICK);
+      cyl(ox + 6.2, y0 + 1.05 + t*1.05, oz + 2.2, r*0.75, r*1.32, 0.32, 8, C.SONG_R, M_BRICK);
+    }
+    flagBanner(ox + 5.1, y0 + 3.2, oz + 4.4, 3.2, C.GOLD);
+    embers.push([ox, y0 + 3.5, oz + 2.0]);
+  };
+
+  return { pos, nrm, col, meta, embers, box, cyl, hexSurface, pineTree, broadTree, palmTree, boulder, craggyPeak, farmHouse, skiff, flagBanner, watchTower, yurt, grassTuft, horse, miniSongCity };
+}
+
+// ============================================================================
+// 12 大地形地块精雕建模器（支持单格中心渲染，也支持在任意 (ox, oz) 拼接成大沙盘！）
+// ============================================================================
+function appendBiomeHex(mb, biomeId, ox = 0, oz = 0, showGrid = true, seed = 0) {
+  const s = seed * 1.7;
+
+  // 0. 沧溟深海
+  if (biomeId === 0) {
+    mb.hexSurface(ox, oz, 0.0, 2.6, [0.04,0.12,0.24], M_WATER,
+      (x, z) => Math.sin((x+s)*0.45)*0.22 + Math.cos((z-s)*0.42)*0.18,
+      (x, z, h) => mix3(C.DEEP_SEA, [0.12, 0.36, 0.56], (h + 0.35) * 1.15), showGrid);
+    // 远洋福船与深海浪沫
+    mb.skiff(ox + 2.4, 0.15, oz - 1.2, -0.45, true);
+    mb.box(ox - 4.2, 0.24, oz + 3.5, 3.2, 0.09, 0.35, C.FOAM, M_WATER, 0.4);
+    mb.box(ox + 4.8, 0.22, oz + 4.2, 2.4, 0.08, 0.30, C.FOAM, M_WATER, -0.3);
+  }
+  // 1. 浅海大陆架
+  else if (biomeId === 1) {
+    mb.hexSurface(ox, oz, 0.15, 2.6, [0.09,0.28,0.36], M_WATER,
+      (x, z) => Math.sin((x+s)*0.5)*0.12 + Math.cos((z+s)*0.5)*0.10,
+      (x, z, h, d) => {
+        const shoal = Math.exp(-((x+3.2)**2 + (z+2.2)**2) / 28.0);
+        return mix3(C.SHALLOW, [0.30, 0.72, 0.72], shoal * 0.75 + (h+0.2)*0.45);
+      }, showGrid);
+    // 海礁与白沫浪环 + 近海航标木塔 + 渔舟
+    mb.cyl(ox - 4.2, 0.26, oz - 2.4, 2.4, 2.8, 0.14, 10, C.FOAM, M_WATER);
+    mb.boulder(ox - 4.4, 0.25, oz - 2.6, 1.55, C.ROCK_D);
+    mb.boulder(ox - 3.0, 0.25, oz - 1.7, 0.95, C.ROCK);
+    // 海礁航标灯架
+    mb.cyl(ox - 4.4, 2.1, oz - 2.6, 0.22, 0.35, 2.4, 6, C.WOOD_D);
+    mb.box(ox - 4.4, 3.45, oz - 2.6, 0.65, 0.65, 0.65, C.GLOW, M_GLOW);
+    mb.embers.push([ox - 4.4, 3.8, oz - 2.6]);
+    mb.skiff(ox + 3.6, 0.22, oz + 2.8, 0.42, false);
+  }
+  // 2. 内陆大湖
+  else if (biomeId === 2) {
+    // 四周青翠湖岸微起，中央下陷成清澈内湖
+    mb.hexSurface(ox, oz, 0.85, 2.8, C.EARTH, M_GRASS,
+      (x, z, d) => d < 0.68 ? -0.58 : (d - 0.68) * 1.4,
+      (x, z, h, d) => d < 0.72 ? C.SAND_D : mix3(C.GRASS, C.FOREST_G, (d - 0.72)*2.0), showGrid);
+    // 湖面水盘
+    mb.cyl(ox, 0.56, oz, 9.6, 9.6, 0.22, 16, C.LAKE_W, M_WATER);
+    // 湖心小岛 + 垂柳 + 红莲荷叶 + 木栈码头 + 白帆车船
+    mb.cyl(ox - 2.2, 0.82, oz - 1.8, 2.5, 3.1, 0.58, 10, C.GRASS, M_GRASS);
+    mb.broadTree(ox - 2.6, 1.05, oz - 2.0, 1.05, C.PINE_L);
+    // 湖心小亭
+    mb.cyl(ox - 1.2, 1.75, oz - 1.2, 0.08, 0.1, 1.2, 5, C.VERM);
+    mb.cyl(ox - 1.2, 2.45, oz - 1.2, 0.1, 1.25, 0.72, 6, C.SONG_R, M_BRICK);
+    for (const [lx, lz] of [[3.2, -3.4], [4.6, -2.0], [-4.8, 3.6]]) {
+      mb.cyl(ox + lx, 0.70, oz + lz, 0.72, 0.72, 0.06, 8, C.PALM_L, M_FOLIAGE);
+      mb.cyl(ox + lx + 0.15, 0.82, oz + lz, 0.0, 0.24, 0.26, 6, C.PINK, M_PLAIN);
+    }
+    mb.box(ox + 6.8, 0.88, oz + 3.2, 3.2, 0.35, 1.4, C.WOOD, M_PLAIN, -0.4);
+    mb.skiff(ox + 2.8, 0.62, oz + 2.6, -0.55, false);
+    mb.pineTree(ox - 8.6, 1.05, oz - 3.6, 0.85); mb.pineTree(ox + 8.4, 1.05, oz - 4.2, 0.8);
+  }
+  // 3. 沃野平原
+  else if (biomeId === 3) {
+    mb.hexSurface(ox, oz, 0.95, 2.8, C.EARTH, M_GRASS,
+      (x, z, d) => {
+        const canal = Math.exp(-((z - x*0.35 - 1.6)**2) / 1.8) * -0.42;
+        const terr = Math.sin(x * 0.45) * 0.09 * (1 - d*0.7);
+        return canal + terr;
+      },
+      (x, z, h) => {
+        if (h < -0.18) return C.SAND_D;
+        const patch = Math.floor((x + 14) / 4.2) + Math.floor((z + 14) / 3.8);
+        return (patch % 3 === 0) ? C.WHEAT : ((patch % 2 === 0) ? C.PADDY : C.GRASS_L);
+      }, showGrid);
+    // 灌溉碧水渠 + 石板小桥 + 粉墙黛瓦江南农舍 + 水车 + 金黄草垛
+    mb.box(ox, 0.74, oz + 1.6, 20.5, 0.16, 1.65, C.TURQ_W, M_WATER, 0.34);
+    mb.box(ox + 0.5, 1.12, oz + 1.8, 2.4, 0.28, 2.2, C.STONE_L, M_BRICK, 0.34);
+    mb.farmHouse(ox - 3.8, 0.95, oz - 3.0, 0.22);
+    mb.farmHouse(ox - 0.6, 0.95, oz - 4.8, -0.15);
+    // 草垛与木水车
+    mb.cyl(ox - 6.4, 1.45, oz - 1.8, 0.18, 0.92, 1.05, 8, C.WHEAT, M_SAND);
+    mb.cyl(ox + 3.4, 1.65, oz + 2.2, 0.85, 0.85, 0.32, 10, C.WOOD, M_PLAIN, 0);
+    mb.broadTree(ox + 5.6, 0.95, oz - 3.6, 1.0, C.PINE_L);
+    mb.broadTree(ox - 7.4, 0.95, oz + 4.2, 0.85, C.PINE_M);
+    mb.embers.push([ox - 3.8, 2.8, oz - 3.0]);
+  }
+  // 4. 万里草原（起伏草坡 + 彩绘大汗金顶毡包群 + 牧马木栅栏 + 骏马群 + 敖包经幡 + 草原草丛土径！）
+  else if (biomeId === 4) {
+    const sFn = (x, z, d) => {
+      const hill = Math.exp(-((x - 4.8)**2 + (z - 1.2)**2) / 28.0) * 1.45;
+      const roll = Math.sin((x+s)*0.24) * Math.cos((z-s)*0.22) * 0.65;
+      return (hill + roll + 0.25) * (1 - d*0.65);
+    };
+    mb.hexSurface(ox, oz, 0.95, 2.8, C.EARTH_D, M_GRASS, sFn,
+      (x, z, h) => {
+        const trail = Math.exp(-((z - x*0.28 - 3.8)**2) / 2.2);
+        const base = mix3(C.STEPPE_D, C.STEPPE, 0.30 + h * 0.55);
+        return mix3(base, C.SAND_D, trail * 0.68);
+      }, showGrid);
+    const sy = (lx, lz) => 0.95 + sFn(lx, lz, Math.min(1, Math.hypot(lx, lz)/HEX_R));
+    // 蒙古包营地（鎏金顶主帐 + 三座彩带穹庐）
+    mb.yurt(ox - 3.0, sy(-3.0, -2.4), oz - 2.4, 1.38, true);
+    mb.yurt(ox + 1.6, sy( 1.6, -4.4), oz - 4.4, 0.98, false);
+    mb.yurt(ox - 6.2, sy(-6.2,  1.2), oz + 1.2, 0.95, false);
+    mb.yurt(ox - 0.6, sy(-0.6, -6.2), oz - 6.2, 0.85, false);
+    // 木栅栏马厩 + 草原牧马群
+    for (let i = 0; i < 6; i++) {
+      const a = (i/6)*Math.PI*2;
+      const fx = 2.6 + Math.cos(a)*2.8, fz = 4.6 + Math.sin(a)*2.2;
+      mb.cyl(ox + fx, sy(fx, fz) + 0.45, oz + fz, 0.08, 0.10, 0.9, 5, C.WOOD_D);
+      if (i < 5) {
+        const a2 = ((i+1)/6)*Math.PI*2;
+        const fx2 = 2.6 + Math.cos(a2)*2.8, fz2 = 4.6 + Math.sin(a2)*2.2;
+        const len = Math.hypot(fx2-fx, fz2-fz), ang = Math.atan2(fz2-fz, fx2-fx);
+        mb.box(ox + (fx+fx2)/2, sy(fx, fz) + 0.58, oz + (fz+fz2)/2, len, 0.12, 0.08, C.WOOD, M_PLAIN, ang);
+      }
+    }
+    mb.horse(ox + 2.0, sy(2.0, 4.4), oz + 4.4,  0.35, C.WOOD);
+    mb.horse(ox + 3.6, sy(3.6, 5.1), oz + 5.1, -2.40, C.WHITE);
+    mb.horse(ox - 4.8, sy(-4.8, 5.4), oz + 5.4, 0.85, [0.42, 0.25, 0.15]);
+    // 高岗石砌敖包 + 五彩苏鲁锭战旗 + 乱石
+    const oy = sy(5.6, -0.4);
+    mb.cyl(ox + 5.6, oy + 0.72, oz - 0.4, 0.52, 1.75, 1.5, 8, C.ROCK_L, M_ROCK);
+    mb.boulder(ox + 7.2, sy(7.2, 1.0), oz + 1.0, 0.85, C.ROCK);
+    mb.boulder(ox + 4.2, sy(4.2, -1.8), oz - 1.8, 0.72, C.ROCK_D);
+    mb.flagBanner(ox + 5.6, oy + 1.4, oz - 0.4, 3.6, C.BLUE_F);
+    mb.flagBanner(ox + 6.5, oy + 0.7, oz - 1.0, 2.8, C.CRIM);
+    mb.flagBanner(ox - 0.8, sy(-0.8, -0.4), oz - 0.4, 3.2, C.GOLD);
+    // 草原草丛与灌木点缀
+    for (const [gx, gz] of [[-7.8,-3.2],[-4.6,-6.8],[4.8,-5.4],[8.2,-2.6],[7.4,4.2],[-2.0,7.2],[-7.2,4.8],[0.4,2.8],[4.4,1.8]]) {
+      mb.grassTuft(ox + gx, sy(gx, gz), oz + gz, 1.15, C.STEPPE);
+    }
+    mb.pineTree(ox + 7.6, sy(7.6, -4.2), oz - 4.2, 0.72, C.PINE_M, C.PINE_D);
+    // 营地篝火 + 木柴
+    const fy = sy(-1.4, 1.4);
+    mb.cyl(ox - 1.4, fy + 0.12, oz + 1.4, 0.75, 0.85, 0.26, 8, C.ROCK_D, M_ROCK);
+    mb.box(ox - 1.4, fy + 0.48, oz + 1.4, 0.56, 0.68, 0.56, C.GLOW, M_GLOW);
+    mb.embers.push([ox - 1.4, fy + 0.9, oz + 1.4]);
+  }
+  // 5. 苍翠密林
+  else if (biomeId === 5) {
+    mb.hexSurface(ox, oz, 1.05, 2.8, C.EARTH_D, M_GRASS,
+      (x, z, d) => Math.sin(x*0.32 + z*0.22) * 0.42 * (1 - d*0.65),
+      (x, z, h) => mix3(C.FOREST_G, C.GRASS, 0.3 + h * 0.5), showGrid);
+    // 22 株高矮错落的松杉与秋枫组成浓郁林海
+    const trees = [
+      [-6.8,-4.2,1.15,0],[-3.8,-6.2,1.25,0],[-0.4,-6.8,1.05,1],[3.4,-6.0,1.20,0],[6.8,-3.8,1.05,0],
+      [-7.8, 0.2,1.10,0],[-4.8,-1.6,1.35,0],[-1.8,-3.2,1.20,2],[1.8,-2.8,1.30,0],[5.2,-1.2,1.25,0],[7.8,0.8,1.00,1],
+      [-6.4, 4.2,1.05,0],[-3.2, 2.6,1.28,0],[ 0.2, 1.4,1.15,0],[3.8, 2.8,1.22,2],[6.6, 4.4,1.05,0],
+      [-3.4, 6.4,0.95,0],[ 0.4, 5.8,1.18,0],[ 3.4, 6.2,0.95,0],[-8.2,-2.2,0.90,0],[8.0,-2.0,0.92,0]
+    ];
+    for (const [tx, tz, sc, kind] of trees) {
+      const ty = 1.05 + Math.sin(tx*0.32 + tz*0.22) * 0.25;
+      if (kind === 0) mb.pineTree(ox + tx, ty, oz + tz, sc, C.PINE_L, C.PINE_D, false);
+      else if (kind === 1) mb.broadTree(ox + tx, ty, oz + tz, sc * 0.95, C.PINE_M);
+      else mb.broadTree(ox + tx, ty, oz + tz, sc * 0.92, C.MAPLE);
+    }
+    // 林中猎户原木瞭望亭
+    mb.box(ox + 0.6, 2.6, oz - 0.6, 1.5, 1.3, 1.5, C.WOOD, M_PLAIN);
+    mb.box(ox + 0.6, 2.6, oz + 0.2, 0.72, 0.48, 0.1, C.GLOW, M_GLOW);
+    mb.cyl(ox + 0.6, 3.65, oz - 0.6, 0.12, 1.35, 0.88, 4, C.WOOD_D, M_PLAIN, Math.PI/4);
+  }
+  // 6. 热带雨林
+  else if (biomeId === 6) {
+    mb.hexSurface(ox, oz, 1.05, 2.8, C.EARTH_D, M_GRASS,
+      (x, z, d) => {
+        const pool = Math.exp(-((x-2.4)**2 + (z-2.2)**2) / 14.0) * -0.55;
+        return pool + Math.cos(x*0.3 - z*0.3)*0.32*(1 - d*0.6);
+      },
+      (x, z, h) => h < -0.15 ? C.ROCK_D : mix3(C.JUNGLE_G, C.JUNG_L, 0.45 + h*0.5), showGrid);
+    // 林中翡翠泉潭 + 青苔高棉石佛古龛 + 热带巨榕椰棕
+    mb.cyl(ox + 2.4, 0.88, oz + 2.2, 3.6, 3.6, 0.16, 12, C.TURQ_W, M_WATER);
+    mb.box(ox - 2.4, 1.65, oz - 1.6, 3.2, 1.2, 3.2, C.CLIFF, M_ROCK);
+    mb.cyl(ox - 2.4, 3.45, oz - 1.6, 0.22, 1.15, 2.8, 8, [0.52, 0.56, 0.42], M_ROCK);
+    mb.cyl(ox - 2.4, 5.15, oz - 1.6, 0.0, 0.42, 0.9, 8, C.GOLD, M_PLAIN);
+    const jTrees = [
+      [-6.8,-4.0,1.25,0],[-3.2,-6.4,1.15,1],[1.6,-6.2,1.25,0],[6.2,-4.4,1.15,1],
+      [-7.6, 0.8,1.20,1],[-5.2, 4.6,1.25,0],[-1.4, 5.8,1.15,1],[6.8, 0.2,1.30,0],
+      [ 5.6, 5.4,1.10,1],[-4.8,-1.8,1.18,0],[ 2.8,-2.8,1.25,0],[ 0.4,-4.4,1.08,0]
+    ];
+    for (const [tx, tz, sc, kind] of jTrees) {
+      if (kind === 0) mb.broadTree(ox + tx, 1.05, oz + tz, sc, C.JUNG_L);
+      else mb.palmTree(ox + tx, 1.05, oz + tz, sc);
+    }
+  }
+  // 7. 丘陵高地
+  else if (biomeId === 7) {
+    const hFn = (x, z, d) => {
+      const m1 = Math.exp(-((x + 2.4)**2 + (z + 1.8)**2) / 26.0) * 3.8;
+      const m2 = Math.exp(-((x - 4.4)**2 + (z - 2.2)**2) / 22.0) * 2.7;
+      const m3 = Math.exp(-((x + 4.8)**2 + (z - 4.4)**2) / 16.0) * 1.9;
+      return (m1 + m2 + m3) * (1 - d * d * 0.72);
+    };
+    mb.hexSurface(ox, oz, 1.35, 3.1, C.CLIFF, M_GRASS, hFn,
+      (x, z, h) => h > 2.1 ? mix3(C.ROCK_L, C.HILL_G, 0.42) : mix3(C.GRASS, C.HILL_G, h * 0.5), showGrid);
+    // 制高点边防石砌烽火台 + 燃烧火盆 + 丘坡松柏与岩石
+    const topY = 1.35 + hFn(-2.4, -1.8, 0.22);
+    mb.watchTower(ox - 2.4, topY - 0.25, oz - 1.8);
+    mb.pineTree(ox + 4.2, 1.35 + hFn(4.2, 2.2, 0.34), oz + 2.2, 0.95);
+    mb.pineTree(ox + 5.8, 1.35 + hFn(5.8, 0.4, 0.42), oz + 0.4, 0.82);
+    mb.pineTree(ox - 5.4, 1.35 + hFn(-5.4, 4.0, 0.48), oz + 4.0, 0.88);
+    mb.boulder(ox + 2.6, 1.35 + hFn(2.6, -4.2, 0.36), oz - 4.2, 1.2, C.ROCK);
+    mb.boulder(ox - 6.8, 1.35 + hFn(-6.8, -1.8, 0.50), oz - 1.8, 1.0, C.ROCK_L);
+  }
+  // 8. 峻岭高山（青绿山水重峦叠嶂 + 悬瀑深潭 + 崖刹！）
+  else if (biomeId === 8) {
+    mb.hexSurface(ox, oz, 1.65, 3.4, C.ROCK_D, M_ROCK,
+      (x, z, d) => {
+        const gorge = Math.exp(-((x - 1.8)**2 + (z - 4.8)**2) / 14.0) * -0.8;
+        return gorge + (1 - d) * 1.4;
+      },
+      (x, z, h) => mix3(C.ROCK, C.FOREST_G, h < 0.2 ? 0.1 : 0.42), showGrid);
+    // 五座高低错落的尖峭青绿山水主侧峰
+    mb.craggyPeak(ox - 1.2, 2.0, oz - 2.4, 6.8, 12.6, C.ROCK_D, C.ROCK_L, M_ROCK, 0.72);
+    mb.craggyPeak(ox + 4.8, 1.9, oz - 1.0, 5.2,  9.2, C.ROCK_D, C.ROCK_L, M_ROCK, 0.76);
+    mb.craggyPeak(ox - 6.2, 1.8, oz + 1.8, 4.8,  7.8, C.ROCK,   C.ROCK_L, M_ROCK, 0.80);
+    mb.craggyPeak(ox + 5.6, 1.7, oz + 4.6, 3.8,  5.6, C.ROCK,   C.HILL_G, M_ROCK, 0.85);
+    mb.craggyPeak(ox - 4.6, 1.8, oz - 5.4, 4.2,  6.8, C.ROCK_D, C.ROCK_L, M_ROCK, 0.78);
+    // 飞流直下的银白瀑布 + 山涧碧潭
+    mb.box(ox + 1.6, 4.6, oz + 2.2, 1.35, 5.2, 0.45, C.FOAM, M_WATER, -0.3);
+    mb.cyl(ox + 2.0, 1.72, oz + 5.0, 2.8, 2.9, 0.22, 12, C.TURQ_W, M_WATER);
+    // 崖畔小古刹与迎客青松
+    mb.farmHouse(ox - 2.6, 2.2, oz + 5.6, 0.35, C.VERM, C.SONG_R);
+    for (const [tx, tz] of [[-7.6,-2.4],[8.2,1.6],[-0.8,7.4],[6.4,-5.4],[-5.4,6.4]]) {
+      mb.pineTree(ox + tx, 1.85, oz + tz, 0.92, C.PINE_L, C.PINE_D);
+    }
+  }
+  // 9. 极寒雪峰（喜马拉雅刃脊 + 冰川舌 + 经幡垭口）
+  else if (biomeId === 9) {
+    mb.hexSurface(ox, oz, 1.85, 3.6, C.ROCK_D, M_SNOW,
+      (x, z, d) => (1 - d) * 1.5,
+      (x, z, h) => mix3(C.SNOW_S, C.SNOW, 0.45 + h * 0.35), showGrid);
+    mb.craggyPeak(ox - 0.8, 2.2, oz - 1.8, 7.6, 15.8, C.ROCK_D, C.SNOW, M_SNOW, 0.34);
+    mb.craggyPeak(ox + 5.2, 2.0, oz + 0.6, 5.4, 11.4, C.ROCK_D, C.SNOW, M_SNOW, 0.38);
+    mb.craggyPeak(ox - 6.0, 2.0, oz + 2.4, 5.0, 10.2, C.ROCK_D, C.SNOW, M_SNOW, 0.40);
+    mb.craggyPeak(ox + 3.6, 2.0, oz - 5.2, 4.4,  8.8, C.ROCK_D, C.SNOW, M_SNOW, 0.42);
+    // 冰蓝万年冰川舌
+    mb.box(ox + 0.4, 2.8, oz + 4.4, 3.2, 0.55, 6.4, C.ICE_W, M_SNOW, 0.15);
+    // 垭口飘动五彩经幡
+    mb.flagBanner(ox - 3.0, 2.4, oz + 6.4, 2.6, C.CRIM);
+    mb.flagBanner(ox + 3.0, 2.4, oz + 6.0, 2.6, C.BLUE_F);
+    mb.box(ox, 4.4, oz + 6.2, 6.2, 0.14, 0.08, C.GOLD, M_CLOTH, -0.06);
+  }
+  // 10. 大漠黄沙（新月形风蚀沙丘锋脊 + 月牙泉绿洲 + 商队彩帐）
+  else if (biomeId === 10) {
+    const dFn = (x, z, d) => {
+      const oasis = Math.exp(-((x - 2.6)**2 + (z - 2.4)**2) / 14.0);
+      // Asymmetric sharp-crested barchan sand dunes
+      const phase = (x * 0.34 + Math.sin(z * 0.24) * 1.45);
+      const dune = (Math.pow(Math.sin(phase) * 0.5 + 0.5, 1.8) * 1.85) * (1 - oasis * 0.95);
+      return (dune - oasis * 0.72) * (1 - d * d * 0.65);
+    };
+    mb.hexSurface(ox, oz, 0.95, 2.8, C.SAND_D, M_SAND, dFn,
+      (x, z, h) => h < -0.1 ? C.GRASS : mix3(C.SAND_D, C.SAND_L, 0.25 + h * 0.45), showGrid);
+    // 月牙泉绿洲碧水 + 椰枣林 + 丝路商队红白帐篷 + 红砂岩风蚀石柱
+    mb.cyl(ox + 2.6, 0.78, oz + 2.4, 3.2, 3.4, 0.16, 14, C.TURQ_W, M_WATER);
+    mb.palmTree(ox + 5.6, 0.95, oz + 1.2, 1.05);
+    mb.palmTree(ox + 4.4, 0.95, oz + 5.2, 0.92);
+    mb.palmTree(ox - 0.4, 0.95, oz + 4.2, 0.88);
+    // 丝路彩帐与营火
+    mb.cyl(ox - 1.8, 1.95, oz + 5.6, 0.1, 1.45, 1.4, 4, C.CRIM, M_CLOTH, Math.PI/4);
+    mb.box(ox + 0.2, 1.25, oz + 5.8, 0.45, 0.48, 0.45, C.GLOW, M_GLOW);
+    mb.embers.push([ox + 0.2, 1.6, oz + 5.8]);
+    // 西北红砂岩风蚀丹霞石崖
+    mb.craggyPeak(ox - 5.4, 1.2, oz - 4.2, 3.4, 4.4, C.MESA, C.SAND, M_ROCK, 0.92);
+  }
+  // 11. 极北冻原（霜雪冻土 + 冰封寒潭 + 披雪泰加林 + 暖窗木屋）
+  else {
+    mb.hexSurface(ox, oz, 1.15, 2.9, C.ROCK_D, M_SNOW,
+      (x, z, d) => {
+        const pond = Math.exp(-((x + 2.6)**2 + (z - 2.0)**2) / 14.0) * -0.52;
+        return pond + Math.sin(x*0.3 + z*0.25) * 0.42 * (1 - d*0.65);
+      },
+      (x, z, h) => h < -0.15 ? C.ROCK_D : mix3(C.TUNDRA, C.SNOW, 0.35 + h * 0.55), showGrid);
+    // 裂纹冰封寒潭
+    mb.cyl(ox - 2.6, 0.98, oz + 2.0, 3.4, 3.5, 0.14, 12, C.ICE_W, M_WATER);
+    // 披雪云杉林
+    for (const [tx, tz, sc] of [[-6.2,-4.0,1.15],[-2.4,-6.0,1.25],[2.4,-5.4,1.10],[6.4,-2.4,1.05],[6.0,3.2,1.15],[1.6,5.8,0.95],[-7.0,0.4,1.00]]) {
+      mb.pineTree(ox + tx, 1.15, oz + tz, sc, C.PINE_M, C.PINE_D, true);
+    }
+    mb.boulder(ox - 6.0, 1.15, oz + 4.4, 1.15, C.ROCK_D);
+    // 猎户原木雪屋（暖黄灯窗 + 烟囱火星）
+    mb.farmHouse(ox + 2.8, 1.22, oz + 0.6, -0.35, C.WOOD, C.SNOW);
+    mb.embers.push([ox + 2.8, 3.4, oz + 0.6]);
+  }
+}
+
+// ============================================================================
+// 19 格（半径 2）多生态无缝拼接微缩欧亚实景沙盘（含 1 座大宋精雕 3D 城池对比！）
+// ============================================================================
+function buildDiorama19(showGrid = true) {
+  const mb = makeTerrainBuilder();
+  const S3 = Math.sqrt(3);
+  const hexCenter = (q, r) => [HEX_R * S3 * (q + r * 0.5), HEX_R * 1.5 * r];
+
+  // 19 格涵盖全部 12 种地形，呈现真实地貌过渡：雪峰→高山→丘陵→森林→沃野平原(大宋城)→内湖→浅海→沧溟深海，两侧接草原、大漠、雨林、冻原！
+  const layout = [
+    // 北排 (r = -2)
+    { q: 0, r:-2, b: 9 }, // 极寒雪峰
+    { q: 1, r:-2, b: 8 }, // 峻岭高山
+    { q: 2, r:-2, b:11 }, // 极北冻原
+    // 次北排 (r = -1)
+    { q:-1, r:-1, b:10 }, // 大漠黄沙
+    { q: 0, r:-1, b: 7 }, // 丘陵高地
+    { q: 1, r:-1, b: 5 }, // 苍翠密林
+    { q: 2, r:-1, b: 4 }, // 万里草原
+    // 中排 (r = 0)
+    { q:-2, r: 0, b: 4 }, // 万里草原
+    { q:-1, r: 0, b: 5 }, // 苍翠密林
+    { q: 0, r: 0, b: 3, hasCity: true }, // 沃野平原 + 大宋 3D 城池！
+    { q: 1, r: 0, b: 2 }, // 内陆大湖
+    { q: 2, r: 0, b: 1 }, // 浅海大陆架
+    // 次南排 (r = 1)
+    { q:-2, r: 1, b: 8 }, // 峻岭高山
+    { q:-1, r: 1, b: 6 }, // 热带雨林
+    { q: 0, r: 1, b: 3 }, // 沃野平原
+    { q: 1, r: 1, b: 1 }, // 浅海大陆架
+    // 南排 (r = 2)
+    { q:-2, r: 2, b: 6 }, // 热带雨林
+    { q:-1, r: 2, b: 1 }, // 浅海大陆架
+    { q: 0, r: 2, b: 0 }, // 沧溟深海
+  ];
+
+  for (let i = 0; i < layout.length; i++) {
+    const cell = layout[i];
+    const [ox, oz] = hexCenter(cell.q, cell.r);
+    if (cell.hasCity) {
+      // 平坦肥沃的城池基座沃野 + 精雕大宋 3D 城池
+      mb.hexSurface(ox, oz, 0.95, 2.8, C.EARTH, M_GRASS,
+        () => 0.0,
+        (x, z) => mix3(C.GRASS, C.GRASS_L, 0.5 + 0.3*Math.sin(x*0.3)), showGrid);
+      mb.miniSongCity(ox, 0.95, oz);
+    } else {
+      appendBiomeHex(mb, cell.b, ox, oz, showGrid, i + 1);
+    }
+  }
+
+  // 一条贯穿雪峰→丘陵→大宋沃野平原→内湖→浅海的连续大江河道（直观展示河流跨地块贯通效果！）
+  const riverPts = [
+    hexCenter(1, -2), hexCenter(0, -1), [hexCenter(0, 0)[0] + 6.5, hexCenter(0, 0)[1] - 4.0],
+    hexCenter(1, 0), hexCenter(1, 1)
+  ];
+  for (let i = 0; i < riverPts.length - 1; i++) {
+    const a = riverPts[i], b = riverPts[i+1];
+    const segs = 6;
+    for (let k = 0; k < segs; k++) {
+      const t0 = k / segs, t1 = (k + 1) / segs;
+      const x0 = a[0] + (b[0]-a[0])*t0, z0 = a[1] + (b[1]-a[1])*t0;
+      const x1 = a[0] + (b[0]-a[0])*t1, z1 = a[1] + (b[1]-a[1])*t1;
+      const mx = (x0+x1)*0.5, mz = (z0+z1)*0.5;
+      const len = Math.hypot(x1-x0, z1-z0) + 0.6;
+      const ang = Math.atan2(z1-z0, x1-x0);
+      const y = i === 0 ? 1.85 - t0*0.45 : (i === 1 ? 1.38 - t0*0.32 : 1.06 - i*0.14);
+      mb.box(mx, y, mz, len, 0.14, 2.1 + i*0.25, C.TURQ_W, M_WATER, ang);
+    }
+  }
+  return mb;
+}
+
+function buildSingleBiome(biomeId, showGrid = true) {
+  const mb = makeTerrainBuilder();
+  appendBiomeHex(mb, biomeId, 0, 0, showGrid, biomeId + 1);
+  return mb;
+}
+
+// ============================================================================
+// WebGL 1024x1024 PCF 实时软阴影 + 9 种微距自然/建筑材质 + 动态水波/飘旗/火星！
+// ============================================================================
+const canvas = document.getElementById('stageGL');
+const gl = canvas.getContext('webgl', { alpha: true, antialias: true, preserveDrawingBuffer: true });
+
+const VS_SHADOW = `
+attribute vec3 aPos;
+attribute vec2 aMeta;
+uniform mat4 uLightMVP;
+uniform float uTime;
+void main() {
+  vec3 p = aPos;
+  if (aMeta.y > 8.5) p.z += sin(uTime * 3.8 + p.x * 1.4) * 0.14;
+  gl_Position = uLightMVP * vec4(p, 1.0);
+}`;
+const FS_SHADOW = `
+precision highp float;
+void main() {
+  float d = gl_FragCoord.z;
+  vec4 enc = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * d);
+  enc -= enc.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0);
+  gl_FragColor = enc;
+}`;
+
+const VS_MAIN = `
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec3 aCol;
+attribute vec2 aMeta;
+uniform mat4 uMVP;
+uniform mat4 uLightMVP;
+uniform float uTime;
+varying vec3 vNorm;
+varying vec3 vCol;
+varying vec3 vPos;
+varying vec2 vMeta;
+varying vec4 vLightCoord;
+void main() {
+  vec3 p = aPos;
+  // 水体微幅涌动 + 旗帜船帆随风轻拂
+  if (aMeta.y > 2.5 && aMeta.y < 3.5) {
+    p.y += sin(uTime * 2.4 + p.x * 0.55 + p.z * 0.45) * 0.09;
+  } else if (aMeta.y > 8.5) {
+    p.z += sin(uTime * 3.8 + p.x * 1.4 + p.y * 0.5) * 0.15;
+  }
+  vNorm = aNorm; vCol = aCol; vPos = p; vMeta = aMeta;
+  vLightCoord = uLightMVP * vec4(p, 1.0);
+  gl_Position = uMVP * vec4(p, 1.0);
+}`;
+
+const FS_MAIN = `
+precision highp float;
+uniform sampler2D uShadowMap;
+uniform vec3 uLightDir;
+uniform vec3 uCamPos;
+uniform vec3 uSunCol;
+uniform vec3 uAmbSky;
+uniform vec3 uAmbGnd;
+uniform float uGlowBoost;
+uniform float uTime;
+varying vec3 vNorm;
+varying vec3 vCol;
+varying vec3 vPos;
+varying vec2 vMeta;
+varying vec4 vLightCoord;
+
+float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float unpackDepth(vec4 c) { return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
+
+float sampleShadow(vec4 lc, vec3 N, vec3 L) {
+  vec3 proj = lc.xyz / lc.w * 0.5 + 0.5;
+  if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z > 1.0) return 1.0;
+  float bias = max(0.0028 * (1.0 - dot(N, L)), 0.0008);
+  float sh = 0.0, texel = 1.0 / 1024.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+    float pcfD = unpackDepth(texture2D(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel));
+    sh += (proj.z - bias <= pcfD) ? 1.0 : 0.38;
+  }
+  return sh / 9.0;
+}
+
+void main() {
+  vec3 N = normalize(vNorm);
+  vec3 L = normalize(uLightDir);
+  vec3 V = normalize(uCamPos - vPos);
+  float ao = vMeta.x, matId = vMeta.y;
+  vec3 baseCol = vCol;
+
+  // 9 种自然与建筑微距程序材质（使用多频有机噪声消除规则波点感！）
+  if (matId > 0.5 && matId < 1.5) {
+    // M_GRASS: 有机手绘草甸斑驳肌理 + 细碎草叶明暗
+    vec2 gp1 = vPos.xz * 0.55;
+    vec2 i1 = floor(gp1), f1 = fract(gp1); f1 = f1 * f1 * (3.0 - 2.0 * f1);
+    float n1 = mix(mix(hash21(i1), hash21(i1 + vec2(1.0, 0.0)), f1.x),
+                   mix(hash21(i1 + vec2(0.0, 1.0)), hash21(i1 + vec2(1.0, 1.0)), f1.x), f1.y);
+    vec2 gp2 = vPos.xz * 2.3;
+    vec2 i2 = floor(gp2), f2 = fract(gp2); f2 = f2 * f2 * (3.0 - 2.0 * f2);
+    float n2 = mix(mix(hash21(i2), hash21(i2 + vec2(1.0, 0.0)), f2.x),
+                   mix(hash21(i2 + vec2(0.0, 1.0)), hash21(i2 + vec2(1.0, 1.0)), f2.x), f2.y);
+    float n3 = hash21(floor(vPos.xz * 6.0));
+    baseCol *= (0.84 + n1 * 0.18 + n2 * 0.10 + n3 * 0.04);
+  } else if (matId > 1.5 && matId < 2.5) {
+    // M_ROCK: 层状沉积岩层理 + 悬崖竖裂纹
+    float strata = sin(vPos.y * 4.2 + sin(vPos.x * 0.7) * 1.4) * 0.5 + 0.5;
+    float crack = hash21(floor(vPos.xz * 1.5) + floor(vPos.y * 2.0));
+    baseCol *= (0.80 + strata * 0.22) * (0.92 + crack * 0.14);
+    N = normalize(N + vec3(0.0, (strata - 0.5) * 0.24, 0.0));
+  } else if (matId > 2.5 && matId < 3.5) {
+    // M_WATER: 动态双波纹 + 浪花白沫高光
+    float w1 = sin(vPos.x * 1.4 + uTime * 2.2) * cos(vPos.z * 1.3 - uTime * 1.7) * 0.5 + 0.5;
+    float w2 = sin(vPos.x * 3.2 - vPos.z * 2.8 + uTime * 3.1) * 0.5 + 0.5;
+    float crest = smoothstep(0.74, 0.96, w1 * 0.6 + w2 * 0.4);
+    baseCol = mix(baseCol, baseCol * 1.45 + vec3(0.18, 0.26, 0.30), (w1 * 0.55 + w2 * 0.45) * 0.42);
+    baseCol = mix(baseCol, vec3(0.90, 0.96, 1.0), crest * 0.34);
+    N = normalize(N + vec3((w1 - 0.5) * 0.22, 0.0, (w2 - 0.5) * 0.22));
+  } else if (matId > 3.5 && matId < 4.5) {
+    // M_SAND: 沙漠风吹涟漪波纹 + 石英微闪
+    float rip = sin(vPos.x * 5.8 + sin(vPos.z * 0.6) * 2.5) * 0.5 + 0.5;
+    baseCol *= (0.89 + rip * 0.16);
+    N = normalize(N + vec3((rip - 0.5) * 0.18, 0.0, 0.0));
+  } else if (matId > 4.5 && matId < 5.5) {
+    // M_SNOW: 冰雪晶莹颗粒 + 冰蓝暗部折射
+    float spark = step(0.95, hash21(floor(vPos.xz * 4.5) + floor(vPos.y * 3.0)));
+    baseCol += vec3(0.18, 0.22, 0.28) * spark;
+  } else if (matId > 5.5 && matId < 6.5) {
+    // M_FOLIAGE: 树冠斑驳叶片层次
+    float lf = sin(vPos.x * 6.5) * sin(vPos.y * 6.5) * cos(vPos.z * 6.5) * 0.5 + 0.5;
+    baseCol *= (0.84 + lf * 0.24);
+  } else if (matId > 6.5 && matId < 7.5) {
+    // M_BRICK: 砖石与瓦片建筑纹理
+    float bx = fract((vPos.x + vPos.z) * 1.6);
+    float by = fract(vPos.y * 2.6);
+    float mortar = smoothstep(0.0, 0.10, bx) * smoothstep(0.0, 0.12, by);
+    baseCol *= (0.82 + mortar * 0.20);
+  } else if (matId > 7.5 && matId < 8.5) {
+    // M_GLOW: 暖金窗棂与火盆
+    float gx = smoothstep(0.10, 0.22, fract((vPos.x + vPos.z) * 3.2));
+    baseCol *= (0.55 + 0.45 * gx);
+  } else if (matId > 8.5) {
+    baseCol *= (0.90 + 0.10 * sin((vPos.x + vPos.y) * 9.0));
+  }
+
+  float diff = max(dot(N, L), 0.0);
+  float sh = sampleShadow(vLightCoord, N, L);
+  vec3 amb = mix(uAmbGnd, uAmbSky, N.y * 0.5 + 0.5) * ao;
+  // 冰雪暗部添冰蓝冷反射
+  if (matId > 4.5 && matId < 5.5) amb += vec3(0.08, 0.14, 0.24) * (1.0 - diff * sh);
+
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float isWater = (matId > 2.5 && matId < 3.5) ? 1.0 : 0.0;
+  float isSnow  = (matId > 4.5 && matId < 5.5) ? 1.0 : 0.0;
+  float isGlow  = (matId > 7.5 && matId < 8.5) ? 1.0 : 0.0;
+  float specPow = isWater > 0.5 ? 52.0 : (isSnow > 0.5 ? 28.0 : 16.0);
+  float specStr = isWater > 0.5 ? 0.78 : (isSnow > 0.5 ? 0.30 : 0.05);
+  float spec = pow(max(dot(N, normalize(L + V)), 0.0), specPow) * specStr * sh;
+  float flicker = 0.92 + 0.08 * sin(uTime * 5.2 + vPos.x * 2.4);
+  vec3 rimCol = uSunCol * fresnel * (0.12 + isWater * 0.32 + isSnow * 0.20) * (0.4 + diff * 0.6);
+
+  vec3 col = baseCol * (amb + uSunCol * diff * sh * 0.96) + uSunCol * spec + rimCol + baseCol * isGlow * uGlowBoost * flicker;
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const VS_EMBER = `
+attribute vec3 aOrigin;
+attribute float aPhase;
+uniform mat4 uMVP;
+uniform float uTime;
+varying float vAlpha;
+void main() {
+  float t = fract(uTime * 0.28 + aPhase);
+  vec3 p = aOrigin + vec3(sin(uTime * 2.2 + aPhase * 12.0) * 0.45, t * 4.5, cos(uTime * 1.9 + aPhase * 9.0) * 0.45);
+  vAlpha = sin(t * 3.14159) * 0.85;
+  gl_Position = uMVP * vec4(p, 1.0);
+  gl_PointSize = 3.2 * (1.0 - t * 0.45);
+}`;
+const FS_EMBER = `
+precision mediump float;
+varying float vAlpha;
+void main() {
+  float d = length(gl_PointCoord - vec2(0.5));
+  if (d > 0.5) discard;
+  gl_FragColor = vec4(1.0, 0.84, 0.40, (1.0 - d * 2.0) * vAlpha);
+}`;
+
+function compile(t, s) {
+  const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+function link(vs, fs) {
+  const pr = gl.createProgram();
+  gl.attachShader(pr, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(pr); return pr;
+}
+const shadowProg = link(VS_SHADOW, FS_SHADOW);
+const mainProg   = link(VS_MAIN, FS_MAIN);
+const emberProg  = link(VS_EMBER, FS_EMBER);
+
+const SHADOW_SZ = 1024;
+const shadowTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW_SZ, SHADOW_SZ, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const shadowFBO = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+const shadowRB = gl.createRenderbuffer();
+gl.bindRenderbuffer(gl.RENDERBUFFER, shadowRB);
+gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW_SZ, SHADOW_SZ);
+gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowRB);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+function mat4Persp(fov, asp, n, f) { const t = 1/Math.tan(fov/2), nf = 1/(n-f); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4Ortho(l, r, b, t, n, f) { return new Float32Array([2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]); }
+function mat4Look(e, t, u) {
+  let zx=e[0]-t[0], zy=e[1]-t[1], zz=e[2]-t[2], zl=Math.hypot(zx,zy,zz); zx/=zl; zy/=zl; zz/=zl;
+  let xx=u[1]*zz-u[2]*zy, xy=u[2]*zx-u[0]*zz, xz=u[0]*zy-u[1]*zx, xl=Math.hypot(xx,xy,xz); xx/=xl; xy/=xl; xz/=xl;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let i=0;i<4;i++) for (let j=0;j<4;j++) o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];
+  return o;
+}
+
+const meshCache = new Map();
+function uploadMesh(mb) {
+  const eo = [], ep = [];
+  for (const pt of mb.embers) {
+    for (let k = 0; k < 6; k++) { eo.push(pt[0], pt[1], pt[2]); ep.push((k / 6) + Math.random() * 0.15); }
+  }
+  const buf = {
+    p: gl.createBuffer(), n: gl.createBuffer(), c: gl.createBuffer(), m: gl.createBuffer(), cnt: mb.pos.length / 3,
+    eo: gl.createBuffer(), ep: gl.createBuffer(), ecnt: ep.length
+  };
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.nrm), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.col), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.m); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.meta), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.eo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(eo), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.ep); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ep), gl.STATIC_DRAW);
+  return buf;
+}
+function getBuf(key) {
+  const fullKey = `${key}_${showGrid ? 1 : 0}`;
+  if (meshCache.has(fullKey)) return meshCache.get(fullKey);
+  const mb = (key === 'diorama') ? buildDiorama19(showGrid) : buildSingleBiome(Number(key), showGrid);
+  const buf = uploadMesh(mb);
+  meshCache.set(fullKey, buf);
+  return buf;
+}
+
+const LIGHTS = [
+  { name:'☀️ 白昼暖阳', dir:[-0.55, 0.78, 0.44], sun:[1.06, 0.98, 0.85], sky:[0.54, 0.60, 0.70], gnd:[0.28, 0.31, 0.36], glow:0.55, bg:'radial-gradient(circle at 50% 42%, #24405c 0%, #09131e 100%)' },
+  { name:'🌇 黄昏鎏金', dir:[-0.84, 0.42, 0.36], sun:[1.24, 0.68, 0.34], sky:[0.50, 0.36, 0.42], gnd:[0.22, 0.17, 0.22], glow:1.45, bg:'radial-gradient(circle at 50% 42%, #4c2e33 0%, #10121d 100%)' },
+  { name:'🌙 夜景灯火', dir:[ 0.42, 0.72, 0.48], sun:[0.35, 0.50, 0.76], sky:[0.16, 0.22, 0.36], gnd:[0.08, 0.11, 0.19], glow:2.65, bg:'radial-gradient(circle at 50% 42%, #111f36 0%, #04080f 100%)' }
+];
+
+let selectedBiome = 8, lightIdx = 0, autoSpin = true, showGrid = true, mapAngleMode = false, viewMode = 'diorama';
+let yaw = 0.42, pitch = 0.62, dist = 112.0, tyaw = 0.42, tpitch = 0.62, tdist = 112.0, tick = 0;
+let drag = false, lx = 0, ly = 0;
+
+function renderSidebar(cat = 'all') {
+  const list = document.getElementById('tile-list'); list.innerHTML = '';
+  for (const b of BIOMES) {
+    if (cat !== 'all' && b.cat !== cat) continue;
+    const el = document.createElement('div');
+    el.className = 'tile-card' + (viewMode === 'single' && b.id === selectedBiome ? ' active' : '');
+    el.innerHTML = `
+      <div class="row1"><span><span class="dot" style="background:${b.color}"></span>${b.name}</span><span style="font-size:10px;color:#a8b8c8;">海拔 T${b.tier}</span></div>
+      <div class="row2">${b.feat}</div>
+      <div class="stats"><span>🥾 移动 ${b.move}</span><span>🛡️ 防御 +${b.def}%</span></div>`;
+    el.onclick = () => selectBiome(b.id);
+    list.appendChild(el);
+  }
+}
+
+function updateOverlay() {
+  const el = document.getElementById('info-overlay');
+  if (viewMode === 'diorama') {
+    const buf = getBuf('diorama');
+    el.innerHTML = `
+      <h2>🗺️ 19 格欧亚全生态无缝拼接沙盘 <span class="badge">含大宋精雕 3D 城池</span></h2>
+      <div class="feat-name">雪峰 → 峻岭飞瀑 → 丘陵烽燧 → 密林 → 沃野大宋城 → 大湖 → 浅海 → 深海</div>
+      <p>直接预览全部 12 种新地形拼接后的地貌高低起伏、河流跨格贯通以及与 3D 城池的美术统一感。滚轮可拉近微距审视，点击左侧任意地形即可切入单格 360° 特写！</p>
+      <div class="mesh-stat">实景沙盘面数：<b>${Math.floor(buf.cnt/3).toLocaleString()} 三角面</b> · 实时 PCF 软阴影 + 9 种自然微距材质 + 动态水波</div>`;
+  } else {
+    const b = BIOMES.find(x => x.id === selectedBiome);
+    const buf = getBuf(selectedBiome);
+    el.innerHTML = `
+      <h2>${b.name} <span class="badge">移动 ${b.move} · 防御 +${b.def}%</span></h2>
+      <div class="feat-name">⬡ 地貌细节：${b.feat}</div>
+      <p>${b.desc}</p>
+      <div class="mesh-stat">单格精雕面数：<b>${Math.floor(buf.cnt/3).toLocaleString()} 三角面</b> · 150 面立体起伏地表 + 岩层断崖边 + 实时软阴影</div>`;
+  }
+}
+
+function selectBiome(id) {
+  selectedBiome = id;
+  setViewMode('single');
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('btn-diorama').classList.toggle('active', mode === 'diorama');
+  document.getElementById('btn-single').classList.toggle('active', mode === 'single');
+  document.getElementById('btn-gallery').classList.toggle('active', mode === 'gallery');
+  const g = document.getElementById('gallery-grid');
+  if (mode === 'gallery') { buildGallery(); g.classList.add('show'); }
+  else {
+    g.classList.remove('show'); resize();
+    if (mode === 'diorama') { tdist = mapAngleMode ? 128 : 108; tpitch = mapAngleMode ? 0.76 : 0.58; }
+    else { tdist = mapAngleMode ? 54 : 37; tpitch = mapAngleMode ? 0.74 : 0.48; }
+    updateOverlay();
+    renderSidebar(currentCat);
+  }
+}
+
+let currentCat = 'all';
+function filterCat(cat, btn) { currentCat = cat; document.querySelectorAll('#cat-tabs button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderSidebar(cat); }
+function toggleSpin() { autoSpin = !autoSpin; document.getElementById('btn-spin').classList.toggle('active', autoSpin); }
+function toggleGrid() {
+  showGrid = !showGrid;
+  document.getElementById('btn-grid').classList.toggle('active', showGrid);
+  if (viewMode === 'gallery') buildGallery(); else updateOverlay();
+}
+function cycleLighting() {
+  lightIdx = (lightIdx + 1) % LIGHTS.length;
+  const L = LIGHTS[lightIdx];
+  document.getElementById('btn-light').textContent = L.name;
+  document.getElementById('viewport-wrap').style.background = L.bg;
+  if (viewMode === 'gallery') buildGallery();
+}
+function toggleMapAngle() {
+  mapAngleMode = !mapAngleMode;
+  document.getElementById('btn-angle').classList.toggle('active', mapAngleMode);
+  document.getElementById('btn-angle').textContent = mapAngleMode ? '🔍 切回特写' : '📐 大地图俯角';
+  if (viewMode === 'diorama') { tdist = mapAngleMode ? 132 : 108; tpitch = mapAngleMode ? 0.78 : 0.58; }
+  else { tdist = mapAngleMode ? 54 : 37; tpitch = mapAngleMode ? 0.74 : 0.48; }
+}
+
+function drawModel(buf, w, h, aYaw, aPitch, aDist, shadowOrtho = 24.0) {
+  const L = LIGHTS[lightIdx];
+  const tSec = tick * 0.02;
+  const lEye = [L.dir[0]*96, L.dir[1]*96, L.dir[2]*96];
+  const lightMVP = mat4Mul(mat4Ortho(-shadowOrtho, shadowOrtho, -shadowOrtho, shadowOrtho, 10, 210), mat4Look(lEye, [0, 3, 0], [0, 1, 0]));
+
+  // Pass 1: 1024x1024 Shadow Map
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.viewport(0, 0, SHADOW_SZ, SHADOW_SZ);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(shadowProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(shadowProg, 'uLightMVP'), false, lightMVP);
+  gl.uniform1f(gl.getUniformLocation(shadowProg, 'uTime'), tSec);
+  const sPos = gl.getAttribLocation(shadowProg, 'aPos'), sMeta = gl.getAttribLocation(shadowProg, 'aMeta');
+  if (sPos >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.enableVertexAttribArray(sPos); gl.vertexAttribPointer(sPos, 3, gl.FLOAT, false, 0, 0); }
+  if (sMeta >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.m); gl.enableVertexAttribArray(sMeta); gl.vertexAttribPointer(sMeta, 2, gl.FLOAT, false, 0, 0); }
+  gl.drawArrays(gl.TRIANGLES, 0, buf.cnt);
+  if (sPos >= 0) gl.disableVertexAttribArray(sPos);
+  if (sMeta >= 0) gl.disableVertexAttribArray(sMeta);
+
+  // Pass 2: Main PBR Terrain Pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(mainProg);
+
+  const eye = [Math.sin(aYaw)*Math.cos(aPitch)*aDist, Math.sin(aPitch)*aDist + 3.0, Math.cos(aYaw)*Math.cos(aPitch)*aDist];
+  const mvp = mat4Mul(mat4Persp(33*Math.PI/180, w/h, 1.0, 600.0), mat4Look(eye, [0, 2.5, 0], [0, 1, 0]));
+
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.uniform1i(gl.getUniformLocation(mainProg, 'uShadowMap'), 0);
+  gl.uniformMatrix4fv(gl.getUniformLocation(mainProg, 'uMVP'), false, mvp);
+  gl.uniformMatrix4fv(gl.getUniformLocation(mainProg, 'uLightMVP'), false, lightMVP);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uLightDir'), L.dir);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uCamPos'), eye);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uSunCol'), L.sun);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uAmbSky'), L.sky);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uAmbGnd'), L.gnd);
+  gl.uniform1f(gl.getUniformLocation(mainProg, 'uGlowBoost'), L.glow);
+  gl.uniform1f(gl.getUniformLocation(mainProg, 'uTime'), tSec);
+
+  const lp = gl.getAttribLocation(mainProg, 'aPos'), ln = gl.getAttribLocation(mainProg, 'aNorm'), lc = gl.getAttribLocation(mainProg, 'aCol'), lm = gl.getAttribLocation(mainProg, 'aMeta');
+  if (lp >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0); }
+  if (ln >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln, 3, gl.FLOAT, false, 0, 0); }
+  if (lc >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.c); gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 3, gl.FLOAT, false, 0, 0); }
+  if (lm >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.m); gl.enableVertexAttribArray(lm); gl.vertexAttribPointer(lm, 2, gl.FLOAT, false, 0, 0); }
+  gl.drawArrays(gl.TRIANGLES, 0, buf.cnt);
+  if (lp >= 0) gl.disableVertexAttribArray(lp);
+  if (ln >= 0) gl.disableVertexAttribArray(ln);
+  if (lc >= 0) gl.disableVertexAttribArray(lc);
+  if (lm >= 0) gl.disableVertexAttribArray(lm);
+
+  // Pass 3: Embers / Beacon sparks
+  if (buf.ecnt > 0) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+    gl.useProgram(emberProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(emberProg, 'uMVP'), false, mvp);
+    gl.uniform1f(gl.getUniformLocation(emberProg, 'uTime'), tSec);
+    const eoL = gl.getAttribLocation(emberProg, 'aOrigin'), epL = gl.getAttribLocation(emberProg, 'aPhase');
+    if (eoL >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.eo); gl.enableVertexAttribArray(eoL); gl.vertexAttribPointer(eoL, 3, gl.FLOAT, false, 0, 0); }
+    if (epL >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.ep); gl.enableVertexAttribArray(epL); gl.vertexAttribPointer(epL, 1, gl.FLOAT, false, 0, 0); }
+    gl.drawArrays(gl.POINTS, 0, buf.ecnt);
+    if (eoL >= 0) gl.disableVertexAttribArray(eoL);
+    if (epL >= 0) gl.disableVertexAttribArray(epL);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+}
+
+function buildGallery() {
+  const grid = document.getElementById('gallery-grid'); grid.innerHTML = '';
+  const sw = 360, sh = 240, oldW = canvas.width, oldH = canvas.height;
+  canvas.width = sw; canvas.height = sh;
+  for (const b of BIOMES) {
+    drawModel(getBuf(b.id), sw, sh, 0.42, 0.50, 38.0, 22.0);
+    const dataUrl = canvas.toDataURL('image/png');
+    const card = document.createElement('div'); card.className = 'gal-tile';
+    card.innerHTML = `<img src="${dataUrl}" /><div class="meta"><b>${b.name}（移动 ${b.move} · 防御 +${b.def}%）</b><span>⬡ ${b.feat}</span></div>`;
+    card.onclick = () => selectBiome(b.id);
+    grid.appendChild(card);
+  }
+  canvas.width = oldW; canvas.height = oldH;
+}
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(400, Math.floor(r.width * dpr));
+  canvas.height = Math.max(300, Math.floor(r.height * dpr));
+}
+window.addEventListener('resize', resize); resize();
+
+canvas.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  tyaw -= (e.clientX - lx) * 0.008;
+  tpitch = Math.max(0.16, Math.min(1.22, tpitch + (e.clientY - ly) * 0.006));
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', () => drag = false);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const minD = viewMode === 'diorama' ? 38.0 : 18.0;
+  const maxD = viewMode === 'diorama' ? 210.0 : 88.0;
+  tdist = Math.max(minD, Math.min(maxD, tdist * (e.deltaY > 0 ? 1.12 : 0.89)));
+}, { passive: false });
+
+renderSidebar();
+updateOverlay();
+
+function loop() {
+  tick++;
+  if (autoSpin && !drag && viewMode !== 'gallery') tyaw += 0.0042;
+  yaw += (tyaw - yaw) * 0.12; pitch += (tpitch - pitch) * 0.12; dist += (tdist - dist) * 0.12;
+  if (viewMode === 'diorama') {
+    drawModel(getBuf('diorama'), canvas.width, canvas.height, yaw, pitch, dist, 68.0);
+  } else if (viewMode === 'single') {
+    drawModel(getBuf(selectedBiome), canvas.width, canvas.height, yaw, pitch, dist, 22.0);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

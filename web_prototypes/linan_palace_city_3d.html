@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>《临安风云》HD-2D 临安皇城 × 临安京城 一体化 3D 实景漫游</title>
+<style>
+  :root { --gold:#ecc87a; --jade:#64c9ae; --crim:#d95454; --panel:rgba(12,20,30,0.90); --line:rgba(236,200,122,0.34); }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#09111a; color:#f4ebd8; font-family:"PingFang SC","Microsoft YaHei","Noto Serif SC",serif; }
+  #app { display:flex; flex-direction:column; width:100%; height:100%; }
+  #topbar {
+    height:48px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:linear-gradient(180deg,#182638,#0d1622); border-bottom:1px solid var(--line); z-index:20;
+  }
+  .brand { display:flex; align-items:center; gap:8px; font-size:14.5px; font-weight:700; color:var(--gold); letter-spacing:1px; white-space:nowrap; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:10px; background:rgba(236,200,122,0.14); border:1px solid var(--line); color:#fae4b0; }
+  .toolbar { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+  button {
+    font-family:inherit; background:rgba(255,255,255,0.06); color:#f2e8d4; border:1px solid rgba(236,200,122,0.34);
+    border-radius:5px; padding:4px 9px; font-size:11.5px; cursor:pointer; transition:all 0.14s;
+  }
+  button:hover { background:rgba(236,200,122,0.20); border-color:var(--gold); }
+  button.active { background:linear-gradient(180deg,rgba(236,200,122,0.38),rgba(176,126,42,0.34)); border-color:var(--gold); color:#fff; font-weight:700; }
+  button.jade { background:linear-gradient(180deg,rgba(46,128,108,0.6),rgba(24,78,66,0.6)); border-color:#7be0c5; }
+  button.crim { background:linear-gradient(180deg,rgba(165,52,52,0.6),rgba(105,28,28,0.6)); border-color:#f09c9c; }
+
+  #stage { position:relative; flex:1; overflow:hidden; }
+  canvas#glCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  canvas#hudCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+
+  #left-nav {
+    position:absolute; top:10px; left:10px; width:196px; max-height:calc(100% - 20px); overflow-y:auto;
+    background:var(--panel); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:8px;
+    padding:8px; display:flex; flex-direction:column; gap:4px; z-index:12;
+  }
+  .sec-hdr { font-size:11px; font-weight:700; color:var(--gold); padding:3px 4px 2px; border-bottom:1px solid rgba(236,200,122,0.22); margin-top:4px; display:flex; justify-content:space-between; }
+  .sec-hdr:first-child { margin-top:0; }
+  #left-nav button { text-align:left; font-size:11px; padding:4.5px 7px; display:flex; justify-content:space-between; align-items:center; }
+  #left-nav button span.sub { font-size:9.5px; color:#a8c0cf; }
+
+  #right-panel {
+    position:absolute; top:10px; right:10px; width:276px; max-height:calc(100% - 62px); overflow-y:auto;
+    background:var(--panel); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:8px;
+    padding:10px; z-index:12; display:flex; flex-direction:column; gap:8px; font-size:11.5px;
+  }
+  .tab-bar { display:flex; gap:4px; }
+  .tab-bar button { flex:1; padding:4px 4px; font-size:11px; }
+  .card { background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:8px; }
+  .card h4 { font-size:12px; color:var(--gold); margin-bottom:5px; display:flex; justify-content:space-between; align-items:center; }
+  .row { display:flex; justify-content:space-between; align-items:center; font-size:11px; padding:2.5px 0; color:#d8e3eb; }
+  .row b { color:#ffd982; }
+  .exp-item { display:flex; justify-content:space-between; align-items:center; padding:5px 6px; margin-top:4px; border-radius:5px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); }
+  .exp-item .nm { font-size:11px; font-weight:700; color:#f6edd9; }
+  .exp-item .lv { font-size:10px; color:#8fd8c4; }
+  .slider-row { display:flex; align-items:center; gap:8px; margin-top:4px; }
+  input[type=range] { flex:1; accent-color:var(--gold); }
+
+  #dialogue-box {
+    position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:min(620px, calc(100% - 500px));
+    background:rgba(10,17,27,0.94); border:1.5px solid var(--gold); border-radius:10px; padding:12px 16px;
+    box-shadow:0 12px 34px rgba(0,0,0,0.65); z-index:18; display:none;
+  }
+  #dialogue-box.show { display:block; }
+  #dialogue-box .who { font-size:13.5px; font-weight:700; color:var(--gold); display:flex; justify-content:space-between; margin-bottom:5px; }
+  #dialogue-box .txt { font-size:12.5px; line-height:1.62; color:#f2ead8; }
+  #dialogue-box .acts { display:flex; gap:7px; margin-top:9px; flex-wrap:wrap; }
+
+  #bottom-hint {
+    position:absolute; right:10px; bottom:10px; z-index:12; font-size:11px; color:#cbd8e2;
+    background:rgba(10,18,28,0.82); border:1px solid rgba(255,255,255,0.12); padding:5px 10px; border-radius:6px;
+  }
+  #toast {
+    position:absolute; top:60px; left:50%; transform:translateX(-50%) translateY(-10px); opacity:0;
+    background:rgba(16,28,42,0.95); border:1px solid var(--gold); color:#fff2cc; padding:7px 16px;
+    border-radius:18px; font-size:12.5px; pointer-events:none; transition:all 0.25s; z-index:30;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="brand">
+      <span>🏯《临安风云》凤凰山大内皇城 × 临安京城 HD-2D 3D 实景漫游</span>
+      <span class="pill" id="loc-pill">📍 凤凰山·垂拱殿</span>
+      <span class="pill" id="tri-pill">⏳ 构筑中...</span>
+    </div>
+    <div class="toolbar">
+      <button id="btn-cam" class="active" onclick="toggleCamMode()">🎮 锁定跟随皇帝</button>
+      <button id="btn-outfit" onclick="toggleOutfit()">👑 龙袍御驾巡幸</button>
+      <button id="btn-time" onclick="cycleTimeOfDay()">🌅 卯时·早朝薄雾</button>
+      <button id="btn-era" onclick="cycleEra()">📜 时代Ⅰ·抗蒙守成</button>
+      <button id="btn-bianjing" onclick="togglePalaceStyle()">🏛️ 临安凤凰山大内</button>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="glCanvas"></canvas>
+    <canvas id="hudCanvas"></canvas>
+
+    <div id="left-nav">
+      <div class="sec-hdr"><span>👑 凤凰山大内皇城</span><span>南区</span></div>
+      <button onclick="walkToZone('daqing')"><span>大庆殿与丹墀</span><span class="sub">大朝会</span></button>
+      <button onclick="walkToZone('chuigong')"><span>垂拱殿</span><span class="sub">卯时早朝</span></button>
+      <button onclick="walkToZone('shumi')"><span>枢密院 & 政事堂</span><span class="sub">沙盘内政</span></button>
+      <button onclick="walkToZone('zizheng')"><span>资政殿·御书房</span><span class="sub">奏折暗格</span></button>
+      <button onclick="walkToZone('tiangong')"><span>天工格物阁</span><span class="sub">科研工坊</span></button>
+      <button onclick="walkToZone('funing')"><span>福宁殿 & 坤宁殿</span><span class="sub">换装后宫</span></button>
+      <button onclick="walkToZone('garden')"><span>御花园·澄碧亭</span><span class="sub">荷池雅集</span></button>
+      <button onclick="walkToZone('airtower')"><span>东翼演武 / 飞艇塔</span><span class="sub">演武升空</span></button>
+      <div class="sec-hdr"><span>🏮 临安京城六坊</span><span>北出和宁门</span></div>
+      <button onclick="walkToZone('hening')"><span>和宁门（宫城交界）</span><span class="sub">无缝出宫</span></button>
+      <button onclick="walkToZone('yujie')"><span>十里御街 & 皇榜</span><span class="sub">动态民情</span></button>
+      <button onclick="walkToZone('qinghe')"><span>清河坊夜市 & 樊楼</span><span class="sub">瓦舍酒楼</span></button>
+      <button onclick="walkToZone('westlake')"><span>西湖断桥 & 雷峰塔</span><span class="sub">画舫太学</span></button>
+      <button onclick="walkToZone('arsenal')"><span>军器监 & 天工坊</span><span class="sub">火器高炉</span></button>
+      <button onclick="walkToZone('shipyard')"><span>钱塘码头 & 皇家船坞</span><span class="sub">福船铁甲</span></button>
+      <button onclick="walkToZone('camp')"><span>殿前司禁军大营</span><span class="sub">步人背嵬</span></button>
+    </div>
+
+    <div id="right-panel">
+      <div class="tab-bar">
+        <button id="rt-palace" class="active" onclick="switchRightTab('palace')">🏗️ 皇城扩建</button>
+        <button id="rt-city" onclick="switchRightTab('city')">📈 京城生长</button>
+        <button id="rt-npc" onclick="switchRightTab('npc')">👥 名臣作息</button>
+      </div>
+      <div id="right-body"></div>
+    </div>
+
+    <div id="dialogue-box">
+      <div class="who"><span id="dlg-who"></span><button style="padding:1px 7px;font-size:10px;" onclick="closeDialogue()">✕</button></div>
+      <div class="txt" id="dlg-txt"></div>
+      <div class="acts" id="dlg-acts"></div>
+    </div>
+
+    <div id="bottom-hint">固定 HD-2D 俯视视角 · 左键拖拽平移 · 点击地面皇帝寻路 · WASD 漫游 · 滚轮缩放 · 按 E 交互</div>
+    <div id="toast"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. 世界状态：皇城扩建 × 临安活态生长 × 四时段 × 四时代 × 龙袍/微服
+// ============================================================================
+const STATE = {
+  camMode: 'follow',        // 'follow' (HD-2D 皇帝漫游) | 'orbit' (360° 全景俯瞰)
+  outfit: 'dragon',         // 'dragon' (龙袍御驾巡幸) | 'incognito' (便服微服私访)
+  timeIdx: 0,               // 0卯时, 1午时, 2酉时, 3亥时
+  eraIdx: 0,                // 0抗蒙守成, 1中原复兴, 2远洋大航海, 3大宋工业革命
+  palaceMode: 'linan',      // 'linan' (凤凰山依山叠院) | 'bianjing' (汴京北宋中轴重建预览)
+  policy: 'balanced',       // 'trade'重商海贸 | 'industry'重工强军 | 'culture'重文休养 | 'balanced'均衡发展
+  prosperity: 64,           // 0..100 城市繁荣度（实时控制街区建筑层高、脚手架、灯笼、商船与人流！）
+  silver: 4200,
+  rightTab: 'palace',
+  exp: {                    // 6 大皇城扩建工程 (0..3 级)
+    tiangong: 1,            // 天工格物阁
+    shumi: 1,               // 枢密院沙盘殿
+    harem: 1,               // 六宫别院与尚书房
+    garden: 1,              // 后苑御花园与澄碧亭
+    honglu: 0,              // 万邦鸿胪奇珍殿
+    airtower: 0             // 皇城箭楼 → 皇家飞艇起降塔
+  },
+  edictText: '【端平新政】减免江南丝茶商税二成，拨专款扩建军器监与钱塘福船坞！'
+};
+
+const TIMES = [
+  { id:'mao', name:'🌅 卯时·早朝薄雾', dir:[-0.74, 0.56, 0.42], sun:[1.15, 0.90, 0.66], sky:[0.62, 0.72, 0.86], gnd:[0.30, 0.34, 0.36], fog:[0.74, 0.79, 0.86], glow:0.85, bg:'linear-gradient(180deg,#526f8f 0%,#9bb0bf 52%,#2a3b48 100%)' },
+  { id:'wu',  name:'☀️ 午时·江南晴空', dir:[-0.42, 0.88, 0.34], sun:[1.14, 1.06, 0.94], sky:[0.58, 0.76, 0.95], gnd:[0.32, 0.38, 0.34], fog:[0.66, 0.80, 0.92], glow:0.42, bg:'linear-gradient(180deg,#2e6ea6 0%,#7fb4d8 52%,#24485c 100%)' },
+  { id:'you', name:'🌇 酉时·晚霞流金', dir:[ 0.82, 0.34, 0.40], sun:[1.35, 0.64, 0.30], sky:[0.54, 0.38, 0.46], gnd:[0.24, 0.18, 0.22], fog:[0.56, 0.36, 0.38], glow:2.10, bg:'linear-gradient(180deg,#3d2642 0%,#a65046 52%,#1c1624 100%)' },
+  { id:'hai', name:'🌙 亥时·万家灯火', dir:[ 0.38, 0.76, 0.46], sun:[0.28, 0.42, 0.74], sky:[0.12, 0.19, 0.34], gnd:[0.07, 0.10, 0.17], fog:[0.08, 0.13, 0.22], glow:3.65, bg:'linear-gradient(180deg,#081020 0%,#14233d 55%,#060b14 100%)' }
+];
+
+const ERAS = [
+  { name:'📜 时代Ⅰ·抗蒙守成', desc:'1234年端平初年：大内古朴节俭，船坞初造福船，城东试制震天雷与突火枪。' },
+  { name:'⚔️ 时代Ⅱ·中原复兴', desc:'收复两淮中原：大庆殿重光，枢密院沙盘点亮北方煤铁，热气球与铜炮列装。' },
+  { name:'⛵ 时代Ⅲ·远洋大航海', desc:'万邦来朝：蕃坊异域商馆林立，大内陈列西洋星盘与长颈鹿，巨型宝船云集钱塘。' },
+  { name:'⚙️ 时代Ⅳ·大宋工业革命', desc:'格物奇迹：城东高炉林立、煤气路灯照亮御街，钱塘泊蒸汽铁甲舰，“镇海”飞艇掠过西湖！' }
+];
+
+const ZONES = {
+  daqing:   { x:   0, z:  94, rx:   0, rz:  84, short:'大庆殿',       name:'凤凰山·大庆殿与丹墀', desc:'大宋最高朝仪正殿！三重飞檐矗立凤凰山南坡，举行北伐誓师、万邦朝贡与还都大典。', npc:'赵昀·礼部尚书' },
+  chuigong: { x:   0, z:  64, rx:   0, rz:  56, short:'垂拱殿',       name:'凤凰山·垂拱殿（日常早朝）', desc:'每日卯时文武百官列班议政之所，主战主和派在此激辩国策、批核军费与税率。', npc:'孟珙 / 陆秀夫 / 贾似道' },
+  shumi:    { x: -34, z:  64, rx: -28, rz:  56, short:'枢密院沙盘',   name:'西庑·枢密院（天下沙盘）', desc:'陈列巨幅欧亚非立体战略沙盘与远洋海图，统筹陆海空三军北伐与海外航线。', npc:'孟珙（京湖制置使）' },
+  zizheng:  { x:   0, z:  38, rx:   0, rz:  32, short:'资政殿',       name:'中区·资政殿（御书房）', desc:'天子日常朱批奏折、主持双树科研之处；书架后藏有皇城司密门，可密会沈墨查察百官忠诚。', npc:'沈墨（皇城司暗桩）' },
+  tiangong: { x:  34, z:  38, rx:  28, rz:  32, short:'天工格物阁',   name:'中区东·天工格物阁', desc:'秦九韶主持的皇家科学院！展示震天雷、水密福船、蒸汽机与飞艇缩比模型，随扩建升级为蒸汽科学院。', npc:'秦九韶（大宋算学宗师）' },
+  funing:   { x:   0, z:  18, rx:   0, rz:  14, short:'福宁/坤宁殿',  name:'北区·福宁殿与坤宁殿', desc:'皇帝寝宫与谢皇后正宫！可在屏风处一键切换【龙袍御驾巡幸 / 便服微服私访】，出和宁门体察民情。', npc:'谢皇后' },
+  garden:   { x: -38, z:  22, rx: -30, rz:  22, short:'御花园·澄碧亭',name:'西翼·后苑御花园与澄碧亭', desc:'引凤凰山泉入荷池，建宋韵水上八角澄碧亭与曲桥；诸妃雅集抚琴赏荷，大幅恢复皇帝精力与才艺。', npc:'苏婉儿 / 诸妃' },
+  airtower: { x:  38, z:  20, rx:  32, rz:  14, short:'演武/飞艇塔',  name:'东翼·崇政演武场 / 皇家飞艇塔', desc:'初期为崇政殿演武场与太医院；升级至3级后筑起大宋天工皇家飞艇起降高塔，直飞北方新都！', npc:'张世杰 / 许青囊' },
+  hening:   { x:   0, z:  -2, rx:   0, rz:  -2, short:'和宁门',       name:'和宁门（皇城北门·城宫交界）', desc:'穿过巍峨红墙和宁门，即从凤凰山大内无缝步入五倍宏阔的临安十里御街与二十坊！', npc:'殿前司守门都虞候' },
+  yujie:    { x:   0, z: -26, rx:   0, rz: -26, short:'十里御街·皇榜',name:'临安·十里御街与皇榜广场', desc:'宽阔青石御道直贯全城！两道运河石拱大桥与四座牌坊横跨南北，道旁立【动态皇榜】与大宋中央银号。', npc:'围观皇榜的临安百姓' },
+  qinghe:   { x: -24, z: -80, rx: -46, rz: -68, short:'清河坊·樊楼',  name:'临安·清河坊夜市与樊楼瓦舍', desc:'《梦粱录》最负盛名的不夜城！三层飞檐樊楼灯火通明、瓦舍茶肆延绵数坊，微服私访可闻真实民怨。', npc:'柳如眉（樊楼东家）' },
+  westlake: { x:-132, z: -48, rx:-124, rz: -48, short:'西湖断桥·雷峰塔',name:'临安西·西湖苏堤断桥与雷峰塔影', desc:'苏堤烟柳、断桥残雪、映波双拱桥与湖心雷峰古塔倒映碧波，湖畔太学书声琅琅。', npc:'文天祥（太学才俊）' },
+  arsenal:  { x:  26, z: -80, rx:  48, rz: -68, short:'军器监·天工坊',name:'临安东·军器监与天工工业坊', desc:'大宋军工心脏！焦炭炼铁高炉群昼夜不熄，从火药铜炮作坊逐步演化为蒸汽兵工重镇。', npc:'陈铁山（军器监大匠）' },
+  shipyard: { x: 112, z: -64, rx:  92, rz: -68, short:'钱塘皇家船坞', name:'临安东·钱塘江码头与皇家船坞', desc:'五座临江巨型码头与皇家干船坞！停泊远洋福船与蒸汽铁甲舰，旁侧蕃坊云集万邦商客。', npc:'林挽澜（皇家船坞总管）' },
+  camp:     { x:  70, z:-154, rx:  70, rz:-150, short:'殿前司禁军营', name:'临安东北·殿前司禁军大营', desc:'木栅箭楼、校场点将台与百座营帐林立，唯留南寨门通往北郭横街，步人甲与背嵬骑严阵以待！', npc:'赵葵（两淮制置使）' }
+};
+
+// ============================================================================
+// 1.5 临安全城【五纵六横 + 皇城御道 + 双运河石桥 + 苏堤】道路路网与严格避墙避河寻路系统！
+// 规则：所有人（皇帝与 140+ 百姓）只能在道路/石桥/城门内移动，绝不翻越宫墙/营栅/建筑、绝不踏入河湖！
+// ============================================================================
+const CANAL_ZS = [-48, -114];  // 盐桥内河、清波外河（均宽 8，仅五座石拱桥可通行！）
+const BRIDGES = [
+  // 盐桥内河五座跨河石拱桥（沿五条南北大街）
+  { x:-86, z:-48, len:10.4, w:5.6, rot:Math.PI/2 },
+  { x:-46, z:-48, len:10.4, w:6.4, rot:Math.PI/2 },
+  { x:  0, z:-48, len:10.8, w:9.2, rot:Math.PI/2 },
+  { x: 48, z:-48, len:10.4, w:6.4, rot:Math.PI/2 },
+  { x: 92, z:-48, len:10.4, w:5.6, rot:Math.PI/2 },
+  // 清波外河五座跨河石拱桥
+  { x:-86, z:-114, len:10.4, w:5.6, rot:Math.PI/2 },
+  { x:-46, z:-114, len:10.4, w:6.4, rot:Math.PI/2 },
+  { x:  0, z:-114, len:10.8, w:9.2, rot:Math.PI/2 },
+  { x: 48, z:-114, len:10.4, w:6.4, rot:Math.PI/2 },
+  { x: 92, z:-114, len:10.4, w:5.6, rot:Math.PI/2 },
+  // 西湖苏堤三拱桥（涌金口桥、断桥、映波桥）与湖心塔桥
+  { x: -95, z:-48, len:12.0, w:4.4, rot:0 },
+  { x:-124, z:-48, len:12.0, w:4.4, rot:0 },
+  { x:-152, z:-48, len:11.0, w:4.2, rot:0 },
+  { x:-158, z:-34, len:11.0, w:3.4, rot:Math.PI/2 }
+];
+
+const ROAD_NODES = [];
+const ROAD_NODE_MAP = {};
+const ROAD_SEGS = [];
+const ROAD_ADJ = [];
+
+(function buildRoadGraph() {
+  const addN = (id, x, z, area = 'city') => {
+    if (ROAD_NODE_MAP[id] !== undefined) return ROAD_NODE_MAP[id];
+    const idx = ROAD_NODES.length;
+    ROAD_NODES.push({ id, x, z, area });
+    ROAD_NODE_MAP[id] = idx;
+    ROAD_ADJ.push([]);
+    return idx;
+  };
+  const addE = (idA, idB, w = 2.8, kind = 'road') => {
+    const a = ROAD_NODE_MAP[idA], b = ROAD_NODE_MAP[idB];
+    if (a === undefined || b === undefined) return;
+    const na = ROAD_NODES[a], nb = ROAD_NODES[b];
+    const len = Math.hypot(nb.x - na.x, nb.z - na.z);
+    const si = ROAD_SEGS.length;
+    ROAD_SEGS.push({ a, b, ax:na.x, az:na.z, bx:nb.x, bz:nb.z, w, len, kind });
+    ROAD_ADJ[a].push({ to:b, seg:si, len });
+    ROAD_ADJ[b].push({ to:a, seg:si, len });
+  };
+
+  // --- 1. 凤凰山皇城内部路网（四面红墙围合，仅和宁门 p_gate 通往京城！）---
+  addN('p_gate',  0,  -2, 'palace');
+  addN('p_n0',    0,  14, 'palace'); addN('p_nw', -26, 14, 'palace'); addN('p_ne',  32, 14, 'palace');
+  addN('p_g0',  -30,  22, 'palace'); addN('p_g1', -38, 22, 'palace'); // 御花园曲桥入口（仅跨桥进亭）
+  addN('p_m0',    0,  32, 'palace'); addN('p_mw', -28, 32, 'palace'); addN('p_me',  28, 32, 'palace');
+  addN('p_u0',    0,  56, 'palace'); addN('p_uw', -28, 56, 'palace'); addN('p_ue',  28, 56, 'palace');
+  addN('p_t0',    0,  84, 'palace'); addN('p_tw', -28, 84, 'palace'); addN('p_te',  28, 84, 'palace');
+  // 皇城中央御道（贯通和宁门 -> 福宁 -> 资政 -> 垂拱 -> 大庆丹墀）
+  addE('p_gate', 'p_n0', 3.4, 'gate');
+  addE('p_n0',   'p_m0', 3.4, 'palace');
+  addE('p_m0',   'p_u0', 3.6, 'palace');
+  addE('p_u0',   'p_t0', 4.0, 'palace');
+  // 皇城四道东西横廊与左右御廊
+  addE('p_nw', 'p_n0', 2.6, 'palace'); addE('p_n0', 'p_ne', 2.6, 'palace');
+  addE('p_nw', 'p_g0', 2.2, 'palace'); addE('p_g0', 'p_g1', 1.6, 'bridge');
+  addE('p_mw', 'p_m0', 2.6, 'palace'); addE('p_m0', 'p_me', 2.6, 'palace');
+  addE('p_uw', 'p_u0', 2.8, 'palace'); addE('p_u0', 'p_ue', 2.8, 'palace');
+  addE('p_tw', 'p_t0', 2.8, 'palace'); addE('p_t0', 'p_te', 2.8, 'palace');
+  addE('p_nw', 'p_mw', 2.4, 'palace'); addE('p_mw', 'p_uw', 2.4, 'palace'); addE('p_uw', 'p_tw', 2.4, 'palace');
+  addE('p_ne', 'p_me', 2.4, 'palace'); addE('p_me', 'p_ue', 2.4, 'palace'); addE('p_ue', 'p_te', 2.4, 'palace');
+
+  // --- 2. 临安京城五纵六横棋盘大街（严格经由十座跨河石拱桥连接两岸！）---
+  const xs = [-86, -46, 0, 48, 92];
+  const zs = [-16, -34, -68, -96, -134, -176];
+  for (let r = 0; r < zs.length; r++) {
+    for (let c = 0; c < xs.length; c++) {
+      addN(`g_${c}_${r}`, xs[c], zs[r], 'city');
+    }
+  }
+  // 唯一出宫通道：和宁门 <-> 十里御街宫前广场
+  addE('p_gate', 'g_2_0', 4.4, 'gate');
+  // 六条东西横街
+  for (let r = 0; r < zs.length; r++) {
+    for (let c = 0; c < xs.length - 1; c++) {
+      addE(`g_${c}_${r}`, `g_${c+1}_${r}`, 2.9, 'road');
+    }
+  }
+  // 五条南北大街（跨 z=-48 与 z=-114 处自动标为 bridge，且路宽收束至石桥宽度！）
+  for (let c = 0; c < xs.length; c++) {
+    const isMain = (c === 2);
+    for (let r = 0; r < zs.length - 1; r++) {
+      const crossesCanal = (r === 1 || r === 3);
+      addE(`g_${c}_${r}`, `g_${c}_${r+1}`, crossesCanal ? (isMain ? 3.8 : 2.3) : (isMain ? 5.0 : 3.0), crossesCanal ? 'bridge' : 'road');
+    }
+  }
+
+  // --- 3. 西湖苏堤长堤、断桥、映波桥与雷峰塔岛支线 ---
+  addN('wl_0',  -86, -48, 'lake');
+  addN('wl_1', -104, -48, 'lake');
+  addN('wl_2', -124, -48, 'lake'); // 断桥
+  addN('wl_3', -158, -48, 'lake'); // 映波桥西
+  addN('wl_4', -176, -48, 'lake');
+  addN('wl_isl', -158, -22, 'lake'); // 小瀛洲雷峰塔码头
+  addE('g_0_1', 'wl_0', 2.4, 'road');
+  addE('wl_0', 'g_0_2', 2.4, 'bridge');
+  addE('wl_0', 'wl_1', 2.2, 'road');
+  addE('wl_1', 'wl_2', 2.0, 'bridge');
+  addE('wl_2', 'wl_3', 2.0, 'bridge');
+  addE('wl_3', 'wl_4', 2.0, 'road');
+  addE('wl_3', 'wl_isl', 1.6, 'bridge');
+
+  // --- 4. 殿前司禁军大营南门唯一入口（四周木栅不可跨越！）---
+  addN('camp_gate', 70, -134, 'city');
+  addN('camp_in',   70, -150, 'city');
+  addE('g_3_4', 'camp_gate', 2.8, 'road');
+  addE('camp_gate', 'g_4_4', 2.8, 'road');
+  addE('camp_gate', 'camp_in', 2.8, 'gate');
+
+  // --- 5. 钱塘江主码头木栈道入口 ---
+  addN('pier_0', 92, -68, 'city'); // 同 g_4_2
+  addN('pier_1', 112, -68, 'city');
+  addE('g_4_2', 'pier_1', 2.2, 'bridge');
+})();
+
+function projectPointToSeg(x, z, s) {
+  const vx = s.bx - s.ax, vz = s.bz - s.az;
+  const l2 = vx*vx + vz*vz || 1;
+  const t = Math.max(0, Math.min(1, ((x - s.ax)*vx + (z - s.az)*vz) / l2));
+  const px = s.ax + vx*t, pz = s.az + vz*t;
+  return { px, pz, t, d: Math.hypot(x - px, z - pz) };
+}
+
+function projectToRoad(x, z) {
+  let best = null;
+  for (let i = 0; i < ROAD_SEGS.length; i++) {
+    const s = ROAD_SEGS[i];
+    const pr = projectPointToSeg(x, z, s);
+    if (!best || pr.d < best.d) best = { segIdx: i, seg: s, px: pr.px, pz: pr.pz, t: pr.t, d: pr.d };
+  }
+  return best;
+}
+
+// 严格判定某点是否位于合法可通行道路/石桥/城门内（保证绝对不穿墙、不涉河！）
+function isWalkableRoad(x, z) {
+  for (let i = 0; i < ROAD_SEGS.length; i++) {
+    const s = ROAD_SEGS[i];
+    const pr = projectPointToSeg(x, z, s);
+    if (pr.d <= s.w) return true;
+  }
+  return false;
+}
+
+// 道路图 Dijkstra 最短路径：严格沿街道、和宁门与石拱桥绕行！
+function findRoadPath(x0, z0, x1, z1) {
+  const st = projectToRoad(x0, z0);
+  const gl = projectToRoad(x1, z1);
+  if (!st || !gl) return [];
+  if (st.segIdx === gl.segIdx) return [[gl.px, gl.pz]];
+
+  const N = ROAD_NODES.length;
+  const dist = new Float64Array(N).fill(Infinity);
+  const prev = new Int32Array(N).fill(-1);
+  const vis = new Uint8Array(N);
+
+  const s0 = st.seg;
+  dist[s0.a] = Math.hypot(st.px - s0.ax, st.pz - s0.az);
+  dist[s0.b] = Math.hypot(st.px - s0.bx, st.pz - s0.bz);
+
+  for (let step = 0; step < N; step++) {
+    let u = -1, bestD = Infinity;
+    for (let i = 0; i < N; i++) {
+      if (!vis[i] && dist[i] < bestD) { bestD = dist[i]; u = i; }
+    }
+    if (u < 0) break;
+    vis[u] = 1;
+    for (const e of ROAD_ADJ[u]) {
+      const nd = bestD + e.len;
+      if (nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = u; }
+    }
+  }
+
+  const s1 = gl.seg;
+  const dA = dist[s1.a] + Math.hypot(gl.px - s1.ax, gl.pz - s1.az);
+  const dB = dist[s1.b] + Math.hypot(gl.px - s1.bx, gl.pz - s1.bz);
+  let cur = (dA <= dB) ? s1.a : s1.b;
+  if (!Number.isFinite(dist[cur])) return [];
+
+  const chain = [];
+  while (cur !== -1) {
+    chain.push([ROAD_NODES[cur].x, ROAD_NODES[cur].z]);
+    cur = prev[cur];
+  }
+  chain.reverse();
+  if (Math.hypot(st.px - x0, st.pz - z0) > 0.3) chain.unshift([st.px, st.pz]);
+  chain.push([gl.px, gl.pz]);
+  return chain;
+}
+
+// 皇帝主角位置与沿路寻路队列（默认立于和宁门内御道，沿道路穿门巡幸全城！）
+const EMP = { x: 0, z: 14, tx: 0, tz: 14, path: [], yaw: Math.PI, walkPhase: 0, moving: false };
+
+// ============================================================================
+// 2. 高精宋韵建筑与 HD-2D 景观雕塑几何构造库
+// ============================================================================
+const M_PLAIN=0, M_BRICK=1, M_ROOF=2, M_WATER=3, M_GOLD=4, M_GLOW=5, M_GROUND=6, M_CLOTH=7, M_STEEL=8, M_WIN=9;
+const P = {
+  TILE:    [0.21, 0.25, 0.30], TILE_L:  [0.28, 0.33, 0.38], TILE_G: [0.16, 0.38, 0.31], TILE_AU: [0.68, 0.50, 0.18],
+  VERM:    [0.68, 0.18, 0.15], VERM_D:  [0.46, 0.12, 0.11], CRIM:   [0.58, 0.12, 0.14],
+  WHITE:   [0.90, 0.88, 0.82], PLASTER: [0.85, 0.83, 0.77], MARBLE: [0.84, 0.82, 0.77],
+  STONE:   [0.52, 0.54, 0.55], STONE_D: [0.36, 0.38, 0.41], STONE_L:[0.68, 0.67, 0.63],
+  WOOD:    [0.48, 0.31, 0.18], WOOD_L:  [0.62, 0.44, 0.27], WOOD_D: [0.27, 0.17, 0.10], BRICK_R:[0.56, 0.26, 0.20],
+  GOLD:    [0.92, 0.73, 0.26], BRONZE:  [0.58, 0.45, 0.24], GLOW:   [1.00, 0.76, 0.34], FIRE:   [0.98, 0.34, 0.12],
+  GRASS:   [0.34, 0.49, 0.24], GRASS_L: [0.43, 0.58, 0.29], HILL:   [0.25, 0.40, 0.22], ROCK:   [0.40, 0.43, 0.42],
+  LEAF:    [0.16, 0.36, 0.19], LEAF_L:  [0.29, 0.52, 0.24], WILLOW: [0.36, 0.58, 0.28], SAKURA: [0.92, 0.64, 0.74],
+  WATER:   [0.14, 0.42, 0.54], LAKE:    [0.15, 0.48, 0.52], LOTUS_G:[0.19, 0.44, 0.22], LOTUS_P:[0.94, 0.54, 0.68],
+  ROAD:    [0.61, 0.59, 0.54], ROAD_D:  [0.45, 0.44, 0.41], COURT:  [0.71, 0.69, 0.64],
+  STEEL:   [0.64, 0.70, 0.76], STEEL_D: [0.30, 0.35, 0.41],
+  SAIL:    [0.91, 0.85, 0.72], SONG_B:  [0.17, 0.34, 0.54], JADE:   [0.22, 0.52, 0.46],
+  DARK:    [0.13, 0.14, 0.17], SKIN:    [0.88, 0.72, 0.58], SMOKE:  [0.82, 0.84, 0.86]
+};
+
+function makeSceneBuilder() {
+  const pos = [], nrm = [], col = [], meta = [], lanterns = [], smokes = [];
+  const v3sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const v3cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const v3norm = v => { const l = Math.hypot(v[0],v[1],v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+
+  const pushTri = (a, b, c, color, matId = 0, ao0 = 1, ao1 = 1, ao2 = 1) => {
+    const n = v3norm(v3cross(v3sub(b, a), v3sub(c, a)));
+    pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+    nrm.push(n[0],n[1],n[2], n[0],n[1],n[2], n[0],n[1],n[2]);
+    col.push(color[0],color[1],color[2], color[0],color[1],color[2], color[0],color[1],color[2]);
+    meta.push(matId, ao0, matId, ao1, matId, ao2);
+  };
+  const pushQuad = (a, b, c, d, color, matId = 0, aoB = 1, aoT = 1) => {
+    pushTri(a, b, c, color, matId, aoB, aoB, aoT);
+    pushTri(a, c, d, color, matId, aoB, aoT, aoT);
+  };
+
+  const box = (cx, cy, cz, sx, sy, sz, color, matId = 0, rotY = 0, taper = 1.0, aoBot = 0.78, aoTop = 1.0) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const P3 = (x, y, z) => [cx + x*co - z*si, cy + y, cz + x*si + z*co];
+    const hx=sx*0.5, hy=sy*0.5, hz=sz*0.5, tx=hx*taper, tz=hz*taper;
+    const v000=P3(-hx,-hy,-hz), v100=P3(hx,-hy,-hz), v110=P3(tx,hy,-tz), v010=P3(-tx,hy,-tz);
+    const v001=P3(-hx,-hy, hz), v101=P3(hx,-hy, hz), v111=P3(tx,hy, tz), v011=P3(-tx,hy, tz);
+    pushQuad(v001,v101,v111,v011,color,matId,aoBot,aoTop);
+    pushQuad(v100,v000,v010,v110,color,matId,aoBot,aoTop);
+    pushQuad(v101,v100,v110,v111,color,matId,aoBot,aoTop);
+    pushQuad(v000,v001,v011,v010,color,matId,aoBot,aoTop);
+    pushQuad(v011,v111,v110,v010,color,matId,aoTop,aoTop);
+    pushQuad(v000,v100,v101,v001,color,matId,aoBot,aoBot);
+  };
+
+  const cyl = (cx, cy, cz, rt, rb, h, seg, color, matId = 0, rotY = 0, aoBot = 0.76, aoTop = 1.0) => {
+    const y0 = cy - h*0.5, y1 = cy + h*0.5;
+    for (let i = 0; i < seg; i++) {
+      const a0 = rotY + (i/seg)*Math.PI*2, a1 = rotY + ((i+1)/seg)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const b0=[cx+rb*c0,y0,cz+rb*s0], b1=[cx+rb*c1,y0,cz+rb*s1];
+      const t0=[cx+rt*c0,y1,cz+rt*s0], t1=[cx+rt*c1,y1,cz+rt*s1];
+      if (rb > 0.001 && rt > 0.001) pushQuad(b1, b0, t0, t1, color, matId, aoBot, aoTop);
+      else if (rb > 0.001) pushTri(b1, b0, [cx, y1, cz], color, matId, aoBot, aoBot, aoTop);
+      if (rt > 0.001) pushTri([cx, y1, cz], t1, t0, color, matId, aoTop, aoTop, aoTop);
+      if (rb > 0.001) pushTri([cx, y0, cz], b0, b1, color, matId, aoBot, aoBot, aoBot);
+    }
+  };
+
+  const ellipsoid = (cx, cy, cz, rx, ry, rz, segH, segV, color, matId = 0, rotY = 0) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const rot = (lx, ly, lz) => [cx + lx*co - lz*si, cy + ly, cz + lx*si + lz*co];
+    for (let v = 0; v < segV; v++) {
+      const t0 = -Math.PI/2 + (v/segV)*Math.PI, t1 = -Math.PI/2 + ((v+1)/segV)*Math.PI;
+      const ly0 = Math.sin(t0)*ry, r0 = Math.cos(t0), ly1 = Math.sin(t1)*ry, r1 = Math.cos(t1);
+      for (let h = 0; h < segH; h++) {
+        const a0 = (h/segH)*Math.PI*2, a1 = ((h+1)/segH)*Math.PI*2;
+        const p00=rot(Math.cos(a0)*r0*rx, ly0, Math.sin(a0)*r0*rz);
+        const p10=rot(Math.cos(a1)*r0*rx, ly0, Math.sin(a1)*r0*rz);
+        const p01=rot(Math.cos(a0)*r1*rx, ly1, Math.sin(a0)*r1*rz);
+        const p11=rot(Math.cos(a1)*r1*rx, ly1, Math.sin(a1)*r1*rz);
+        if (v > 0 && v < segV-1) pushQuad(p10, p00, p01, p11, color, matId, 0.78+v/segV*0.2, 0.82+(v+1)/segV*0.18);
+        else if (v === 0) pushTri(p11, [cx, cy-ry, cz], p01, color, matId, 0.76, 0.70, 0.76);
+        else pushTri(p10, p00, [cx, cy+ry, cz], color, matId, 0.94, 0.94, 1.0);
+      }
+    }
+  };
+
+  // 倾斜梁/垂脊/栏杆专用 3D 截面棱柱（保证法线朝外）
+  const beam = (p0, p1, r, color, matId = 0) => {
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], dz=p1[2]-p0[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.001) return;
+    const fx=dx/len, fy=dy/len, fz=dz/len;
+    const up = Math.abs(fy) < 0.9 ? [0,1,0] : [1,0,0];
+    const u = v3norm(v3cross([fx,fy,fz], up));
+    const v = v3cross(u, [fx,fy,fz]);
+    const dirs = [[1,0],[0,1],[-1,0],[0,-1]];
+    const ring = (p) => dirs.map(([a,b]) => [p[0]+(u[0]*a+v[0]*b)*r, p[1]+(u[1]*a+v[1]*b)*r, p[2]+(u[2]*a+v[2]*b)*r]);
+    const r0 = ring(p0), r1 = ring(p1);
+    for (let i = 0; i < 4; i++) {
+      const ni = (i + 1) % 4;
+      pushQuad(r0[i], r1[i], r1[ni], r0[ni], color, matId, 0.85, 0.98);
+    }
+    pushQuad(r0[0], r0[1], r0[2], r0[3], color, matId, 0.82, 0.82);
+    pushQuad(r1[3], r1[2], r1[1], r1[0], color, matId, 0.98, 0.98);
+  };
+
+  // 精细宫灯（金顶盖 + 暖红灯笼 + 流苏）
+  const palaceLantern = (x, y, z, scale = 1.0) => {
+    cyl(x, y + 0.34*scale, z, 0.025*scale, 0.025*scale, 0.36*scale, 4, P.WOOD_D, M_PLAIN);
+    cyl(x, y + 0.16*scale, z, 0.18*scale, 0.22*scale, 0.09*scale, 6, P.GOLD, M_GOLD);
+    ellipsoid(x, y - 0.08*scale, z, 0.24*scale, 0.28*scale, 0.24*scale, 6, 4, P.FIRE, M_GLOW);
+    cyl(x, y - 0.34*scale, z, 0.16*scale, 0.13*scale, 0.08*scale, 6, P.GOLD, M_GOLD);
+    cyl(x, y - 0.50*scale, z, 0.05*scale, 0.09*scale, 0.28*scale, 4, P.CRIM, M_CLOTH);
+    lanterns.push([x, y - 0.08*scale, z]);
+  };
+
+  // 精细宋代曲面飞檐歇山顶（真实四角起翘飞檐 + 垂脊脊兽 + 正脊雕花鸱吻 + 檐底椽木！）
+  const songRoof = (cx, y, cz, w, d, h, roofCol, ridgeCol = P.GOLD, rotY = 0, isGoldRidge = true, lite = false) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    const w0=w*0.64, d0=d*0.64, w1=w*0.44, d1=d*0.40, rw=Math.max(0.45, w*0.33);
+    const lift = Math.min(0.56, Math.max(0.24, Math.min(w, d) * 0.036));
+    // 檐底木椽暗框
+    box(cx, y + 0.04, cz, w*1.04, 0.20, d*1.04, P.WOOD_D, M_PLAIN, rotY);
+    // 檐口四角优雅起翘 + 四边平顺微曲（平滑曲面无折痕！）
+    const c00=R(-w0, lift, -d0), c10=R(w0, lift, -d0), c11=R(w0, lift, d0), c01=R(-w0, lift, d0);
+    const emN=R(0, lift*0.32, -d0*0.985), emS=R(0, lift*0.32, d0*0.985), emW=R(-w0*0.985, lift*0.32, 0), emE=R(w0*0.985, lift*0.32, 0);
+    const m00=R(-w1, h*0.44, -d1), m10=R(w1, h*0.44, -d1), m11=R(w1, h*0.44, d1), m01=R(-w1, h*0.44, d1);
+    const mmN=R(0, h*0.42, -d1), mmS=R(0, h*0.42, d1), mmW=R(-w1, h*0.42, 0), mmE=R(w1, h*0.42, 0);
+    const rL=R(-rw, h, 0), rM=R(0, h*0.985, 0), rR=R(rw, h, 0);
+    // 下坡四面（分段曲面起翘，全部外法线）
+    pushQuad(c01, emS, mmS, m01, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(emS, c11, m11, mmS, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(c10, emN, mmN, m10, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(emN, c00, m00, mmN, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(c11, emE, mmE, m11, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(emE, c10, m10, mmE, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(c00, emW, mmW, m00, roofCol, M_ROOF, 0.80, 0.95);
+    pushQuad(emW, c01, m01, mmW, roofCol, M_ROOF, 0.80, 0.95);
+    // 上坡合脊
+    pushQuad(m01, mmS, rM, rL, roofCol, M_ROOF, 0.92, 1.0);
+    pushQuad(mmS, m11, rR, rM, roofCol, M_ROOF, 0.92, 1.0);
+    pushQuad(m10, mmN, rM, rR, roofCol, M_ROOF, 0.92, 1.0);
+    pushQuad(mmN, m00, rL, rM, roofCol, M_ROOF, 0.92, 1.0);
+    // 歇山两侧博风山花与合角坡
+    pushTri(m11, mmE, rR, roofCol, M_ROOF, 0.88, 0.88, 1.0);
+    pushTri(mmE, m10, rR, roofCol, M_ROOF, 0.88, 0.88, 1.0);
+    pushTri(m00, mmW, rL, roofCol, M_ROOF, 0.88, 0.88, 1.0);
+    pushTri(mmW, m01, rL, roofCol, M_ROOF, 0.88, 0.88, 1.0);
+    // 四条立体垂脊/戗脊 + 翘角脊兽（大殿/地标全精雕，普通民居轻量化！）
+    const rMat = isGoldRidge ? M_GOLD : M_BRICK;
+    const ridgeR = Math.min(0.16, Math.max(0.08, w * 0.008));
+    if (!lite) {
+      beam(rL, m00, ridgeR, ridgeCol, rMat); beam(m00, c00, ridgeR*0.95, ridgeCol, rMat);
+      beam(rR, m10, ridgeR, ridgeCol, rMat); beam(m10, c10, ridgeR*0.95, ridgeCol, rMat);
+      beam(rR, m11, ridgeR, ridgeCol, rMat); beam(m11, c11, ridgeR*0.95, ridgeCol, rMat);
+      beam(rL, m01, ridgeR, ridgeCol, rMat); beam(m01, c01, ridgeR*0.95, ridgeCol, rMat);
+      for (const cp of [c00, c10, c11, c01]) {
+        box(cp[0], cp[1] + 0.14, cp[2], ridgeR*1.6, 0.30, ridgeR*1.6, ridgeCol, rMat, rotY);
+      }
+    }
+    // 精雕正脊 + 镂空脊饰 + 阶梯龙尾鸱吻
+    box(cx, y + h + 0.12, cz, rw*2.04, 0.24, 0.24, ridgeCol, rMat, rotY);
+    if (!lite) {
+      box(cx, y + h + 0.26, cz, rw*1.86, 0.10, 0.14, isGoldRidge ? P.BRONZE : P.STONE_D, rMat, rotY);
+      for (const sx of [-rw, rw]) {
+        const kp = R(sx, h + 0.30, 0);
+        box(kp[0], kp[1], kp[2], 0.28, 0.44, 0.26, ridgeCol, rMat, rotY);
+        const kp2 = R(sx * 0.97, h + 0.56, 0);
+        box(kp2[0], kp2[1], kp2[2], 0.18, 0.24, 0.18, ridgeCol, rMat, rotY);
+      }
+    }
+  };
+
+  // 皇城御用宝鼎/香炉
+  const incenseBurner = (cx, y, cz, scale = 1.0) => {
+    box(cx, y + 0.22*scale, cz, 1.35*scale, 0.44*scale, 1.35*scale, P.MARBLE, M_BRICK);
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      cyl(cx + Math.cos(a)*0.36*scale, y + 0.65*scale, cz + Math.sin(a)*0.36*scale, 0.08*scale, 0.10*scale, 0.48*scale, 6, P.BRONZE, M_GOLD);
+    }
+    cyl(cx, y + 1.05*scale, cz, 0.56*scale, 0.44*scale, 0.58*scale, 10, P.BRONZE, M_GOLD);
+    cyl(cx, y + 1.40*scale, cz, 0.64*scale, 0.56*scale, 0.16*scale, 10, P.GOLD, M_GOLD);
+    box(cx - 0.58*scale, y + 1.38*scale, cz, 0.12*scale, 0.42*scale, 0.12*scale, P.GOLD, M_GOLD);
+    box(cx + 0.58*scale, y + 1.38*scale, cz, 0.12*scale, 0.42*scale, 0.12*scale, P.GOLD, M_GOLD);
+  };
+
+  // 高精宋代大殿（双阶汉白玉须弥座 + 丹陛御阶 + 汉白玉栏板望柱 + 朱红廊柱 + 格扇花窗 + 斗拱 + 重檐飞檐 + 匾额 + 宫灯！）
+  const songHall = (cx, y, cz, w, d, h, tiers, roofCol, wallCol, rotY = 0, opts = {}) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    const platH = opts.platH ?? 1.4;
+    if (platH > 0.1) {
+      // 须弥座台基（底枋 + 束腰 + 汉白玉压顶）
+      box(cx, y + platH*0.16, cz, w + 3.9, platH*0.32, d + 3.9, P.STONE_L, M_BRICK, rotY);
+      box(cx, y + platH*0.56, cz, w + 3.3, platH*0.50, d + 3.3, P.MARBLE, M_BRICK, rotY, 0.98);
+      box(cx, y + platH*0.90, cz, w + 3.7, platH*0.22, d + 3.7, P.WHITE, M_BRICK, rotY);
+      // 多级御道石阶 + 中央雕龙丹陛石
+      const stSign = opts.stairSide === 'south' ? 1 : -1;
+      const stW = Math.min(5.2, w*0.42);
+      const steps = Math.max(3, Math.round(platH * 2.4));
+      for (let s = 0; s < steps; s++) {
+        const frac = (s + 1) / steps;
+        const sh = platH * (1 - s / steps);
+        const szOff = stSign * (d*0.5 + 1.9 + s * 0.52);
+        const sp = R(0, sh*0.5, szOff);
+        box(sp[0], sp[1], sp[2], stW, sh, 0.58, P.MARBLE, M_BRICK, rotY);
+      }
+      // 丹陛石中坡（大型主殿）
+      if (w >= 12) {
+        const dp0 = R(0, platH - 0.05, stSign * (d*0.5 + 1.8));
+        const dp1 = R(0, 0.18, stSign * (d*0.5 + 1.8 + steps * 0.50));
+        beam(dp0, dp1, 0.42, P.GOLD, M_GOLD);
+      }
+      // 汉白玉栏杆望柱 + 连续汉白玉栏板
+      const railX = w*0.5 + 1.55, railZ = d*0.5 + 1.55;
+      const gap = stW*0.5 + 0.3;
+      // 前后栏板
+      for (const bz of [-railZ, railZ]) {
+        if (Math.sign(bz) === stSign) {
+          for (const side of [-1, 1]) {
+            const segLen = railX - gap;
+            if (segLen > 0.6) {
+              const rp = R(side*(gap + segLen*0.5), platH + 0.34, bz);
+              box(rp[0], rp[1], rp[2], segLen, 0.52, 0.14, P.MARBLE, M_PLAIN, rotY);
+            }
+          }
+        } else {
+          const rp = R(0, platH + 0.34, bz);
+          box(rp[0], rp[1], rp[2], railX*2, 0.52, 0.14, P.MARBLE, M_PLAIN, rotY);
+        }
+        for (let bx = -railX; bx <= railX + 0.1; bx += 2.3) {
+          if (Math.abs(bx) < gap && Math.sign(bz) === stSign) continue;
+          const bp = R(bx, platH + 0.44, bz);
+          box(bp[0], bp[1], bp[2], 0.24, 0.88, 0.24, P.WHITE, M_PLAIN, rotY);
+          box(bp[0], bp[1] + 0.48, bp[2], 0.30, 0.14, 0.30, P.MARBLE, M_PLAIN, rotY);
+        }
+      }
+      // 左右栏板
+      for (const bx of [-railX, railX]) {
+        const rp = R(bx, platH + 0.34, 0);
+        box(rp[0], rp[1], rp[2], 0.14, 0.52, railZ*2, P.MARBLE, M_PLAIN, rotY);
+        for (let bz = -railZ + 2.3; bz < railZ - 0.5; bz += 2.3) {
+          const bp = R(bx, platH + 0.44, bz);
+          box(bp[0], bp[1], bp[2], 0.24, 0.88, 0.24, P.WHITE, M_PLAIN, rotY);
+        }
+      }
+    }
+
+    let curY = y + platH;
+    let cw = w, cd = d, ch = h;
+    for (let t = 0; t < tiers; t++) {
+      // 殿体实体墙身 + 石踢脚线
+      box(cx, curY + ch*0.5, cz, cw*0.84, ch, cd*0.80, wallCol, M_PLAIN, rotY);
+      box(cx, curY + 0.22, cz, cw*0.86, 0.44, cd*0.82, P.STONE_L, M_BRICK, rotY);
+
+      // 分间格扇花窗（不再整圈发光长条，而是精准嵌在柱间，中央为朱红鎏金门钉宫门！）
+      const colsX = Math.max(3, Math.round(cw / 2.6));
+      const bayW = (cw * 0.82) / colsX;
+      for (let i = 0; i < colsX; i++) {
+        const bx = -cw*0.41 + (i + 0.5) * bayW;
+        const isCenter = (t === 0 && Math.abs(bx) < bayW * 0.65);
+        for (const fz of [-cd*0.405, cd*0.405]) {
+          const wp = R(bx, (curY - y) + ch*0.48, fz);
+          if (isCenter) {
+            // 朱红双开殿门 + 金门框 + 金门环
+            box(wp[0], wp[1] - ch*0.04, wp[2], bayW*0.78, ch*0.74, 0.16, P.VERM_D, M_PLAIN, rotY);
+            box(wp[0], wp[1] + ch*0.04, wp[2], bayW*0.66, ch*0.52, 0.20, P.CRIM, M_PLAIN, rotY);
+            box(wp[0], wp[1] + ch*0.04, wp[2], 0.08, ch*0.54, 0.24, P.GOLD, M_GOLD, rotY);
+          } else {
+            // 深木窗框 + 暖金宋式菱花格扇窗（M_WIN 带程序化木格子纹！）
+            box(wp[0], wp[1], wp[2], bayW*0.74, ch*0.52, 0.16, P.WOOD_D, M_PLAIN, rotY);
+            box(wp[0], wp[1], wp[2], bayW*0.64, ch*0.44, 0.20, P.GLOW, M_WIN, rotY);
+          }
+        }
+      }
+      // 左右山墙花窗
+      const colsZ = Math.max(2, Math.round(cd / 3.0));
+      const bayD = (cd * 0.74) / colsZ;
+      for (let j = 0; j < colsZ; j++) {
+        const bz = -cd*0.37 + (j + 0.5) * bayD;
+        for (const fx of [-cw*0.425, cw*0.425]) {
+          const wp = R(fx, (curY - y) + ch*0.50, bz);
+          box(wp[0], wp[1], wp[2], 0.16, ch*0.46, bayD*0.66, P.WOOD_D, M_PLAIN, rotY);
+          box(wp[0], wp[1], wp[2], 0.20, ch*0.38, bayD*0.56, P.GLOW, M_WIN, rotY);
+        }
+      }
+
+      // 四周朱红漆木廊柱 + 汉白玉柱础
+      for (let i = 0; i <= colsX; i++) {
+        const lx = -cw*0.47 + (i/colsX)*cw*0.94;
+        for (const lz of [-cd*0.45, cd*0.45]) {
+          const cp = R(lx, (curY - y) + ch*0.5, lz);
+          cyl(cp[0], cp[1], cp[2], 0.19, 0.22, ch, 8, P.VERM, M_PLAIN);
+          cyl(cp[0], curY + 0.14, cp[2], 0.26, 0.30, 0.28, 8, P.MARBLE, M_BRICK);
+        }
+      }
+
+      // 檐下额枋 + 立体斗拱阵列（宋代重拱出跳！）
+      box(cx, curY + ch - 0.12, cz, cw*0.98, 0.26, cd*0.96, P.JADE, M_PLAIN, rotY);
+      box(cx, curY + ch + 0.14, cz, cw*1.04, 0.30, cd*1.02, P.VERM_D, M_PLAIN, rotY);
+      const dgStep = 2.0;
+      for (let dx = -cw*0.46; dx <= cw*0.47; dx += dgStep) {
+        for (const dz of [-cd*0.50, cd*0.50]) {
+          const dp = R(dx, (curY - y) + ch + 0.12, dz);
+          box(dp[0], dp[1], dp[2], 0.42, 0.34, 0.56, P.WOOD_L, M_PLAIN, rotY);
+        }
+      }
+
+      // 顶层或底层正门悬【黑漆金边御赐匾额】
+      if (t === tiers - 1 || (t === 0 && tiers === 1)) {
+        const plZ = (opts.stairSide === 'south' ? 1 : -1) * (cd*0.51 + 0.08);
+        const pp = R(0, (curY - y) + ch - 0.18, plZ);
+        box(pp[0], pp[1], pp[2], Math.min(3.4, cw*0.26), 0.72, 0.16, P.GOLD, M_GOLD, rotY);
+        box(pp[0], pp[1], pp[2] + (opts.stairSide === 'south' ? 0.04 : -0.04), Math.min(3.0, cw*0.23), 0.54, 0.14, P.DARK, M_PLAIN, rotY);
+      }
+
+      // 宋代曲面飞檐重檐屋顶
+      const rH = (t === tiers - 1) ? Math.max(2.3, cd*0.33) : 1.55;
+      songRoof(cx, curY + ch + 0.28, cz, cw*1.12, cd*1.12, rH, roofCol, opts.ridgeCol || P.GOLD, rotY, true);
+
+      // 底层檐角悬精致宫灯
+      if (t === 0 && !opts.noLantern) {
+        for (const sx of [-cw*0.51, cw*0.51]) for (const sz of [-cd*0.49, cd*0.49]) {
+          const lp = R(sx, (curY - y) + ch - 0.42, sz);
+          palaceLantern(lp[0], lp[1], lp[2], 0.95);
+        }
+      }
+      curY += ch + rH * 0.64;
+      cw *= 0.72; cd *= 0.72; ch *= 0.76;
+    }
+  };
+
+  // 精细皇城红墙段（汉白玉墙基 + 朱红墙身 + 柱墩 + 琉璃瓦墙顶 + 垛口）
+  const palaceWall = (cx, y, cz, len, h, thick, rotY = 0, roofCol = P.TILE, crenel = true) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    box(cx, y + 0.45, cz, len, 0.90, thick + 0.36, P.STONE_L, M_BRICK, rotY);
+    box(cx, y + h*0.5 + 0.35, cz, len, h - 0.55, thick, P.VERM_D, M_BRICK, rotY);
+    // 顶部绿琉璃/青黛檐瓦压顶
+    box(cx, y + h + 0.14, cz, len + 0.2, 0.28, thick + 0.72, roofCol, M_ROOF, rotY, 0.72);
+    box(cx, y + h + 0.36, cz, len + 0.1, 0.18, 0.34, P.GOLD, M_GOLD, rotY);
+    // 墙体扶壁柱墩与垛口
+    const nButt = Math.max(2, Math.floor(len / 8.5));
+    for (let i = 0; i <= nButt; i++) {
+      const lx = -len*0.48 + (i/nButt)*len*0.96;
+      const bp = R(lx, h*0.5, 0);
+      box(bp[0], bp[1], bp[2], 0.72, h, thick + 0.32, P.VERM, M_BRICK, rotY);
+    }
+    if (crenel) {
+      for (let lx = -len*0.46; lx <= len*0.46; lx += 2.2) {
+        const cp = R(lx, h + 0.52, -thick*0.45);
+        box(cp[0], cp[1], cp[2], 1.15, 0.55, 0.36, P.VERM_D, M_BRICK, rotY);
+      }
+    }
+  };
+
+  // 宋代八角楼阁 / 七层雷峰塔 / 澄碧亭（带檐角翘脊 + 平座回廊 + 鎏金相轮塔刹！）
+  const songPagoda = (cx, y, cz, rad, stories, storyH, roofCol, wallCol = P.WHITE) => {
+    cyl(cx, y + 0.55, cz, rad*1.28, rad*1.38, 1.1, 8, P.MARBLE, M_BRICK, Math.PI/8);
+    cyl(cx, y + 1.15, cz, rad*1.34, rad*1.34, 0.18, 8, P.WHITE, M_PLAIN, Math.PI/8);
+    let cy = y + 1.24, r = rad;
+    for (let s = 0; s < stories; s++) {
+      // 平座栏杆
+      if (s > 0) cyl(cx, cy + 0.24, cz, r*1.04, r*1.04, 0.42, 8, P.VERM, M_PLAIN, Math.PI/8);
+      // 塔身与八面拱窗
+      cyl(cx, cy + storyH*0.5, cz, r*0.80, r*0.84, storyH, 8, wallCol, M_BRICK, Math.PI/8);
+      for (let k = 0; k < 8; k++) {
+        const a = Math.PI/8 + k * Math.PI/4;
+        const wx = cx + Math.cos(a)*r*0.83, wz = cz + Math.sin(a)*r*0.83;
+        box(wx, cy + storyH*0.48, wz, r*0.26, storyH*0.46, 0.16, P.GLOW, M_WIN, -a + Math.PI/2);
+      }
+      // 斗拱承托 + 八角攒尖飞檐
+      cyl(cx, cy + storyH + 0.08, cz, r*0.92, r*0.86, 0.24, 8, P.WOOD_D, M_PLAIN, Math.PI/8);
+      cyl(cx, cy + storyH + 0.58, cz, r*0.58, r*1.34, 0.96, 8, roofCol, M_ROOF, Math.PI/8);
+      // 八条檐角起翘脊饰
+      for (let k = 0; k < 8; k++) {
+        const a = Math.PI/8 + k * Math.PI/4;
+        const pTop = [cx + Math.cos(a)*r*0.60, cy + storyH + 1.04, cz + Math.sin(a)*r*0.60];
+        const pTip = [cx + Math.cos(a)*r*1.36, cy + storyH + 0.22, cz + Math.sin(a)*r*1.36];
+        beam(pTop, pTip, 0.075, P.GOLD, M_GOLD);
+      }
+      cy += storyH + 0.72;
+      r *= 0.87;
+    }
+    // 鎏金宝瓶相轮刹顶
+    cyl(cx, cy + 0.32, cz, r*0.55, r*0.85, 0.55, 8, P.GOLD, M_GOLD);
+    cyl(cx, cy + 1.55, cz, 0.04, 0.22, 2.4, 8, P.GOLD, M_GOLD);
+    ellipsoid(cx, cy + 1.25, cz, 0.26, 0.34, 0.26, 8, 6, P.GOLD, M_GOLD);
+  };
+
+  // 精细江南宋韵商铺民居（三级阶梯马头墙 + 挑檐木棚 + 格扇木窗 + 美人靠栏杆 + 招幌酒旗 + 可选脚手架！）
+  const jiangnanShop = (cx, y, cz, w, d, floors, rotY = 0, opts = {}) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    const fh = 2.15, totH = floors * fh;
+    const wCol = opts.brick ? P.BRICK_R : (opts.tint ? P.PLASTER : P.WHITE);
+    const rCol = opts.glaze ? P.TILE_G : P.TILE;
+    // 青石墙脚 + 粉墙主体
+    box(cx, y + 0.25, cz, w + 0.14, 0.50, d + 0.14, P.STONE_L, M_BRICK, rotY);
+    box(cx, y + totH*0.5, cz, w, totH, d, wCol, opts.brick ? M_BRICK : M_PLAIN, rotY);
+
+    // 一楼木构铺面 + 分格花窗 + 门前挑檐木雨棚！
+    const bays = Math.max(2, Math.round(w / 2.2));
+    const bw = (w * 0.86) / bays;
+    for (let i = 0; i < bays; i++) {
+      const bx = -w*0.43 + (i + 0.5)*bw;
+      for (const fz of [-d*0.505, d*0.505]) {
+        const wp = R(bx, 1.02, fz);
+        box(wp[0], wp[1], wp[2], bw*0.80, 1.28, 0.14, P.WOOD_D, M_PLAIN, rotY);
+        if (!opts.closed) {
+          box(wp[0], wp[1], wp[2], bw*0.66, 1.08, 0.18, P.GLOW, M_WIN, rotY);
+        } else {
+          box(wp[0], wp[1], wp[2], bw*0.66, 1.08, 0.18, P.WOOD, M_PLAIN, rotY);
+        }
+      }
+    }
+    // 铺面挑檐雨棚（朝 -Z 临街侧）
+    const aw = R(0, 1.88, -d*0.66);
+    box(aw[0], aw[1], aw[2], w*1.04, 0.16, 1.15, rCol, M_ROOF, rotY, 0.86);
+    for (const sx of [-w*0.44, w*0.44]) {
+      const pp = R(sx, 0.94, -d*0.78);
+      cyl(pp[0], pp[1], pp[2], 0.08, 0.09, 1.88, 6, P.WOOD_D, M_PLAIN);
+    }
+
+    // 二、三层木栏杆与雕花木窗
+    for (let fl = 1; fl < floors; fl++) {
+      const fy = fl * fh;
+      box(cx, y + fy + 0.08, cz, w + 0.24, 0.16, d + 0.24, P.WOOD_D, M_PLAIN, rotY);
+      // 临街木栏杆
+      const bl = R(0, fy + 0.42, -d*0.54);
+      box(bl[0], bl[1], bl[2], w*0.96, 0.44, 0.12, P.WOOD, M_PLAIN, rotY);
+      for (let i = 0; i < bays; i++) {
+        const bx = -w*0.43 + (i + 0.5)*bw;
+        for (const fz of [-d*0.505, d*0.505]) {
+          const wp = R(bx, fy + 1.08, fz);
+          box(wp[0], wp[1], wp[2], bw*0.68, 0.92, 0.14, P.WOOD_D, M_PLAIN, rotY);
+          box(wp[0], wp[1], wp[2], bw*0.54, 0.74, 0.18, opts.closed ? P.WOOD : P.GLOW, opts.closed ? M_PLAIN : M_WIN, rotY);
+        }
+      }
+    }
+
+    // 黛瓦双坡歇山顶
+    songRoof(cx, y + totH, cz, w*1.06, d*1.06, 1.48, rCol, P.STONE_L, rotY, false, true);
+
+    // 经典徽派/江南三叠阶梯马头墙（带青瓦压顶！）
+    for (const sx of [-w*0.51, w*0.51]) {
+      const stepDefs = [[d*0.98, 0.45], [d*0.68, 1.05], [d*0.36, 1.62]];
+      for (const [sd, sh] of stepDefs) {
+        const mp = R(sx, totH + sh*0.5, 0);
+        box(mp[0], mp[1], mp[2], 0.28, sh, sd, wCol, M_PLAIN, rotY);
+        const cap = R(sx, totH + sh + 0.09, 0);
+        box(cap[0], cap[1], cap[2], 0.46, 0.16, sd + 0.18, P.TILE, M_ROOF, rotY);
+      }
+    }
+
+    // 门前红灯笼与迎风招展宋代酒旗/商幌！
+    if (opts.lantern) {
+      const lp = R(w*0.26, 1.62, -d*0.80);
+      palaceLantern(lp[0], lp[1], lp[2], 0.68);
+    }
+    if (opts.banner) {
+      const pBase = R(-w*0.36, 1.9, -d*0.52);
+      const pTip  = R(-w*0.36, 3.0, -d*0.52 - 1.55);
+      beam(pBase, pTip, 0.055, P.WOOD_L, M_PLAIN);
+      const flg = R(-w*0.36, 2.38, -d*0.52 - 1.25);
+      box(flg[0], flg[1], flg[2], 0.08, 1.15, 0.72, opts.bannerCol || P.VERM, M_CLOTH, rotY);
+    }
+    // 自主建设态木构脚手架
+    if (opts.scaffold) {
+      for (const sx of [-w*0.57, w*0.57]) for (const sz of [-d*0.57, d*0.57]) {
+        const sp = R(sx, totH*0.65, sz);
+        cyl(sp[0], sp[1], sp[2], 0.075, 0.075, totH*1.32, 5, P.WOOD_L, M_PLAIN);
+      }
+      box(cx, y + totH*0.55, cz, w*1.20, 0.10, d*1.20, P.WOOD_L, M_PLAIN, rotY);
+      box(cx, y + totH*0.88, cz, w*1.20, 0.10, d*1.20, P.WOOD_L, M_PLAIN, rotY);
+    }
+  };
+
+  // 市井集市布棚摊位（清河坊/十里御街烟火气！）
+  const marketStall = (cx, y, cz, rotY = 0, canopyCol = P.VERM) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    for (const sx of [-1.25, 1.25]) for (const sz of [-0.85, 0.85]) {
+      const p = R(sx, 1.15, sz);
+      cyl(p[0], p[1], p[2], 0.06, 0.07, 2.3, 5, P.WOOD_D, M_PLAIN);
+    }
+    box(cx, y + 2.35, cz, 2.95, 0.16, 2.15, canopyCol, M_CLOTH, rotY, 0.90);
+    box(cx, y + 0.55, cz, 2.45, 0.85, 1.15, P.WOOD, M_PLAIN, rotY);
+    // 货架瓷坛与绸缎卷
+    for (const sx of [-0.75, 0.0, 0.72]) {
+      const gp = R(sx, 1.18, 0.05);
+      cyl(gp[0], gp[1], gp[2], 0.20, 0.26, 0.48, 7, sx < 0 ? P.JADE : (sx === 0 ? P.SAIL : P.GOLD), M_PLAIN);
+    }
+  };
+
+  // 宋代木轮货车/官轿
+  const woodenCart = (cx, y, cz, rotY = 0) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    box(cx, y + 0.72, cz, 1.55, 0.55, 2.45, P.WOOD, M_PLAIN, rotY);
+    box(cx, y + 1.18, cz - 0.15, 1.32, 0.52, 1.72, P.SAIL, M_CLOTH, rotY, 0.88);
+    for (const sx of [-0.88, 0.88]) {
+      const wp = R(sx, 0.48, 0);
+      box(wp[0], wp[1], wp[2], 0.14, 0.96, 0.96, P.WOOD_D, M_PLAIN, rotY);
+    }
+    for (const sx of [-0.45, 0.45]) {
+      const sp = R(sx, 0.65, 1.65);
+      box(sp[0], sp[1], sp[2], 0.10, 0.10, 1.25, P.WOOD_D, M_PLAIN, rotY);
+    }
+  };
+
+  // 街区跨街红灯笼串（清河坊夜市核心氛围！）
+  const lanternString = (x0, y0, z0, x1, y1, z1, count = 5) => {
+    const pts = [];
+    for (let i = 0; i <= count + 1; i++) {
+      const t = i / (count + 1);
+      const sag = Math.sin(t * Math.PI) * 0.85;
+      pts.push([x0 + (x1-x0)*t, y0 + (y1-y0)*t - sag, z0 + (z1-z0)*t]);
+    }
+    for (let i = 0; i < pts.length - 1; i++) beam(pts[i], pts[i+1], 0.03, P.DARK, M_PLAIN);
+    for (let i = 1; i <= count; i++) palaceLantern(pts[i][0], pts[i][1] - 0.25, pts[i][2], 0.56);
+  };
+
+  // 精雕宋韵林木（垂柳长丝 / 青绿古松云盖 / 繁花桃樱！）
+  const tree = (x, y, z, scale = 1.0, style = 'willow') => {
+    if (style === 'pine') {
+      cyl(x, y + 1.7*scale, z, 0.16*scale, 0.30*scale, 3.4*scale, 7, P.WOOD_D, M_PLAIN);
+      ellipsoid(x, y + 2.8*scale, z, 1.85*scale, 0.58*scale, 1.85*scale, 9, 5, P.LEAF, M_PLAIN);
+      ellipsoid(x + 0.35*scale, y + 3.6*scale, z - 0.25*scale, 1.42*scale, 0.52*scale, 1.42*scale, 9, 5, P.LEAF, M_PLAIN);
+      ellipsoid(x - 0.18*scale, y + 4.3*scale, z + 0.18*scale, 0.96*scale, 0.45*scale, 0.96*scale, 8, 5, P.LEAF_L, M_PLAIN);
+    } else if (style === 'willow') {
+      cyl(x, y + 1.4*scale, z, 0.15*scale, 0.28*scale, 2.8*scale, 7, P.WOOD_D, M_PLAIN);
+      ellipsoid(x, y + 3.1*scale, z, 1.75*scale, 1.15*scale, 1.75*scale, 9, 6, P.WILLOW, M_PLAIN);
+      ellipsoid(x + 0.55*scale, y + 2.7*scale, z + 0.42*scale, 1.15*scale, 0.95*scale, 1.15*scale, 8, 5, P.LEAF_L, M_PLAIN);
+      // 垂柳长帘（6 条拂水柳丝）
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + 0.3;
+        const fx = x + Math.cos(a)*1.38*scale, fz = z + Math.sin(a)*1.38*scale;
+        cyl(fx, y + 1.75*scale, fz, 0.22*scale, 0.08*scale, 1.85*scale, 5, P.WILLOW, M_CLOTH);
+      }
+    } else {
+      cyl(x, y + 1.25*scale, z, 0.14*scale, 0.24*scale, 2.5*scale, 7, P.WOOD_D, M_PLAIN);
+      ellipsoid(x, y + 2.85*scale, z, 1.52*scale, 1.05*scale, 1.52*scale, 9, 6, P.SAKURA, M_PLAIN);
+      ellipsoid(x + 0.65*scale, y + 2.45*scale, z + 0.35*scale, 1.02*scale, 0.78*scale, 1.02*scale, 8, 5, P.SAKURA, M_PLAIN);
+      ellipsoid(x - 0.58*scale, y + 2.55*scale, z - 0.40*scale, 0.95*scale, 0.72*scale, 0.95*scale, 8, 5, P.WHITE, M_PLAIN);
+    }
+  };
+
+  // 西湖/御花园荷叶与粉荷花丛
+  const lotusCluster = (cx, y, cz, rad = 2.6, count = 7) => {
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.399;
+      const r = Math.sqrt((i + 0.5) / count) * rad;
+      const lx = cx + Math.cos(a)*r, lz = cz + Math.sin(a)*r;
+      cyl(lx, y + 0.05, lz, 0.52, 0.52, 0.06, 7, P.LOTUS_G, M_PLAIN);
+      if (i % 2 === 0) ellipsoid(lx, y + 0.20, lz, 0.20, 0.18, 0.20, 6, 4, P.LOTUS_P, M_PLAIN);
+    }
+  };
+
+  // 精雕江南石拱桥（拱券桥洞 + 阶梯桥面 + 汉白玉栏板望柱 + 桥头宫灯！）
+  const archBridge = (cx, y, cz, len, w, rotY = 0) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    const segs = 9;
+    for (let i = 0; i < segs; i++) {
+      const t = (i + 0.5) / segs - 0.5;
+      const lx = t * len;
+      const arch = Math.cos(t * Math.PI);
+      const ly = arch * 1.85;
+      const p = R(lx, ly, 0);
+      box(p[0], p[1], p[2], len/segs + 0.26, 0.44, w, P.MARBLE, M_BRICK, rotY);
+      // 桥肩石砌填腹（两端厚实落地，中央留优美半圆水洞）
+      if (Math.abs(t) > 0.24) {
+        const sp = R(lx, ly*0.5 - 0.25, 0);
+        box(sp[0], sp[1], sp[2], len/segs + 0.22, ly + 0.5, w*0.92, P.STONE_L, M_BRICK, rotY);
+      }
+      for (const sz of [-w*0.46, w*0.46]) {
+        const rp = R(lx, ly + 0.46, sz);
+        box(rp[0], rp[1], rp[2], len/segs + 0.14, 0.58, 0.18, P.WHITE, M_PLAIN, rotY);
+        if (i % 2 === 0) {
+          const vp = R(lx, ly + 0.62, sz);
+          box(vp[0], vp[1], vp[2], 0.24, 0.88, 0.24, P.MARBLE, M_PLAIN, rotY);
+        }
+      }
+    }
+    for (const sx of [-len*0.48, len*0.48]) for (const sz of [-w*0.46, w*0.46]) {
+      const lp = R(sx, 1.35, sz);
+      cyl(lp[0], lp[1] - 0.35, lp[2], 0.10, 0.12, 1.1, 6, P.WOOD_D, M_PLAIN);
+      palaceLantern(lp[0], lp[1] + 0.22, lp[2], 0.52);
+    }
+  };
+
+  // 巍峨三间重檐御街牌坊（抱鼓石础 + 朱红四柱 + 雕花额枋 + 御赐金匾 + 三组飞檐屋顶 + 双红灯笼！）
+  const paifang = (cx, y, cz, w, h, rotY = 0) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    const xs = [-w*0.48, -w*0.18, w*0.18, w*0.48];
+    for (let i = 0; i < xs.length; i++) {
+      const sx = xs[i];
+      const ph = (i === 1 || i === 2) ? h : h * 0.80;
+      const bp = R(sx, 0.48, 0);
+      box(bp[0], bp[1], bp[2], 0.72, 0.96, 1.15, P.MARBLE, M_BRICK, rotY); // 抱鼓石
+      const p = R(sx, ph*0.5, 0);
+      cyl(p[0], p[1], p[2], 0.21, 0.25, ph, 8, P.VERM, M_PLAIN);
+    }
+    // 额枋与花板
+    box(cx, y + h*0.64, cz, w*0.98, 0.36, 0.34, P.JADE, M_PLAIN, rotY);
+    box(cx, y + h*0.76, cz, w*0.38, 0.64, 0.44, P.GOLD, M_GOLD, rotY);
+    box(cx, y + h*0.76, cz - 0.08, w*0.30, 0.46, 0.36, P.DARK, M_PLAIN, rotY);
+    // 明间高檐 + 两次间低檐（高低错落！）
+    songRoof(cx, y + h*0.96, cz, w*0.46, 1.9, 1.45, P.TILE, P.GOLD, rotY, true);
+    for (const side of [-1, 1]) {
+      const sp = R(side * w*0.34, h*0.76, 0);
+      songRoof(sp[0], sp[1], sp[2], w*0.34, 1.65, 1.05, P.TILE, P.GOLD, rotY, true);
+      const lp = R(side * w*0.33, h*0.56, 0);
+      palaceLantern(lp[0], lp[1], lp[2], 0.68);
+    }
+  };
+
+  // 精雕大宋远洋福船 / 蒸汽铁甲战列舰（多段尖艏舰体 + 硬帆竹骨 / 双联炮塔铁甲！）
+  const dockWarship = (cx, y, cz, rotY, isIronclad) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, y + ly, cz + lx*si + lz*co];
+    if (isIronclad) {
+      // 蒸汽铁甲舰：尖艏撞角舰体 + 木甲板 + 双联主炮塔 + 指挥塔 + 双烟囱
+      box(cx, y + 1.0, cz, 3.6, 1.9, 9.6, P.STEEL_D, M_STEEL, rotY, 0.94);
+      const bow = R(0, 1.0, 5.8); box(bow[0], bow[1], bow[2], 2.2, 1.8, 3.2, P.STEEL_D, M_STEEL, rotY, 0.45);
+      const stn = R(0, 1.0, -5.6); box(stn[0], stn[1], stn[2], 2.8, 1.8, 2.4, P.STEEL_D, M_STEEL, rotY, 0.70);
+      box(cx, y + 2.08, cz, 3.3, 0.24, 9.8, P.WOOD_L, M_PLAIN, rotY);
+      box(cx, y + 1.88, cz, 3.72, 0.22, 9.6, P.CRIM, M_PLAIN, rotY); // 装甲水线红带
+      for (const [tz, dir] of [[3.5, 1], [-3.5, -1]]) {
+        const tp = R(0, 2.75, tz);
+        cyl(tp[0], tp[1], tp[2], 1.05, 1.22, 1.05, 10, P.STEEL, M_STEEL);
+        for (const bx of [-0.30, 0.30]) {
+          const b0 = R(bx, 2.88, tz + dir*0.6);
+          const b1 = R(bx, 3.04, tz + dir*3.1);
+          beam(b0, b1, 0.13, P.DARK, M_STEEL);
+        }
+      }
+      const br = R(0, 3.55, 0.5); box(br[0], br[1], br[2], 2.2, 2.5, 3.0, P.STEEL, M_STEEL, rotY);
+      const bw = R(0, 4.35, 1.9); box(bw[0], bw[1], bw[2], 1.8, 0.48, 0.25, P.GLOW, M_GLOW, rotY);
+      for (const sz of [-0.9, 1.2]) {
+        const fp = R(0, 5.65, sz);
+        cyl(fp[0], fp[1], fp[2], 0.40, 0.48, 3.1, 10, P.DARK, M_STEEL);
+        cyl(fp[0], fp[1] + 0.9, fp[2], 0.44, 0.44, 0.38, 10, P.GOLD, M_GOLD);
+        smokes.push([fp[0], fp[1] + 1.8, fp[2]]);
+      }
+      const mast = R(0, 5.8, -1.9); cyl(mast[0], mast[1], mast[2], 0.08, 0.13, 6.2, 6, P.STEEL, M_STEEL);
+      const flg  = R(0, 8.2, -2.5); box(flg[0], flg[1], flg[2], 0.08, 0.85, 1.45, P.VERM, M_CLOTH, rotY);
+    } else {
+      // 大宋远洋福船：高翘船首尾 + 绿龙骨水线 + 朱红尾楼 + 三道竹骨硬帆！
+      box(cx, y + 1.05, cz, 3.4, 2.0, 9.2, P.WOOD, M_PLAIN, rotY, 0.92);
+      const bow = R(0, 1.55, 5.3); box(bow[0], bow[1], bow[2], 2.1, 2.1, 2.8, P.VERM, M_PLAIN, rotY, 0.50);
+      const bsp = R(0, 2.55, 6.5), bsp2 = R(0, 3.55, 8.2); beam(bsp, bsp2, 0.11, P.WOOD_D, M_PLAIN);
+      box(cx, y + 2.15, cz, 3.1, 0.22, 9.0, P.WOOD_L, M_PLAIN, rotY);
+      // 船尾朱漆将官楼与暖光舱窗
+      const sp = R(0, 3.05, -3.4); box(sp[0], sp[1], sp[2], 3.1, 1.9, 3.0, P.VERM, M_PLAIN, rotY);
+      const sw = R(0, 3.15, -3.4); box(sw[0], sw[1], sw[2], 3.18, 0.65, 2.1, P.GLOW, M_WIN, rotY);
+      songRoof(sp[0], y + 4.02, sp[2], 3.4, 3.2, 0.95, P.TILE, P.GOLD, rotY, true);
+      // 主副双桅 + 带横竹骨的大宋折叠硬帆
+      for (const [mz, mh, swid] of [[-0.6, 7.2, 4.6], [2.4, 8.6, 5.4]]) {
+        const mp = R(0, 2.0 + mh*0.5, mz); cyl(mp[0], mp[1], mp[2], 0.11, 0.18, mh, 7, P.WOOD_D, M_PLAIN);
+        const sailP = R(0, 2.4 + mh*0.54, mz + 0.32);
+        box(sailP[0], sailP[1], sailP[2], swid, mh*0.60, 0.16, P.SAIL, M_CLOTH, rotY + 0.16);
+        for (let b = -2; b <= 2; b++) {
+          const bp = R(0, 2.4 + mh*0.54 + b*mh*0.11, mz + 0.34);
+          box(bp[0], bp[1], bp[2], swid*1.04, 0.09, 0.22, P.WOOD_D, M_PLAIN, rotY + 0.16);
+        }
+        const pen = R(0, 2.1 + mh, mz - 0.65);
+        box(pen[0], pen[1], pen[2], 0.08, 0.65, 1.35, P.GOLD, M_CLOTH, rotY);
+      }
+    }
+  };
+
+  // 精雕“镇海号”大宋皇家蒸汽飞艇（棱纹飞艇气囊 + 十字尾翼 + 吊舱螺旋桨 + 金龙旌旗！）
+  const airshipMesh = (cx, cy, cz, yaw = 0, scale = 1.0) => {
+    const co = Math.cos(yaw), si = Math.sin(yaw);
+    const R = (lx, ly, lz) => [cx + lx*co - lz*si, cy + ly, cz + lx*si + lz*co];
+    // 气囊主体（单层平滑朱红丝绸流线囊体 + 鎏金环肋 + 鼻锥 + 背脊龙骨，零穿模！）
+    ellipsoid(cx, cy, cz, 2.9*scale, 2.65*scale, 8.4*scale, 18, 12, P.VERM, M_CLOTH, yaw);
+    const nose = R(0, 0, 8.3*scale); ellipsoid(nose[0], nose[1], nose[2], 0.65*scale, 0.65*scale, 0.85*scale, 10, 6, P.GOLD, M_GOLD, yaw);
+    const keel = R(0, 2.55*scale, 0); box(keel[0], keel[1], keel[2], 0.24*scale, 0.65*scale, 10.6*scale, P.GOLD, M_GOLD, yaw, 0.72);
+    // 横向鎏金环肋（沿 Z 轴紧贴包围气囊截面）
+    for (const rz of [-4.4, -1.5, 1.5, 4.4]) {
+      const f = Math.sqrt(Math.max(0.12, 1 - (rz/8.4)**2));
+      const rx = 2.98 * f * scale, ry = 2.73 * f * scale;
+      const seg = 14;
+      for (let i = 0; i < seg; i++) {
+        const a0 = (i/seg)*Math.PI*2, a1 = ((i+1)/seg)*Math.PI*2;
+        beam(R(Math.cos(a0)*rx, Math.sin(a0)*ry, rz*scale), R(Math.cos(a1)*rx, Math.sin(a1)*ry, rz*scale), 0.11*scale, P.GOLD, M_GOLD);
+      }
+    }
+    // 十字稳定尾翼
+    const tf = R(0, 0, -6.8*scale);
+    box(tf[0], tf[1], tf[2], 6.4*scale, 0.18*scale, 2.6*scale, P.VERM, M_CLOTH, yaw, 0.72);
+    box(tf[0], tf[1], tf[2], 0.18*scale, 5.8*scale, 2.6*scale, P.GOLD, M_GOLD, yaw, 0.72);
+    // 底部青铜木构吊舱 + 暖光舷窗 + 两侧螺旋桨吊臂
+    const gn = R(0, -3.55*scale, 0.4*scale);
+    box(gn[0], gn[1], gn[2], 1.85*scale, 1.35*scale, 4.6*scale, P.BRONZE, M_GOLD, yaw, 0.88);
+    box(gn[0], gn[1] + 0.15*scale, gn[2], 1.94*scale, 0.48*scale, 3.4*scale, P.GLOW, M_WIN, yaw);
+    for (const sx of [-1.55, 1.55]) {
+      const pr = R(sx*scale, -3.45*scale, -0.6*scale);
+      box(pr[0], pr[1], pr[2], 0.55*scale, 0.45*scale, 1.1*scale, P.STEEL_D, M_STEEL, yaw);
+      box(pr[0], pr[1], pr[2] - 0.6*scale, 1.35*scale, 0.16*scale, 0.12*scale, P.GOLD, M_GOLD, yaw);
+    }
+    for (const sx of [-1.0, 1.0]) for (const sz of [-1.4, 1.8]) {
+      beam(R(sx*scale, -2.9*scale, sz*scale), R(sx*1.8*scale, -1.2*scale, sz*scale), 0.06*scale, P.DARK, M_STEEL);
+    }
+  };
+
+  return {
+    pos, nrm, col, meta, lanterns, smokes,
+    pushTri, pushQuad, box, cyl, ellipsoid, beam,
+    palaceLantern, songRoof, incenseBurner, songHall, palaceWall,
+    songPagoda, jiangnanShop, marketStall, woodenCart, lanternString,
+    tree, lotusCluster, archBridge, paifang, dockWarship, airshipMesh
+  };
+}
+
+// ============================================================================
+// 3. 完整构筑【5倍宏阔临安京城二十坊 × 凤凰山大内皇城】一体化高精 HD-2D 3D 世界网格！
+// 所有建筑、宫墙、营栅与双运河严格与 ROAD_SEGS / BRIDGES 坐标对齐，确保人车沿路过桥零穿模！
+// ============================================================================
+function buildLinanWorldMesh() {
+  const b = makeSceneBuilder();
+  const isBianjing = (STATE.palaceMode === 'bianjing');
+  const prosp = STATE.prosperity;
+  const era = STATE.eraIdx;
+  const pol = STATE.policy;
+
+  // --- A. 宏阔大地基底、西湖碧水、双运河水网、钱塘江涛 ---
+  b.box(4, -1.0, -34, 480, 2.0, 380, P.GRASS, M_GROUND);
+
+  // 西湖（西翼 x = -226 .. -102, z = -196 .. +74）+ 湖岸青石护堤
+  b.box(-164, 0.08, -61, 126, 0.25, 270, P.LAKE, M_WATER);
+  for (const [z0, z1] of [[-196,-119],[-109,-53],[-43,74]]) {
+    b.box(-101.2, 0.38, (z0+z1)*0.5, 1.8, 0.76, z1 - z0, P.STONE_L, M_BRICK);
+  }
+  // 苏堤长堤（z = -48, x = -102 .. -178）+ 断桥、映波桥、湖心塔桥 + 夹岸桃柳！
+  b.box(-140, 0.38, -48, 76, 0.56, 4.4, P.ROAD, M_GROUND);
+  b.box(-140, 0.42, -50.2, 76, 0.62, 0.45, P.STONE_L, M_BRICK);
+  b.box(-140, 0.42, -45.8, 76, 0.62, 0.45, P.STONE_L, M_BRICK);
+  for (const wx of [-108, -116, -134, -142, -166, -174]) {
+    b.tree(wx, 0.66, -45.5, 1.0, (Math.abs(wx) % 4 === 0) ? 'sakura' : 'willow');
+    b.tree(wx - 2, 0.66, -50.5, 0.95, (Math.abs(wx) % 4 === 2) ? 'sakura' : 'willow');
+  }
+  // 湖心小瀛洲岛 + 六层雷峰古塔 + 苍松 + 荷叶粉莲丛！
+  b.ellipsoid(-158, 0.1, -16, 13.5, 1.55, 11.5, 14, 6, P.GRASS_L, M_GROUND);
+  b.songPagoda(-158, 1.35, -16, 3.6, 6, 2.05, P.TILE, P.BRICK_R);
+  for (const [tx, tz] of [[-166,-20],[-150,-21],[-165,-10],[-151,-9]]) b.tree(tx, 0.9, tz, 1.05, 'pine');
+  for (const [lx, lz, lr] of [
+    [-114,-28,4.2],[-130,-74,4.8],[-116,-94,4.0],[-146,12,4.4],
+    [-178,-68,5.0],[-124,-142,4.6],[-162,-128,4.8],[-140,-20,3.8]
+  ]) b.lotusCluster(lx, 0.22, lz, lr, 9);
+  for (let z = -182; z <= 36; z += 14) {
+    if (Math.abs(z + 48) < 7 || Math.abs(z + 114) < 7) continue;
+    b.tree(-99.2, 0.2, z, 1.15, (Math.round(z) % 28 === 0) ? 'sakura' : 'willow');
+  }
+
+  // 钱塘江（东翼 x = +109 .. +234, z = -216 .. +134）+ 雄伟捍海青石江堤 + 江畔灯塔
+  b.box(172, 0.08, -41, 126, 0.25, 350, P.WATER, M_WATER);
+  for (const [z0, z1] of [[-216,-119],[-109,-53],[-43,134]]) {
+    b.box(108.4, 0.64, (z0+z1)*0.5, 3.2, 1.30, z1 - z0, P.STONE_L, M_BRICK);
+    b.box(109.8, 1.36, (z0+z1)*0.5, 0.45, 0.36, z1 - z0, P.MARBLE, M_BRICK);
+  }
+  // 钱塘江畔青石灯塔
+  b.cyl(108.4, 4.6, -166, 1.25, 1.85, 9.0, 8, P.STONE_L, M_BRICK);
+  b.cyl(108.4, 9.3, -166, 1.35, 1.35, 0.45, 8, P.MARBLE, M_BRICK);
+  b.cyl(108.4, 10.3, -166, 0.96, 0.96, 1.5, 8, P.GLOW, M_GLOW);
+  b.cyl(108.4, 11.5, -166, 0.10, 1.55, 1.2, 8, P.TILE, M_ROOF);
+
+  // 穿城双运河（盐桥内河 z=-48、清波外河 z=-114，宽 8，仅十座石拱桥可通行！）
+  for (const cz of CANAL_ZS) {
+    b.box(4, 0.06, cz, 214, 0.22, 8.0, P.LAKE, M_WATER);
+    b.box(4, 0.32, cz - 4.3, 212, 0.62, 0.72, P.STONE_L, M_BRICK);
+    b.box(4, 0.32, cz + 4.3, 212, 0.62, 0.72, P.STONE_L, M_BRICK);
+  }
+
+  // --- B. 凤凰山依山叠院三级皇城台地（宏阔升级版：x = -56..+56, z = -2..+110）---
+  const h1 = isBianjing ? 0.6 : 1.8;
+  const h2 = isBianjing ? 1.0 : 4.0;
+  const h3 = isBianjing ? 1.4 : 6.4;
+  b.box(0, h1*0.5, 22, 112, h1, 46, P.HILL, M_GROUND);
+  b.box(0, h2*0.5, 61, 110, h2, 34, P.HILL, M_GROUND);
+  b.box(0, h3*0.5, 94, 108, h3, 32, P.HILL, M_GROUND);
+  // 台地前缘石砌护墙 + 中央/东西三道攀山宽石阶
+  b.box(0, h2*0.5, 44.0, 110.4, h2 + 0.15, 0.9, P.STONE_L, M_BRICK);
+  b.box(0, h2 + 0.16, 44.0, 110.8, 0.24, 1.2, P.MARBLE, M_BRICK);
+  b.box(0, h3*0.5, 78.0, 108.4, h3 + 0.15, 0.9, P.STONE_L, M_BRICK);
+  b.box(0, h3 + 0.16, 78.0, 108.8, 0.24, 1.2, P.MARBLE, M_BRICK);
+  for (const [sx, sw] of [[0, 10.0], [-28, 5.4], [28, 5.4]]) {
+    for (let s = 0; s < 5; s++) {
+      const sh1 = h1 + (h2 - h1) * (1 - s/5);
+      b.box(sx, sh1*0.5, 43.6 - s*0.72, sw, sh1, 0.78, P.MARBLE, M_BRICK);
+      const sh2 = h2 + (h3 - h2) * (1 - s/5);
+      b.box(sx, sh2*0.5, 77.6 - s*0.72, sw + 0.6, sh2, 0.78, P.MARBLE, M_BRICK);
+    }
+  }
+  // 皇城三大青石铺装御坪
+  b.box(0, h1 + 0.06, 22, 74, 0.14, 38, P.COURT, M_BRICK);
+  b.box(0, h2 + 0.06, 60, 78, 0.14, 28, P.COURT, M_BRICK);
+  b.box(0, h3 + 0.06, 92, 82, 0.14, 24, P.COURT, M_BRICK);
+
+  // 凤凰山郁郁苍苍青绿主峰背屏 + 苍松怪石
+  if (!isBianjing) {
+    for (const [mx, mz, rx, ry, rz] of [[-46,120,26,22,16],[-14,126,30,28,18],[20,124,28,25,16],[52,118,24,20,15],[-68,98,18,16,14],[68,96,18,15,14]]) {
+      b.ellipsoid(mx, 0.5, mz, rx, ry, rz, 12, 7, P.HILL, M_GROUND);
+    }
+    for (const [rx, rz, s] of [[-24,106,3.8],[24,105,4.0],[-48,92,3.0],[48,90,3.2]]) {
+      b.ellipsoid(rx, h3 + 0.4, rz, s, s*0.8, s*0.9, 7, 5, P.ROCK, M_BRICK);
+    }
+    for (const [tx, tz] of [[-38,104],[-20,105],[20,105],[38,104],[-48,72],[48,72],[-48,48],[48,48],[-48,10],[48,10]]) {
+      const ty = tz > 78 ? h3 : (tz > 44 ? h2 : h1);
+      b.tree(tx, ty, tz, 1.3, 'pine');
+    }
+  }
+
+  // --- C. 凤凰山大内琉璃顶红墙与巍峨和宁门（四面合围，唯留和宁门洞！）---
+  const wallH = 4.2 + STATE.exp.airtower * 0.55;
+  const wallRoof = era >= 1 ? P.TILE_G : P.TILE;
+  b.palaceWall(-32, 0, -2, 48, wallH, 2.4, 0, wallRoof, true);
+  b.palaceWall( 32, 0, -2, 48, wallH, 2.4, 0, wallRoof, true);
+  b.palaceWall(-56, 0, 54, 112, wallH, 2.4, Math.PI/2, wallRoof, false);
+  b.palaceWall( 56, 0, 54, 112, wallH, 2.4, Math.PI/2, wallRoof, false);
+  b.palaceWall(  0, 0, 110, 114, wallH, 2.4, 0, wallRoof, false);
+  // 和宁门三门券洞 + 敞开朱门 + 石狮 + 重檐城楼
+  b.box(-6.0, 2.6, -2, 4.8, 5.2, 5.4, P.VERM_D, M_BRICK);
+  b.box( 6.0, 2.6, -2, 4.8, 5.2, 5.4, P.VERM_D, M_BRICK);
+  b.box( 0.0, 4.95, -2, 17.4, 1.4, 5.8, P.MARBLE, M_BRICK);
+  b.box( 0.0, 4.00, -2, 7.2, 0.9, 5.3, P.VERM_D, M_BRICK);
+  for (const sx of [-3.3, 3.3]) {
+    b.box(sx, 1.9, -4.3, 0.26, 3.4, 1.7, P.CRIM, M_PLAIN);
+    b.box(sx*1.58, 0.65, -5.8, 1.15, 1.3, 1.15, P.MARBLE, M_BRICK);
+    b.ellipsoid(sx*1.58, 1.68, -5.8, 0.44, 0.52, 0.48, 7, 5, P.STONE_L, M_PLAIN);
+  }
+  b.songHall(0, 5.65, -2, 14.8, 4.8, 2.8, 2, wallRoof, P.VERM, 0, { platH:0.25 });
+  for (const [cx, cz] of [[-56,-2],[56,-2],[-56,110],[56,110]]) {
+    b.songPagoda(cx, wallH, cz, 2.8, 2, 2.0, wallRoof, P.VERM);
+  }
+
+  // --- D. 皇城核心五殿 + 6 大实时扩建工程（宽阔礼制院落！）---
+  const roofMain = era >= 2 ? P.TILE_AU : (era >= 1 ? P.TILE_G : P.TILE);
+  // 1. 大庆殿（最高三重飞檐大殿 + 丹墀铜鼎）
+  b.songHall(0, h3, 96, 25.0, 13.6, 3.8, 3, roofMain, P.VERM, 0, { platH:2.4 });
+  b.incenseBurner(-8.0, h3 + 0.14, 85.0, 1.25);
+  b.incenseBurner( 8.0, h3 + 0.14, 85.0, 1.25);
+  // 2. 垂拱殿
+  b.songHall(0, h2, 66, 19.6, 10.8, 3.3, 2, era >= 1 ? P.TILE_G : P.TILE, P.VERM, 0, { platH:1.6 });
+  b.incenseBurner(-6.5, h2 + 0.14, 56.0, 1.0);
+  b.incenseBurner( 6.5, h2 + 0.14, 56.0, 1.0);
+  // 3. 资政殿（御书房）
+  b.songHall(0, h1, 39, 15.0, 8.6, 2.9, 2, P.TILE, P.WHITE, 0, { platH:1.1 });
+  // 4. 福宁殿 & 坤宁殿
+  b.songHall(0, h1, 20, 13.8, 8.0, 2.7, 2, P.TILE, P.VERM, 0, { platH:1.0 });
+  b.songHall(-17, h1, 19, 9.2, 6.4, 2.4, 1, P.TILE, P.WHITE, 0, { platH:0.8 });
+
+  // 【扩建1】枢密院沙盘殿 (x=-38, z=64) + 东庑政事堂 (x=+38, z=64)
+  b.songHall(38, h2, 64, 11.4, 7.6, 2.6, 1 + (STATE.exp.shumi >= 2 ? 1 : 0), P.TILE, P.WHITE, Math.PI/2, { platH:0.9 });
+  b.songHall(-38, h2, 64, 11.4 + STATE.exp.shumi*1.6, 7.8, 2.6, Math.min(3, 1 + STATE.exp.shumi), STATE.exp.shumi >= 3 ? P.TILE_G : P.TILE, P.VERM, -Math.PI/2, { platH:1.0 });
+  b.box(-20, h2 + 0.72, 63, 4.8, 1.35, 3.8, P.WOOD_D, M_PLAIN);
+  b.box(-20, h2 + 1.48, 63, 4.2, 0.16, 3.2, P.LAKE, M_WATER);
+  b.ellipsoid(-19.8, h2 + 1.66, 63.2, 1.25, 0.44, 0.9, 7, 4, P.GOLD, M_GOLD);
+
+  // 【扩建2】天工格物阁 (x=+38, z=38)
+  const tgLv = STATE.exp.tiangong;
+  b.songHall(38, h1, 38, 10.4 + tgLv*1.8, 7.6, 2.6, Math.min(3, 1 + Math.floor((tgLv+1)/2)), tgLv >= 3 ? P.TILE_G : P.TILE, tgLv >= 2 ? P.BRICK_R : P.WHITE, Math.PI/2, { platH:0.9 });
+  if (tgLv >= 2) {
+    b.cyl(46.5, h1 + 4.0, 41, 0.55, 0.80, 8.0, 10, P.BRICK_R, M_BRICK);
+    b.cyl(46.5, h1 + 8.0, 41, 0.68, 0.58, 0.48, 10, P.GOLD, M_GOLD);
+    b.smokes.push([46.5, h1 + 8.6, 41]);
+  }
+
+  // 【扩建3】六宫别院与尚书房 (x=+17, z=19 & x=-38, z=38)
+  const hrLv = STATE.exp.harem;
+  b.songHall(17, h1, 19, 9.2, 6.4, 2.4, 1 + (hrLv >= 2 ? 1 : 0), P.TILE, P.WHITE, 0, { platH:0.8 });
+  if (hrLv >= 2) b.songHall(-38, h1, 38, 10.2, 6.8, 2.5, 2, P.TILE, P.VERM, -Math.PI/2, { platH:0.8 });
+  if (hrLv >= 3) b.songPagoda(-45, h1, 40, 2.9, 3, 2.1, P.TILE_G, P.VERM);
+
+  // 【扩建4】后苑御花园与澄碧亭 (x=-39, z=22，跨曲桥入亭！)
+  const gdLv = STATE.exp.garden;
+  const pondR = 7.6 + gdLv*1.1;
+  b.cyl(-39, h1 + 0.18, 22, pondR + 0.6, pondR + 0.7, 0.42, 22, P.MARBLE, M_BRICK);
+  b.cyl(-39, h1 + 0.22, 22, pondR, pondR, 0.36, 22, P.LAKE, M_WATER);
+  b.lotusCluster(-43, h1 + 0.40, 19, 2.4, 6);
+  b.lotusCluster(-36, h1 + 0.40, 26, 2.2, 5);
+  if (gdLv >= 1) b.songPagoda(-39, h1 + 0.35, 22, 2.5 + gdLv*0.32, 1 + (gdLv >= 3 ? 1 : 0), 2.2, gdLv >= 2 ? P.TILE_G : P.TILE, P.VERM);
+  b.archBridge(-31.8, h1 + 0.42, 22, 6.2, 2.4, 0);
+  b.ellipsoid(-46.5, h1 + 1.0, 22.5, 1.4, 1.7, 1.1, 7, 5, P.ROCK, M_BRICK);
+  for (const [tx, tz, st] of [[-46,14,'sakura'],[-47,29,'willow'],[-32,12,'sakura'],[-43,31,'willow']]) b.tree(tx, h1, tz, 1.08, st);
+
+  // 【扩建5】万邦鸿胪奇珍殿 (x=-38, z=92)
+  const hlLv = STATE.exp.honglu;
+  if (hlLv === 0) {
+    b.box(-38, h3 + 0.16, 92, 12.0, 0.32, 9.6, P.COURT, M_BRICK);
+  } else {
+    b.songHall(-38, h3, 92, 10.6 + hlLv*1.5, 7.8, 2.8, Math.min(3, hlLv), P.TILE_G, P.VERM, -Math.PI/2, { platH:1.1 });
+    if (hlLv >= 2) b.cyl(-29.5, h3 + 2.4, 92, 0.38, 1.1, 4.8, 8, P.GOLD, M_GOLD);
+  }
+  // 东侧观星御库台 (x=+38, z=92)
+  b.songHall(38, h3, 92, 10.8, 7.6, 2.6, 2, P.TILE, P.WHITE, Math.PI/2, { platH:1.0 });
+
+  // 【扩建6】东翼演武场 → 皇家飞艇起降高塔 (x=+41, z=20)
+  const atLv = STATE.exp.airtower;
+  b.box(41, h1 + 0.14, 20, 15.0, 0.28, 13.0, P.COURT, M_BRICK);
+  if (atLv >= 2) b.songPagoda(42, h1, 20, 3.2, 2 + (atLv >= 3 ? 1 : 0), 2.6, P.STEEL_D, P.BRICK_R);
+  if (atLv >= 3 || era >= 3) {
+    b.cyl(42, h1 + 11.6, 20, 0.24, 0.54, 5.4, 8, P.GOLD, M_GOLD);
+    b.airshipMesh(42, h1 + 16.8, 20, 0.35, 0.96);
+  }
+
+  // --- E. 按 ROAD_SEGS 与 BRIDGES 精准铺设全城【五纵六横大街、皇城御道、十座运河大桥、苏堤三桥】！---
+  // 皇城汉白玉御道与东西廊道
+  b.box(0, h1 + 0.12, 18, 7.4, 0.16, 42, P.MARBLE, M_BRICK);
+  b.box(0, h2 + 0.12, 60, 8.2, 0.16, 32, P.MARBLE, M_BRICK);
+  b.box(0, h3 + 0.12, 86, 9.4, 0.16, 16, P.MARBLE, M_BRICK);
+  b.box(0, h1 + 0.11, 14, 62, 0.14, 4.6, P.MARBLE, M_BRICK);
+  b.box(0, h1 + 0.11, 32, 60, 0.14, 4.6, P.MARBLE, M_BRICK);
+  b.box(0, h2 + 0.11, 56, 60, 0.14, 4.8, P.MARBLE, M_BRICK);
+  b.box(0, h3 + 0.11, 84, 60, 0.14, 4.8, P.MARBLE, M_BRICK);
+  for (const sx of [-28, 28]) {
+    b.box(sx, h1 + 0.11, 28, 4.2, 0.14, 30, P.MARBLE, M_BRICK);
+    b.box(sx, h2 + 0.11, 60, 4.2, 0.14, 32, P.MARBLE, M_BRICK);
+    b.box(sx, h3 + 0.11, 84, 4.2, 0.14, 14, P.MARBLE, M_BRICK);
+  }
+
+  // 临安京城五条南北大街（十里御街 x=0 + 清河/西湖/军器/江滨四条大街，避开河道段由石桥衔接）
+  const aveXs = [[-86, 6.2], [-46, 6.8], [0, 11.4], [48, 6.8], [92, 6.2]];
+  for (const [ax, aw] of aveXs) {
+    for (const [z0, z1] of [[-182, -119], [-109, -53], [-43, ax === 0 ? -2 : -13]]) {
+      b.box(ax, 0.12, (z0+z1)*0.5, aw, 0.22, z1 - z0, P.ROAD, M_GROUND);
+      if (ax === 0) {
+        b.box(0, 0.16, (z0+z1)*0.5, 4.4, 0.18, z1 - z0, P.COURT, M_BRICK);
+        for (const cx of [-5.8, 5.8]) b.box(cx, 0.22, (z0+z1)*0.5, 0.45, 0.24, z1 - z0, P.STONE_L, M_BRICK);
+      }
+    }
+  }
+  // 六条东西横街（贯通 x = -90 .. +96）
+  for (const hz of [-16, -34, -68, -96, -134, -176]) {
+    b.box(3, 0.12, hz, 186, 0.22, 6.2, P.ROAD, M_GROUND);
+  }
+  // 渲染全部 13 座精雕石拱桥（十座运河大桥 + 苏堤断桥/映波桥/塔桥）
+  for (const br of BRIDGES) b.archBridge(br.x, 0.30, br.z, br.len, br.w, br.rot);
+
+  // 十里御街四座重檐牌坊 + 皇榜告示亭 + 路灯列阵 + 沿街市集木车！
+  for (const pz of [-22, -78, -104, -150]) b.paifang(0, 0.16, pz, 12.6, 7.0, 0);
+  // 皇榜亭 (x=10.5, z=-24)
+  b.box(10.5, 1.65, -24, 3.8, 2.5, 0.42, P.WOOD_D, M_PLAIN, -0.30);
+  b.box(10.5, 1.75, -24, 3.1, 1.85, 0.48, P.GOLD, M_WIN, -0.30);
+  b.songRoof(10.5, 3.05, -24, 4.7, 2.1, 1.15, P.TILE, P.GOLD, -0.30, true);
+  // 御街路灯/煤气灯列阵
+  for (let lz = -10; lz >= -172; lz -= 18) {
+    if (Math.abs(lz + 48) < 9 || Math.abs(lz + 114) < 9) continue;
+    for (const lx of [-6.8, 6.8]) {
+      b.cyl(lx, 1.9, lz, 0.09, 0.14, 3.8, 6, era >= 3 ? P.STEEL_D : P.WOOD_D, M_STEEL);
+      if (era >= 3) {
+        b.cyl(lx, 3.95, lz, 0.26, 0.20, 0.56, 6, P.GLOW, M_GLOW);
+        b.cyl(lx, 4.30, lz, 0.06, 0.34, 0.24, 6, P.STEEL_D, M_STEEL);
+      } else {
+        b.palaceLantern(lx, 3.65, lz, 0.72);
+      }
+    }
+  }
+  if (prosp >= 35) {
+    for (const [mx, mz, mr, mc] of [
+      [-8.5,-24,Math.PI/2,P.VERM],[-8.5,-60,Math.PI/2,P.SONG_B],[8.5,-60,-Math.PI/2,P.GOLD],
+      [-8.5,-86,Math.PI/2,P.JADE],[8.5,-86,-Math.PI/2,P.CRIM],[-8.5,-126,Math.PI/2,P.GOLD],
+      [8.5,-126,-Math.PI/2,P.VERM],[-8.5,-160,Math.PI/2,P.SONG_B],[8.5,-160,-Math.PI/2,P.JADE]
+    ]) b.marketStall(mx, 0.16, mz, mr, mc);
+    for (const [cx, cz, cr] of [[3.0,-28,0.05],[-3.0,-62,Math.PI],[3.0,-92,0],[-3.0,-142,Math.PI],[-43,-82,0],[45,-82,Math.PI]]) {
+      b.woodenCart(cx, 0.22, cz, cr);
+    }
+  }
+
+  // --- F. 临安京城二十大活态街坊（严格落位街格内部，与道路完全分离！）---
+  const baseFloors = prosp < 26 ? 1 : (prosp < 56 ? 1 : (prosp < 84 ? 2 : 3));
+  const isClosed = prosp < 26;
+  const isBuilding = (prosp >= 26 && prosp < 56);
+  const tradeBoost = (pol === 'trade') ? 1 : 0;
+  const indBoost = (pol === 'industry' ? 1 : 0) + (era >= 2 ? 1 : 0);
+  const banCols = [P.VERM, P.SONG_B, P.GOLD, P.JADE, P.CRIM];
+
+  const placeWardCluster = (coords, optsBase = {}) => {
+    coords.forEach(([sx, sz, sw, sd, rot], idx) => {
+      const fl = Math.min(3, Math.max(1, baseFloors + ((idx % 3 === 0 && prosp > 48) ? 1 : 0) + (optsBase.extraFl || 0)));
+      b.jiangnanShop(sx, 0.15, sz, sw, sd, fl, rot, {
+        closed: isClosed && idx % 2 === 0,
+        scaffold: isBuilding && idx % 4 === 1,
+        lantern: prosp >= 40 && idx % 2 === 0,
+        banner: prosp >= 44 && idx % 3 === 0 && !optsBase.brick,
+        bannerCol: banCols[(idx + Math.abs(Math.round(sx))) % banCols.length],
+        tint: idx % 3 === 1,
+        brick: !!optsBase.brick,
+        glaze: (pol === 'culture' && idx % 3 === 0) || !!optsBase.glaze
+      });
+    });
+  };
+
+  // 【坊群1：清河坊夜市、三层樊楼与瓦舍戏楼】(Col 1: x = -40..-8)
+  // Row 0 (-25): 宫前绸缎金银坊
+  placeWardCluster([[-14,-25,7.0,5.6,0],[-25,-25,7.4,5.8,0],[-36,-25,6.8,5.6,0]], { extraFl: tradeBoost });
+  // Row 1 (-56..-90): 标志性三层飞檐樊楼 (-24,-82) + 夜市商铺 + 跨街灯笼串！
+  b.songHall(-24, 0.15, -82, 13.4, 10.0, 2.9, Math.min(3, 1 + Math.floor(prosp/34) + tradeBoost), P.TILE, P.VERM, -Math.PI/2, { platH:0.85 });
+  placeWardCluster([
+    [-14,-59,6.6,5.2,0],[-26,-59,7.0,5.2,0],[-37,-59,6.6,5.2,0],
+    [-13,-78,5.8,5.0,Math.PI/2],[-37,-78,5.8,5.0,-Math.PI/2],
+    [-13,-87,5.8,5.0,Math.PI/2],[-37,-87,5.8,5.0,-Math.PI/2]
+  ], { extraFl: tradeBoost });
+  if (prosp >= 45) {
+    b.lanternString(-12, 5.6, -68, -40, 5.6, -68, 5);
+    b.lanternString(-12, 5.4, -144, -40, 5.4, -144, 5);
+  }
+  // Row 2 (-103): 沿河茶肆酒家
+  placeWardCluster([[-14,-103,6.8,5.2,0],[-25,-103,7.2,5.2,0],[-36,-103,6.8,5.2,0]], { extraFl: tradeBoost });
+  // Row 3 (-124..-168): 瓦舍勾栏戏台 (-24,-154) + 北清河民居坊市
+  b.songHall(-24, 0.15, -154, 13.4, 9.0, 2.7, 2, P.TILE_G, P.VERM, 0, { platH:0.8 });
+  placeWardCluster([
+    [-14,-125,6.8,5.4,0],[-26,-125,7.2,5.4,0],[-37,-125,6.6,5.4,0],
+    [-13,-143,6.2,5.2,Math.PI/2],[-37,-143,6.2,5.2,-Math.PI/2],
+    [-14,-166,7.0,5.4,0],[-26,-166,7.2,5.4,0],[-37,-166,6.8,5.4,0]
+  ], { extraFl: tradeBoost });
+
+  // 【坊群2：西湖滨湖太学书院、私家园林与文人书肆】(Col 0: x = -80..-52)
+  // Row 0 (-25): 西湖雅集园林（水榭亭台 + 粉樱垂柳）
+  b.cyl(-66, 0.24, -25, 6.2, 6.2, 0.28, 16, P.LAKE, M_WATER);
+  b.songPagoda(-66, 0.35, -25, 2.4, 2, 1.9, P.TILE_G, P.WHITE);
+  b.tree(-75, 0.16, -22, 1.1, 'sakura'); b.tree(-56, 0.16, -27, 1.1, 'willow');
+  // Row 1 (-58..-90): 大宋太学书院 (-66,-82) + 活字印书坊
+  b.songHall(-66, 0.15, -82, 12.2, 8.6, 2.8, 1 + (pol === 'culture' || prosp > 68 ? 1 : 0), P.TILE_G, P.WHITE, -Math.PI/2, { platH:0.8 });
+  placeWardCluster([[-56,-59,6.6,5.2,0],[-74,-59,6.8,5.2,0],[-56,-88,6.2,4.8,0],[-74,-88,6.2,4.8,0]], { glaze: pol === 'culture' });
+  // Row 2 (-103): 滨河茶楼
+  placeWardCluster([[-57,-103,6.8,5.2,0],[-73,-103,7.0,5.2,0]], {});
+  // Row 3 (-124..-168): 丝织与江南居民大坊
+  placeWardCluster([
+    [-56,-125,6.8,5.4,0],[-67,-125,7.0,5.4,0],[-77,-125,6.4,5.4,0],
+    [-56,-146,6.6,5.6,Math.PI/2],[-75,-146,6.8,5.6,-Math.PI/2],
+    [-56,-166,6.8,5.4,0],[-67,-166,7.0,5.4,0],[-77,-166,6.4,5.4,0]
+  ], { glaze: pol === 'culture' });
+  b.tree(-66, 0.16, -148, 1.25, 'pine');
+
+  // 【坊群3：大宋中央银号、军器监高炉群与官仓织造局】(Col 2: x = +8..+42)
+  // Row 0 (-25): 大宋中央银号 (+26,-25) + 商号
+  b.songHall(26, 0.15, -25, 11.6, 7.6, 2.8, 2, P.TILE, P.WHITE, Math.PI/2, { platH:0.7 });
+  placeWardCluster([[38,-25,6.4,5.4,0]], {});
+  // Row 1 (-58..-90): 军器监总署 (+26,-82) + 双焦炭高炉 + 铜炮架 + 兵工砖厂！
+  b.box(26, 0.14, -82, 34, 0.18, 20, P.ROAD_D, M_GROUND);
+  b.songHall(26, 0.15, -82, 13.0, 9.0, 2.9, 1 + (indBoost > 0 ? 1 : 0), P.STEEL_D, P.BRICK_R, Math.PI/2, { platH:0.7 });
+  for (const [fx, fz] of [[14,-77],[14,-87]]) {
+    b.cyl(fx, 2.8, fz, 1.3, 1.9, 5.6, 10, P.BRICK_R, M_BRICK);
+    b.box(fx, 1.15, fz + 1.85, 1.15, 1.25, 0.35, P.FIRE, M_GLOW);
+    b.cyl(fx, 7.2, fz, 0.52, 0.80, 3.8, 10, P.DARK, M_STEEL);
+    b.smokes.push([fx, 9.4, fz]);
+  }
+  b.ellipsoid(14, 0.45, -60, 2.4, 1.1, 1.9, 7, 4, P.DARK, M_GROUND);
+  for (const cz of [-78,-80,-82]) b.beam([36.5, 0.85, cz], [39.2, 0.95, cz], 0.19, P.BRONZE, M_GOLD);
+  placeWardCluster([[25,-59,7.0,5.2,0],[38,-59,6.8,5.2,0],[38,-88,6.2,4.8,0]], { brick: era >= 1 || pol === 'industry', extraFl: indBoost > 0 ? 1 : 0 });
+  // Row 2 (-103): 运河铁冶烟囱作坊
+  placeWardCluster([[14,-103,6.8,5.2,0],[26,-103,7.2,5.2,0],[38,-103,6.8,5.2,0]], { brick: true });
+  for (const cx of [18, 34]) {
+    const chH = 6.2 + era * 1.8;
+    b.cyl(cx, chH*0.5, -105, 0.48, 0.74, chH, 8, P.BRICK_R, M_BRICK);
+    b.smokes.push([cx, chH + 0.6, -105]);
+  }
+  // Row 3 (-124..-168): 大宋官仓与皇家织造坊
+  b.songHall(26, 0.15, -148, 13.4, 8.6, 2.7, 2, P.TILE, P.PLASTER, 0, { platH:0.75 });
+  placeWardCluster([
+    [14,-125,6.8,5.4,0],[26,-125,7.2,5.4,0],[38,-125,6.8,5.4,0],
+    [14,-166,7.0,5.4,0],[26,-166,7.4,5.4,0],[38,-166,6.8,5.4,0]
+  ], { brick: era >= 2 });
+
+  // 【坊群4：市舶司、万邦蕃坊商馆群、钱塘五大码头与殿前司禁军大营】(Col 3: x = +54..+86)
+  // Row 0 (-25): 市舶司总署 (+70,-25)
+  b.songHall(70, 0.15, -25, 11.4, 7.6, 2.7, 2, P.TILE, P.VERM, Math.PI/2, { platH:0.7 });
+  placeWardCluster([[58,-25,6.2,5.2,0],[82,-25,6.2,5.2,0]], {});
+  // Row 1 (-58..-90): 蕃坊异域圆顶商馆群（阿拉伯/波斯/威尼斯）
+  for (const [bx, bz, dc] of [[68,-74,P.LAKE],[68,-86,P.TILE_G]]) {
+    b.box(bx, 2.1, bz, 8.8, 4.0, 8.0, P.WHITE, M_BRICK);
+    b.box(bx, 1.6, bz + 4.1, 2.4, 2.5, 0.32, P.GLOW, M_WIN);
+    b.ellipsoid(bx, 4.6, bz, 3.1, 2.5, 3.1, 14, 8, dc, M_ROOF);
+    b.cyl(bx, 7.3, bz, 0.04, 0.18, 1.3, 6, P.GOLD, M_GOLD);
+  }
+  placeWardCluster([[58,-59,6.6,5.2,0],[81,-59,6.6,5.2,0],[81,-78,6.6,5.4,Math.PI/2]], { extraFl: tradeBoost });
+  // Row 2 (-103): 钱塘船材工场
+  placeWardCluster([[60,-103,7.2,5.2,0],[78,-103,7.2,5.2,0]], { brick: true });
+
+  // 钱塘江五大巨型木码头 + 双造船龙门架 + 停泊巨舰！
+  for (const pz of [-28, -68, -94, -132, -156]) {
+    b.box(116, 0.50, pz, 14.0, 0.40, 4.2, P.WOOD, M_PLAIN);
+    for (const px of [112, 117, 122]) for (const dz of [-1.7, 1.7]) {
+      b.cyl(px, 0.35, pz + dz, 0.15, 0.17, 1.3, 6, P.WOOD_D, M_PLAIN);
+    }
+    b.box(113, 1.08, pz - 0.9, 1.4, 0.78, 1.2, P.WOOD_L, M_PLAIN);
+    b.box(115, 0.98, pz + 1.0, 1.2, 0.64, 1.2, P.SAIL, M_CLOTH);
+  }
+  for (const gz of [-62, -74]) {
+    b.cyl(120, 4.5, gz, 0.24, 0.30, 8.8, 6, P.WOOD_D, M_PLAIN);
+    b.cyl(131, 4.5, gz, 0.24, 0.30, 8.8, 6, P.WOOD_D, M_PLAIN);
+    b.box(125.5, 8.8, gz, 11.6, 0.48, 0.48, P.WOOD_D, M_PLAIN);
+  }
+  b.box(125.5, 9.0, -68, 0.45, 0.45, 13.0, P.GOLD, M_GOLD);
+  b.dockWarship(126, 0.15, -68, 0.12, era >= 3);
+  if (prosp >= 40) b.dockWarship(128, 0.15, -94, -0.14, era >= 3 && pol === 'industry');
+  if (prosp >= 60) b.dockWarship(127, 0.15, -136, 0.08, era >= 3);
+
+  // Row 3 (-139..-171): 殿前司禁军大营（四面完整木栅寨墙，唯留南门 x=70, z=-139 与路网连通！）
+  b.box(70, 0.22, -155, 32, 0.36, 32, P.ROAD_D, M_GROUND);
+  for (let px = 54; px <= 86; px += 2.2) {
+    if (Math.abs(px - 70) > 3.6) b.cyl(px, 1.2, -139, 0.04, 0.17, 2.4, 5, P.WOOD_D, M_PLAIN);
+    b.cyl(px, 1.2, -171, 0.04, 0.17, 2.4, 5, P.WOOD_D, M_PLAIN);
+  }
+  for (let pz = -171; pz <= -139; pz += 2.2) {
+    b.cyl(54, 1.2, pz, 0.04, 0.17, 2.4, 5, P.WOOD_D, M_PLAIN);
+    b.cyl(86, 1.2, pz, 0.04, 0.17, 2.4, 5, P.WOOD_D, M_PLAIN);
+  }
+  for (const [wx, wz] of [[54,-139],[86,-139],[54,-171],[86,-171]]) {
+    b.box(wx, 2.5, wz, 2.6, 4.8, 2.6, P.WOOD, M_PLAIN);
+    b.songRoof(wx, 4.9, wz, 3.2, 3.2, 1.15, P.TILE, P.GOLD, 0, false, true);
+  }
+  b.songHall(70, 0.35, -164, 12.6, 6.6, 2.7, 1, P.TILE, P.VERM, 0, { platH:0.95 });
+  for (const [tx, tz] of [[60,-145],[60,-153],[60,-161],[80,-145],[80,-153],[80,-161]]) {
+    b.cyl(tx, 1.55, tz, 0.20, 2.45, 2.75, 8, P.SAIL, M_CLOTH);
+    b.cyl(tx, 3.25, tz, 0.05, 0.16, 1.0, 6, P.GOLD, M_GOLD);
+  }
+  for (const [fx, fz] of [[66,-142],[74,-142],[66,-156],[74,-156]]) {
+    b.cyl(fx, 2.6, fz, 0.06, 0.08, 5.0, 5, P.WOOD_D, M_PLAIN);
+    b.box(fx + 0.78, 4.2, fz, 1.5, 1.08, 0.08, P.CRIM, M_CLOTH);
+    b.box(fx + 0.78, 4.2, fz, 0.45, 0.45, 0.12, P.GOLD, M_GOLD);
+  }
+
+  // 城周与城北林荫古树点缀（避开所有道路！）
+  for (const [tx, tz, st] of [
+    [-16,-8,'sakura'],[16,-8,'sakura'],[-40,-8,'pine'],[40,-8,'pine'],
+    [-70,-8,'willow'],[70,-8,'pine'],[-94,-10,'pine'],[98,-10,'pine'],
+    [-70,-186,'pine'],[-24,-186,'sakura'],[24,-186,'pine'],[70,-186,'pine'],
+    [-56,-186,'willow'],[56,-186,'pine'],[-14,-186,'sakura'],[14,-186,'sakura']
+  ]) b.tree(tx, 0.15, tz, 1.2, st);
+
+  return b;
+}
+
+// ============================================================================
+// 4. 动态生物与角色系统（皇帝主角 + 名臣四时段作息 + 市井百姓 + 西湖画舫 + 天空飞艇）
+// ============================================================================
+const FAMOUS_NPCS = [
+  { id:'meng', name:'孟珙', title:'京湖制置使', col:P.STEEL, helm:P.GOLD,
+    sched:[{x:-4,z:56,say:'陛下！襄阳急报，蒙军正集结回回炮，臣请拨军器监火炮增援汉水！'}, {x:-26,z:56,say:'臣正在枢密院推演北伐中原沙盘，步人甲与背嵬骑配合可破铁骑！'}, {x:32,z:14,say:'酉时臣在东翼演武场督训禁军枪阵，练兵千日，用兵一时！'}, {x:70,z:-148,say:'夜巡殿前司大营，士气高昂，只待陛下誓师渡江！'}] },
+  { id:'qin', name:'秦九韶', title:'大宋算学与格物宗师', col:P.SONG_B, helm:P.WHITE,
+    sched:[{x:28,z:32,say:'（未去早朝）陛下恕罪！臣彻夜推演《数书九章》弹道算式，新式火炮射程可增三成！'}, {x:28,z:32,say:'天工格物阁扩建后，臣可将水密隔舱与蒸汽机联动试验！'}, {x:48,z:-76,say:'臣来军器监督造铜模铸炮，焦炭高炉已全速炼钢！'}, {x:28,z:32,say:'亥时灯下最宜治学，陛下若拨专款，今年便可点亮新科技！'}] },
+  { id:'xie', name:'谢皇后', title:'中宫皇后', col:P.VERM, helm:P.GOLD,
+    sched:[{x:-16,z:14,say:'陛下早朝辛苦，臣妾已在坤宁殿备好龙井与安神参茶。'}, {x:-30,z:22,say:'今日御花园荷花初绽，陛下理政之余不妨过曲桥来澄碧亭小憩片刻。'}, {x:-16,z:14,say:'后宫诸事井然，杨太后听闻前线捷报亦甚是欣慰。'}, {x:-4,z:14,say:'夜深露重，请陛下早些回福宁殿安歇，保重龙体。'}] },
+  { id:'liu', name:'柳如眉', title:'樊楼东家', col:P.SAKURA, helm:P.GOLD,
+    sched:[{x:-46,z:-74,say:'清河坊刚开早市，南北客商都在打听朝廷今年市舶税率呢。'}, {x:-46,z:-74,say:'客官里边请！楼上正唱新词，南洋来的波斯商客出手阔绰得很！'}, {x:-46,z:-74,say:'酉时灯笼一亮，清河坊与瓦舍戏楼便如不夜之城！'}, {x:-46,z:-74,say:'夜半酒客多吐真言——听闻城东牙行有人私抬粮价，公子可要留心。'}] },
+  { id:'wen', name:'文天祥', title:'太学才俊', col:P.WHITE, helm:P.DARK,
+    sched:[{x:-86,z:-76,say:'太学诸生晨读经史，闻陛下励精图治，皆愿投笔从戎、克复神州！'}, {x:-124,z:-48,say:'断桥烟雨，西湖如画，然中原父老尚在涂炭，臣愿为陛下牧守北疆！'}, {x:-86,z:-76,say:'重文休养之下，活字印书坊日出千卷，天下才俊尽归临安！'}, {x:-86,z:-76,say:'书院夜灯长明，愿大宋文治武功远迈汉唐！'}] },
+  { id:'lin', name:'林挽澜', title:'皇家船坞总管', col:P.LAKE, helm:P.BRONZE,
+    sched:[{x:92,z:-68,say:'陛下请看！新下水的水密隔舱远洋福船抗风浪极佳，可直抵马六甲与天竺！'}, {x:92,z:-68,say:'钱塘江潮正盛，五大码头与干船坞昼夜赶工，待钢铁突破便造蒸汽铁甲巨舰！'}, {x:92,z:-82,say:'蕃坊刚靠岸三艘阿拉伯香料船，市舶司今日收银颇丰！'}, {x:92,z:-68,say:'江畔灯塔已亮，夜间船坞炉火不熄，护我大宋海疆！'}] }
+];
+
+// 120 位严格沿 ROAD_SEGS 道路与石拱桥漫步的皇城侍卫/文武官员/临安百姓！
+const CITIZENS = [];
+(function initCitizens() {
+  let s = 1234099;
+  const rnd = () => { s = (s*1664525+1013904223)>>>0; return s/4294967296; };
+  const palaceSegs = [], citySegs = [];
+  ROAD_SEGS.forEach((sg, idx) => {
+    const na = ROAD_NODES[sg.a], nb = ROAD_NODES[sg.b];
+    if (na.area === 'palace' && nb.area === 'palace') palaceSegs.push(idx);
+    else if (sg.kind !== 'gate') citySegs.push(idx);
+  });
+  for (let i = 0; i < 120; i++) {
+    const inPalace = i < 24;
+    const pool = inPalace ? palaceSegs : citySegs;
+    const segIdx = pool[Math.floor(rnd() * pool.length)];
+    const sg = ROAD_SEGS[segIdx];
+    const dir = rnd() < 0.5 ? 1 : -1;
+    const fromNode = dir > 0 ? sg.a : sg.b;
+    const toNode   = dir > 0 ? sg.b : sg.a;
+    const t = rnd();
+    const lane = (rnd() - 0.5) * Math.min(2.2, sg.w * 0.9);
+    const col = inPalace ? (i%2===0 ? P.VERM : P.SONG_B) : ([P.WHITE, P.SONG_B, P.WOOD_L, P.SAKURA, P.LAKE, P.PLASTER][i%6]);
+    const na = ROAD_NODES[fromNode], nb = ROAD_NODES[toNode];
+    const dx = nb.x - na.x, dz = nb.z - na.z, len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    CITIZENS.push({
+      fromNode, toNode, segIdx, t, lane,
+      speed: 0.14 + rnd() * 0.12,
+      x: na.x + dx*t + nx*lane, z: na.z + dz*t + nz*lane,
+      yaw: Math.atan2(dx, dz),
+      phase: rnd()*6.28, col, inPalace,
+      _rnd: (i * 2654435761) >>> 0
+    });
+  }
+})();
+
+function stepCitizensOnRoads() {
+  for (const c of CITIZENS) {
+    const na = ROAD_NODES[c.fromNode], nb = ROAD_NODES[c.toNode];
+    const dx = nb.x - na.x, dz = nb.z - na.z, len = Math.hypot(dx, dz) || 1;
+    c.t += c.speed / len;
+    if (c.t >= 1.0) {
+      const cur = c.toNode;
+      const prev = c.fromNode;
+      const adjs = ROAD_ADJ[cur].filter(e => {
+        const dst = ROAD_NODES[e.to];
+        // 宫内人物保持在宫内，市井百姓不随意私闯皇城或禁军大营
+        if (c.inPalace) return dst.area === 'palace';
+        return dst.area !== 'palace' && dst.id !== 'camp_in';
+      });
+      const nonBack = adjs.filter(e => e.to !== prev);
+      const choices = nonBack.length > 0 ? nonBack : adjs;
+      if (choices.length > 0) {
+        c._rnd = (c._rnd * 1664525 + 1013904223) >>> 0;
+        const pick = choices[c._rnd % choices.length];
+        c.fromNode = cur;
+        c.toNode = pick.to;
+        c.segIdx = pick.seg;
+        c.t = 0.0;
+        const sg = ROAD_SEGS[c.segIdx];
+        c.lane = Math.max(-sg.w * 0.48, Math.min(sg.w * 0.48, c.lane));
+      } else {
+        c.fromNode = cur; c.toNode = prev; c.t = 0.0;
+      }
+    }
+    const a2 = ROAD_NODES[c.fromNode], b2 = ROAD_NODES[c.toNode];
+    const dx2 = b2.x - a2.x, dz2 = b2.z - a2.z, l2 = Math.hypot(dx2, dz2) || 1;
+    const nx = -dz2 / l2, nz = dx2 / l2;
+    const sg = ROAD_SEGS[c.segIdx];
+    const effLane = sg.kind === 'bridge' ? c.lane * 0.45 : c.lane;
+    c.x = a2.x + dx2 * c.t + nx * effLane;
+    c.z = a2.z + dz2 * c.t + nz * effLane;
+    c.yaw = Math.atan2(dx2, dz2);
+  }
+}
+
+function terrainHeightAt(x, z) {
+  const isB = STATE.palaceMode === 'bianjing';
+  const h1 = isB ? 0.6 : 1.8, h2 = isB ? 1.0 : 4.0, h3 = isB ? 1.4 : 6.4;
+  // 凤凰山皇城三级台地与石阶平滑过渡
+  if (x > -56.5 && x < 56.5 && z > -1 && z < 112) {
+    // 御花园曲桥拱高
+    if (x > -35.2 && x < -28.4 && Math.abs(z - 22) < 1.8) {
+      const u = (x - (-31.8)) / 6.2;
+      return h1 + 0.52 + Math.cos(u * Math.PI) * 1.65;
+    }
+    if (z >= 78) return h3;
+    if (z >= 74) return h2 + (h3 - h2) * ((z - 74) / 4.0);
+    if (z >= 44) return h2;
+    if (z >= 40) return h1 + (h2 - h1) * ((z - 40) / 4.0);
+    return h1;
+  }
+  // 13 座石拱桥精确拱面高度（人走过石拱桥时真实沿拱面起伏！）
+  for (const br of BRIDGES) {
+    const dx = x - br.x, dz = z - br.z;
+    const co = Math.cos(-br.rot), si = Math.sin(-br.rot);
+    const lx = dx*co - dz*si, lz = dx*si + dz*co;
+    if (Math.abs(lx) <= br.len * 0.52 && Math.abs(lz) <= br.w * 0.56) {
+      const t = Math.max(-0.5, Math.min(0.5, lx / br.len));
+      return 0.52 + Math.cos(t * Math.PI) * 1.85;
+    }
+  }
+  // 苏堤路面略高于湖面
+  if (x < -100 && Math.abs(z + 48) < 2.6) return 0.68;
+  return 0.24;
+}
+
+function buildDynamicActorsMesh(tSec) {
+  const b = makeSceneBuilder();
+  const pushPerson = (x, y, z, yaw, bodyCol, hatCol, opts = {}) => {
+    const isEmp = !!opts.isEmp, moving = !!opts.moving, phase = opts.phase || 0;
+    const bob = moving ? Math.abs(Math.sin(phase*7.0))*0.15 : Math.sin(tSec*2.4 + phase)*0.025;
+    const sc = isEmp ? 1.24 : (opts.famous ? 1.08 : 0.92);
+    const seg = (isEmp || opts.famous) ? 8 : 6;
+    const co = Math.cos(yaw), si = Math.sin(yaw);
+    const R = (lx, ly, lz) => [x + lx*co - lz*si, y + ly + bob, z + lx*si + lz*co];
+    b.cyl(x, y + 0.04, z, 0.56*sc, 0.60*sc, 0.05, seg, P.DARK, M_PLAIN);
+    b.cyl(x, y + 0.92*sc + bob, z, 0.34*sc, 0.52*sc, 1.52*sc, seg, bodyCol, M_CLOTH);
+    b.cyl(x, y + 1.04*sc + bob, z, 0.42*sc, 0.44*sc, 0.20*sc, seg, isEmp ? P.GOLD : P.WOOD_D, isEmp ? M_GOLD : M_PLAIN);
+    const swing = moving ? Math.sin(phase*7.0)*0.22 : 0;
+    for (const side of [-1, 1]) {
+      const sp = R(side*0.42*sc, 1.12*sc, side*swing*sc);
+      b.box(sp[0], sp[1], sp[2], 0.22*sc, 0.68*sc, 0.28*sc, bodyCol, M_CLOTH, yaw);
+    }
+    b.ellipsoid(x, y + 1.98*sc + bob, z, 0.33*sc, 0.36*sc, 0.33*sc, seg, 4, P.SKIN, M_PLAIN);
+    b.cyl(x, y + 2.32*sc + bob, z, 0.30*sc, 0.36*sc, 0.32*sc, seg, hatCol, isEmp ? M_GOLD : M_PLAIN);
+    if (opts.winged || (isEmp && STATE.outfit === 'dragon')) {
+      const wp = R(0, 2.34*sc, 0);
+      b.box(wp[0], wp[1], wp[2], 1.42*sc, 0.08*sc, 0.14*sc, isEmp ? P.GOLD : P.DARK, isEmp ? M_GOLD : M_PLAIN, yaw);
+    }
+    if (isEmp && STATE.outfit === 'dragon') {
+      const um = R(-1.05, 0, -0.55);
+      b.cyl(um[0], y + 2.15, um[2], 0.05, 0.06, 4.2, 6, P.WOOD_D, M_PLAIN);
+      b.cyl(um[0], y + 4.30, um[2], 0.18, 1.38, 0.62, 10, P.GOLD, M_GOLD);
+      b.cyl(um[0], y + 3.92, um[2], 1.32, 1.32, 0.16, 10, P.CRIM, M_CLOTH);
+    }
+  };
+
+  // 1. 皇帝主角 + 龙袍仪仗近卫（始终沿道路/石桥跟随）
+  const empY = terrainHeightAt(EMP.x, EMP.z);
+  const isDragon = (STATE.outfit === 'dragon');
+  pushPerson(EMP.x, empY, EMP.z, EMP.yaw, isDragon ? P.GOLD : P.SONG_B, isDragon ? P.GOLD : P.WHITE, { isEmp:true, moving:EMP.moving, phase:EMP.walkPhase });
+  if (isDragon) {
+    const co = Math.cos(EMP.yaw), si = Math.sin(EMP.yaw);
+    for (const side of [-1.25, 1.25]) {
+      const gx = EMP.x + side*co - (-1.6)*si, gz = EMP.z + side*si + (-1.6)*co;
+      const gy = terrainHeightAt(gx, gz);
+      pushPerson(gx, gy, gz, EMP.yaw, P.CRIM, P.STEEL, { moving:EMP.moving, phase:EMP.walkPhase + side });
+      b.cyl(gx + side*0.35, gy + 1.85, gz, 0.04, 0.05, 3.6, 4, P.WOOD_D, M_PLAIN);
+      b.cyl(gx + side*0.35, gy + 3.75, gz, 0.02, 0.14, 0.52, 4, P.STEEL, M_STEEL);
+    }
+  }
+
+  // 2. 6 位历史名臣与后宫 NPC（全部立于合法道路节点！）
+  for (const n of FAMOUS_NPCS) {
+    const sc = n.sched[STATE.timeIdx];
+    const winged = (n.id === 'meng' || n.id === 'qin' || n.id === 'wen');
+    pushPerson(sc.x, terrainHeightAt(sc.x, sc.z), sc.z, Math.PI, n.col, n.helm, { famous:true, winged, phase:sc.x });
+  }
+
+  // 3. 120 位严格沿道路与石桥漫步的官民（密度随繁荣度自动伸缩！）
+  const visCount = Math.min(CITIZENS.length, Math.max(30, Math.floor(CITIZENS.length * (0.28 + STATE.prosperity / 115))));
+  for (let i = 0; i < visCount; i++) {
+    const c = CITIZENS[i];
+    pushPerson(c.x, terrainHeightAt(c.x, c.z), c.z, c.yaw, c.col, c.inPalace ? P.DARK : P.WOOD_D, { moving:true, winged:c.inPalace, phase:tSec + c.phase });
+  }
+
+  // 4. 西湖精雕画舫游船（南北两湖区开阔水域游弋，绝不触碰苏堤断桥！）
+  const boatN = 4 + Math.floor(STATE.prosperity / 25);
+  for (let i = 0; i < boatN; i++) {
+    const northBasin = (i % 2 === 0);
+    const a = tSec * 0.16 + i * 1.35;
+    const cx = northBasin ? -145 : -138;
+    const cz = northBasin ? -120 : 12;
+    const rx = northBasin ? 28 : 22, rz = northBasin ? 40 : 22;
+    const bx = cx + Math.cos(a) * rx, bz = cz + Math.sin(a * 0.85) * rz;
+    const yaw = Math.atan2(-Math.sin(a)*rx, Math.cos(a*0.85)*rz*0.85);
+    const co = Math.cos(yaw), si = Math.sin(yaw);
+    const R = (lx, ly, lz) => [bx + lx*co - lz*si, ly, bz + lx*si + lz*co];
+    b.box(bx, 0.38, bz, 1.75, 0.44, 4.4, P.WOOD, M_PLAIN, yaw, 0.88);
+    const prow = R(0, 0.62, 2.45); b.box(prow[0], prow[1], prow[2], 0.95, 0.48, 1.15, P.VERM, M_PLAIN, yaw, 0.45);
+    b.box(bx, 0.96, bz - 0.15, 1.38, 0.82, 2.35, P.VERM, M_PLAIN, yaw);
+    b.box(bx, 0.98, bz - 0.15, 1.44, 0.46, 1.85, P.GLOW, M_WIN, yaw);
+    b.songRoof(bx, 1.36, bz - 0.15, 1.65, 2.65, 0.62, P.TILE, P.GOLD, yaw, true, true);
+    const lp = R(0, 1.18, 2.15); b.palaceLantern(lp[0], lp[1], lp[2], 0.45);
+  }
+
+  // 5. 钱塘江巡航远洋福船 / 铁甲巨舰
+  for (let i = 0; i < 4; i++) {
+    const sz = ((tSec * 2.8 + i * 78) % 310) - 195;
+    b.dockWarship(148 + (i%2)*14, 0.15, sz, 0, STATE.eraIdx >= 3 && i < 2);
+  }
+
+  // 6. 军器监高炉、格物阁锅炉与铁甲舰烟囱动态升腾白烟羽！
+  for (let si = 0; si < cachedSmokes.length; si++) {
+    const [sx, sy, sz] = cachedSmokes[si];
+    for (let k = 0; k < 3; k++) {
+      const p = (tSec * 0.42 + si * 0.37 + k / 3) % 1.0;
+      const rad = 0.42 + p * 1.05;
+      const ox = sx + Math.sin(tSec * 1.4 + k * 2.1 + si) * (0.4 + p * 1.6) + p * 1.2;
+      const oy = sy + p * 5.2;
+      const oz = sz + p * 1.0;
+      b.ellipsoid(ox, oy, oz, rad, rad * 0.72, rad, 6, 4, P.SMOKE, M_PLAIN);
+    }
+  }
+
+  // 7. 时代Ⅲ/Ⅳ 空中“镇海号”精雕大宋蒸汽飞艇缓缓巡航五倍临安全城上空！
+  if (STATE.eraIdx >= 2 || STATE.exp.airtower >= 3) {
+    const a = tSec * 0.12;
+    const fx = Math.cos(a) * 92, fz = -46 + Math.sin(a) * 86;
+    const vx = -Math.sin(a) * 92, vz = Math.cos(a) * 86;
+    const fy = 28.0 + Math.sin(tSec * 1.3) * 0.8;
+    b.airshipMesh(fx, fy, fz, Math.atan2(vx, vz), 1.0);
+  }
+
+  return b;
+}
+
+// ============================================================================
+// 5. WebGL 1024×1024 软阴影 + 物理线性 PBR + ACES 色调映射渲染器
+// ============================================================================
+const glCanvas = document.getElementById('glCanvas');
+const hudCanvas = document.getElementById('hudCanvas');
+const hctx = hudCanvas.getContext('2d');
+const gl = glCanvas.getContext('webgl', { alpha: true, antialias: true, preserveDrawingBuffer: true });
+
+const VS_SH = `
+  attribute vec3 aPos; uniform mat4 uLightMVP; varying float vD;
+  void main() { vec4 p = uLightMVP * vec4(aPos, 1.0); gl_Position = p; vD = p.z / p.w * 0.5 + 0.5; }
+`;
+const FS_SH = `
+  precision highp float; varying float vD;
+  vec4 pack(float d) { vec4 b=vec4(16777216.0,65536.0,256.0,1.0); vec4 r=fract(d*b); r-=r.xxyz*vec4(0.0,1.0/256.0,1.0/256.0,1.0/256.0); return r; }
+  void main() { gl_FragColor = pack(clamp(vD, 0.0, 1.0)); }
+`;
+const VS_MAIN = `
+  attribute vec3 aPos; attribute vec3 aNorm; attribute vec3 aCol; attribute vec2 aMeta;
+  uniform mat4 uMVP; uniform mat4 uLightMVP; uniform float uTime;
+  varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec2 vM; varying vec4 vL;
+  void main() {
+    vec3 p = aPos;
+    if (abs(aMeta.x - 7.0) < 0.3 && p.y > 2.4) p.x += sin(uTime * 3.2 + p.z * 0.8) * 0.08;
+    vW = p; vN = normalize(aNorm); vC = aCol; vM = aMeta;
+    vL = uLightMVP * vec4(p, 1.0);
+    gl_Position = uMVP * vec4(p, 1.0);
+  }
+`;
+const FS_MAIN = `
+  precision highp float;
+  uniform sampler2D uShadowMap;
+  uniform vec3 uLightDir, uCamPos, uSunCol, uAmbSky, uAmbGnd, uFogCol;
+  uniform float uGlowBoost, uTime;
+  varying vec3 vW, vN, vC; varying vec2 vM; varying vec4 vL;
+
+  float unpack(vec4 rgba) { return dot(rgba, vec4(1.0/16777216.0, 1.0/65536.0, 1.0/256.0, 1.0)); }
+  float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+  float shadowPCF(vec4 lp, float ndl) {
+    vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
+    if (p.x < 0.01 || p.x > 0.99 || p.y < 0.01 || p.y > 0.99 || p.z > 0.99) return 1.0;
+    float bias = max(0.004 * (1.0 - ndl), 0.0012);
+    float s = 0.0, t = 1.0 / 2048.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+      float d = unpack(texture2D(uShadowMap, p.xy + vec2(float(x), float(y)) * t));
+      s += (p.z - bias > d) ? 0.44 : 1.0;
+    }
+    return s / 9.0;
+  }
+
+  void main() {
+    vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+    vec3 L = normalize(uLightDir);
+    vec3 V = normalize(uCamPos - vW);
+    vec3 H = normalize(L + V);
+    float mat = vM.x, ao = vM.y;
+    vec3 base = vC;
+    float specP = 24.0, specI = 0.10, metal = 0.0;
+
+    if (abs(mat - 1.0) < 0.3) { // BRICK: 宋代工字青砖/汉白玉石砌缝
+      float row = floor(vW.y * 2.4);
+      float bx = fract((vW.x + vW.z) * 1.15 + mod(row, 2.0) * 0.5);
+      float by = fract(vW.y * 2.4);
+      float m = smoothstep(0.0, 0.07, bx) * smoothstep(0.0, 0.09, by);
+      float n = vnoise(vW.xz * 0.6 + vW.y * 0.4);
+      base *= (0.85 + m * 0.13) * (0.94 + n * 0.12);
+      specI = 0.12;
+    } else if (abs(mat - 2.0) < 0.3) { // ROOF: 宋代青黛筒瓦棱纹 + 横向瓦垄
+      float u = (abs(N.x) > abs(N.z)) ? vW.z : vW.x;
+      float rib = sin(u * 7.8) * 0.5 + 0.5;
+      float row = fract(vW.y * 3.2);
+      float stepSh = 0.92 + smoothstep(0.0, 0.18, row) * 0.08;
+      base *= (0.84 + rib * 0.22) * stepSh;
+      specP = 42.0; specI = 0.32;
+    } else if (abs(mat - 3.0) < 0.3) { // WATER: 西湖钱塘碧波微澜
+      float w1 = sin(vW.x * 0.48 + uTime * 1.7) * cos(vW.z * 0.45 - uTime * 1.4);
+      float w2 = sin(vW.x * 1.15 - vW.z * 1.05 + uTime * 2.2);
+      float n = vnoise(vW.xz * 0.28 + vec2(uTime * 0.15, -uTime * 0.12));
+      base += vec3(0.02, 0.08, 0.10) * (w1 * 0.5 + 0.5) + vec3(0.03, 0.06, 0.07) * max(w2, 0.0) + (n - 0.5) * 0.04;
+      N = normalize(N + vec3(w1 * 0.07 + (n-0.5)*0.04, 0.0, w2 * 0.07));
+      specP = 96.0; specI = 0.82;
+    } else if (abs(mat - 4.0) < 0.3) { // GOLD: 鎏金鸱吻与铜鼎
+      specP = 72.0; specI = 0.94; metal = 0.86;
+    } else if (abs(mat - 5.0) < 0.3) { // GLOW: 宫灯/红灯笼暖焰
+      float pulse = 0.93 + 0.08 * sin(uTime * 4.5 + vW.x * 0.8 + vW.z * 0.8);
+      vec3 gCol = base * (1.15 + min(uGlowBoost, 3.2) * 0.42) * pulse;
+      gl_FragColor = vec4(pow(aces(gCol), vec3(1.0 / 2.2)), 1.0);
+      return;
+    } else if (abs(mat - 9.0) < 0.3) { // WIN: 宋代木格扇花窗（深木窗棂 + 暖烛窗纸）
+      float u = (abs(N.x) > abs(N.z)) ? vW.z : vW.x;
+      float gx = abs(fract(u * 2.6) - 0.5);
+      float gy = abs(fract(vW.y * 2.6) - 0.5);
+      float mullion = step(0.41, gx) + step(0.40, gy);
+      if (mullion > 0.5) {
+        base = vec3(0.24, 0.15, 0.09);
+      } else {
+        float nightF = clamp((uGlowBoost - 0.45) / 2.6, 0.0, 1.0);
+        float paperGrad = 0.84 + 0.18 * sin(vW.y * 3.1 + u * 1.4);
+        vec3 dayPaper = vec3(0.74, 0.64, 0.48) * paperGrad;
+        vec3 litPaper = vec3(1.25, 0.72, 0.24) * (0.92 + 0.08 * sin(uTime * 3.5 + u)) * paperGrad;
+        vec3 winCol = mix(dayPaper, litPaper * (0.95 + nightF * 0.65), 0.28 + nightF * 0.72);
+        if (nightF > 0.25) {
+          gl_FragColor = vec4(pow(aces(winCol), vec3(1.0 / 2.2)), 1.0);
+          return;
+        }
+        base = winCol;
+      }
+    } else if (abs(mat - 6.0) < 0.3) { // GROUND: 江南青绿水墨大地 + 细腻石纹（无方块网格！）
+      float n1 = vnoise(vW.xz * 0.14);
+      float n2 = vnoise(vW.xz * 0.52);
+      float n3 = vnoise(vW.xz * 1.65);
+      float fbm = n1 * 0.52 + n2 * 0.32 + n3 * 0.16;
+      base *= (0.88 + fbm * 0.22);
+      specI = 0.04;
+    } else if (abs(mat - 8.0) < 0.3) { // STEEL
+      specP = 60.0; specI = 0.74; metal = 0.68;
+    }
+
+    vec3 linBase = pow(max(base, 0.001), vec3(2.2));
+    vec3 linSun  = pow(max(uSunCol, 0.001), vec3(2.0));
+    vec3 linSky  = pow(max(uAmbSky, 0.001), vec3(2.0));
+    vec3 linGnd  = pow(max(uAmbGnd, 0.001), vec3(2.0));
+
+    float ndl = max(dot(N, L), 0.0);
+    float sh  = shadowPCF(vL, ndl);
+    vec3 amb  = mix(linGnd * 0.68, linSky * 0.88, N.y * 0.5 + 0.5) * ao;
+    vec3 specCol = mix(vec3(1.0), linBase * 1.4, metal);
+    float spec = pow(max(dot(N, H), 0.0), specP) * specI * sh;
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+    vec3 lit  = linBase * (amb + linSun * ndl * sh * 1.36) + linSun * specCol * spec + linSky * fres * 0.14 * ao;
+    vec3 col  = pow(aces(lit * 1.05), vec3(1.0 / 2.2));
+    // 江南远景水墨空气透视雾效（适配 5 倍宏城全景视距）
+    float dist = length(uCamPos - vW);
+    float fogF = smoothstep(320.0, 740.0, dist) * 0.40;
+    gl_FragColor = vec4(mix(col, uFogCol, fogF), 1.0);
+  }
+`;
+
+function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh)); return sh; }
+function link(vs, fs) { const pr = gl.createProgram(); gl.attachShader(pr, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); return pr; }
+const shProg = link(VS_SH, FS_SH);
+const mnProg = link(VS_MAIN, FS_MAIN);
+
+const SH_SZ = 2048;
+const shTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, shTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SH_SZ, SH_SZ, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const shFBO = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, shFBO);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shTex, 0);
+const shRB = gl.createRenderbuffer();
+gl.bindRenderbuffer(gl.RENDERBUFFER, shRB);
+gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SH_SZ, SH_SZ);
+gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shRB);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+function mat4Persp(fov, asp, n, f) { const t = 1/Math.tan(fov/2), nf = 1/(n-f); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4Ortho(l, r, b, t, n, f) { return new Float32Array([2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]); }
+function mat4Look(e, t, u) {
+  let zx=e[0]-t[0], zy=e[1]-t[1], zz=e[2]-t[2], zl=Math.hypot(zx,zy,zz); zx/=zl; zy/=zl; zz/=zl;
+  let xx=u[1]*zz-u[2]*zy, xy=u[2]*zx-u[0]*zz, xz=u[0]*zy-u[1]*zx, xl=Math.hypot(xx,xy,xz); xx/=xl; xy/=xl; xz/=xl;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let i=0;i<4;i++) for (let j=0;j<4;j++) o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];
+  return o;
+}
+function project3D(m, x, y, z, w, h) {
+  const cx = m[0]*x+m[4]*y+m[8]*z+m[12], cy = m[1]*x+m[5]*y+m[9]*z+m[13], cw = m[3]*x+m[7]*y+m[11]*z+m[15];
+  if (cw < 0.2) return null;
+  return [(cx/cw*0.5+0.5)*w, (0.5 - cy/cw*0.5)*h, cw];
+}
+
+const staticBuf = { p:gl.createBuffer(), n:gl.createBuffer(), c:gl.createBuffer(), m:gl.createBuffer(), cnt:0 };
+const dynBuf    = { p:gl.createBuffer(), n:gl.createBuffer(), c:gl.createBuffer(), m:gl.createBuffer(), cnt:0 };
+let cachedSmokes = [];
+
+function rebuildWorldGeometry() {
+  const b = buildLinanWorldMesh();
+  cachedSmokes = b.smokes || [];
+  staticBuf.cnt = b.pos.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, staticBuf.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, staticBuf.n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.nrm), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, staticBuf.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.col), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, staticBuf.m); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.meta), gl.STATIC_DRAW);
+  document.getElementById('tri-pill').textContent = `🏯 ${Math.floor(staticBuf.cnt/3).toLocaleString()} 三角面 · 繁荣 ${STATE.prosperity}%`;
+}
+
+// ============================================================================
+// 6. 交互逻辑、UI 面板、固定 HD-2D 俯视视角（沿道路严格避墙避河寻路 + 5倍大城平移缩放）
+// ============================================================================
+const FIXED_YAW   = 0.0;   // 锁定正轴向南仰望凤凰山大内与十里御街（严整宋画中轴 HD-2D 透视）
+const FIXED_PITCH = 0.74;  // 固定 ~42.5° 俯视倾角（开阔宏观鸟瞰，兼顾建筑细节与街巷全貌）
+const CAM_FOV_RAD = 38 * Math.PI / 180;
+const CAM = { x:0, y:3, z:12, tx:0, ty:3, tz:12, yaw:FIXED_YAW, pitch:FIXED_PITCH, dist:132, tdist:132 };
+let W = 1280, H = 720, tick = 0, lastMVP = null;
+const keys = {};
+
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function openDialogue(who, txt, acts = []) {
+  document.getElementById('dlg-who').textContent = who;
+  document.getElementById('dlg-txt').textContent = txt;
+  const a = document.getElementById('dlg-acts'); a.innerHTML = '';
+  for (const act of acts) {
+    const btn = document.createElement('button'); btn.className = act.cls || 'jade'; btn.textContent = act.label;
+    btn.onclick = () => { act.fn(); }; a.appendChild(btn);
+  }
+  document.getElementById('dialogue-box').classList.add('show');
+}
+function closeDialogue() { document.getElementById('dialogue-box').classList.remove('show'); }
+
+function setCamMode(mode) {
+  STATE.camMode = mode;
+  const btn = document.getElementById('btn-cam');
+  btn.textContent = mode === 'follow' ? '🎮 锁定跟随皇帝' : '🗺️ 自由平移全景';
+  btn.classList.toggle('active', mode === 'follow');
+}
+
+function routeEmperorTo(gx, gz) {
+  const path = findRoadPath(EMP.x, EMP.z, gx, gz);
+  if (path.length > 0) {
+    EMP.path = path;
+    const last = path[path.length - 1];
+    EMP.tx = last[0]; EMP.tz = last[1];
+  }
+}
+
+function walkToZone(id) {
+  const z = ZONES[id]; if (!z) return;
+  routeEmperorTo(z.rx ?? z.x, z.rz ?? z.z);
+  CAM.tx = z.x; CAM.tz = z.z;
+  CAM.ty = terrainHeightAt(z.x, z.z) + 2.0;
+  if (CAM.tdist > 175) { CAM.tdist = 132; }
+  document.getElementById('loc-pill').textContent = '📍 ' + z.name;
+  const acts = [];
+  if (id === 'funing') acts.push({ label:'👘 屏风一键换装（龙袍 ↔ 微服便服）', fn:() => { toggleOutfit(); closeDialogue(); } });
+  if (id === 'yujie') acts.push({ label:'📜 颁布新政贴上皇榜', fn:() => { STATE.prosperity = Math.min(100, STATE.prosperity + 8); rebuildWorldGeometry(); renderRightPanel(); showToast('📜 御旨已张贴十里御街皇榜，临安繁荣度 +8%！'); closeDialogue(); } });
+  if (id === 'qinghe' && STATE.outfit === 'incognito') acts.push({ label:'🕵️ 召皇城司沈墨查办贪墨 (+400银)', fn:() => { STATE.silver += 400; STATE.prosperity = Math.min(100, STATE.prosperity + 6); rebuildWorldGeometry(); renderRightPanel(); showToast('🕵️ 微服查案大获全胜！抄没贪官私产 +400银，清河坊商气大振！'); closeDialogue(); } });
+  acts.push({ label:'知道了', cls:'', fn:closeDialogue });
+  const extra = (id === 'qinghe' && STATE.outfit === 'incognito')
+    ? '【微服私访触发！】茶客低声议论：城东牙行与奸吏勾结克扣军粮，百姓敢怒不敢言！'
+    : (id === 'yujie' ? '【当前皇榜】' + STATE.edictText : z.desc);
+  openDialogue(`🏯 ${z.name} · ${z.npc}`, extra, acts);
+}
+
+function toggleCamMode() {
+  if (STATE.camMode === 'follow') {
+    setCamMode('pan');
+    CAM.tx = 0; CAM.tz = -36; CAM.ty = 2.0; CAM.tdist = 335;
+  } else {
+    setCamMode('follow');
+    CAM.tdist = 132;
+  }
+}
+function toggleOutfit() {
+  STATE.outfit = STATE.outfit === 'dragon' ? 'incognito' : 'dragon';
+  const btn = document.getElementById('btn-outfit');
+  btn.textContent = STATE.outfit === 'dragon' ? '👑 龙袍御驾巡幸' : '🕵️ 便服微服私访';
+  btn.classList.toggle('jade', STATE.outfit === 'incognito');
+  showToast(STATE.outfit === 'dragon' ? '👑 已换回明黄龙袍，御驾仪仗开道！' : '🕵️ 已于福宁殿屏风换作青衫便服，出和宁门可体察真实民情！');
+}
+function cycleTimeOfDay() {
+  STATE.timeIdx = (STATE.timeIdx + 1) % TIMES.length;
+  const tm = TIMES[STATE.timeIdx];
+  document.getElementById('btn-time').textContent = tm.name;
+  document.getElementById('stage').style.background = tm.bg;
+  renderRightPanel();
+  showToast(`已切换至【${tm.name}】，名臣与后宫 NPC 已按作息换岗！`);
+}
+function cycleEra() {
+  STATE.eraIdx = (STATE.eraIdx + 1) % ERAS.length;
+  const er = ERAS[STATE.eraIdx];
+  document.getElementById('btn-era').textContent = er.name;
+  rebuildWorldGeometry(); renderRightPanel();
+  showToast(`${er.name}：${er.desc}`);
+}
+function togglePalaceStyle() {
+  STATE.palaceMode = STATE.palaceMode === 'linan' ? 'bianjing' : 'linan';
+  document.getElementById('btn-bianjing').textContent = STATE.palaceMode === 'linan' ? '🏛️ 临安凤凰山大内' : '👑 汴京北宋新大内';
+  rebuildWorldGeometry();
+  showToast(STATE.palaceMode === 'linan' ? '已切换【临安凤凰山依山叠院皇宫】' : '已切换【收复北方·汴京中轴对称新大内预览】！');
+}
+
+function upgradeExpansion(key, cost) {
+  if (STATE.exp[key] >= 3) return showToast('该皇城奇观已达最高 3 级！');
+  STATE.exp[key]++;
+  STATE.silver = Math.max(0, STATE.silver - cost);
+  rebuildWorldGeometry(); renderRightPanel();
+  showToast(`🏗️ 皇城扩建竣工！对应 3D 殿宇与设施已实时拔地而起！`);
+}
+function setPolicy(p) {
+  STATE.policy = p;
+  const map = { trade:'【重商海贸】减免市舶税，蕃坊与清河坊夜市楼阁自发繁盛！', industry:'【重工强军】补贴煤铁军器监，城东高炉与船坞全速运转！', culture:'【重文休养】兴太学办雅集，西湖画舫书院蔚然成风！', balanced:'【均衡国策】农商工文并举，临安百业兴旺！' };
+  STATE.edictText = map[p];
+  rebuildWorldGeometry(); renderRightPanel();
+  showToast(map[p]);
+}
+function setProsperity(v) {
+  STATE.prosperity = Number(v);
+  rebuildWorldGeometry(); renderRightPanel();
+}
+function switchRightTab(tab) {
+  STATE.rightTab = tab;
+  for (const t of ['palace','city','npc']) document.getElementById('rt-'+t).classList.toggle('active', t === tab);
+  renderRightPanel();
+}
+
+function renderRightPanel() {
+  const body = document.getElementById('right-body');
+  if (STATE.rightTab === 'palace') {
+    const items = [
+      ['tiangong','天工格物阁','科研+15/40/80% · 蒸汽实验室'],
+      ['shumi','枢密院沙盘殿','补给+1 · 军团编制扩张'],
+      ['harem','六宫别院与尚书房','摘星楼 · 皇子太傅槽翻倍'],
+      ['garden','御花园与澄碧亭','曲桥水榭 · 延寿恢复+30%'],
+      ['honglu','万邦鸿胪奇珍殿','外交好感+20 · 万国献宝'],
+      ['airtower','皇城箭楼 / 飞艇塔','3级建成皇家蒸汽飞艇高塔！']
+    ];
+    body.innerHTML = `<div class="card"><h4><span>🏗️ 临安皇城 6 大活态扩建</span><span>💰 ${STATE.silver}银</span></h4>
+      <div style="font-size:10.5px;color:#b9cbd8;margin-bottom:4px;">点击扩建，3D 场景中对应殿宇、水榭、烟囱与皇家飞艇塔会实时生长！</div>
+      ${items.map(([k,nm,ds]) => {
+        const lv = STATE.exp[k];
+        return `<div class="exp-item"><div><div class="nm">${nm} <span class="lv">Lv.${lv}/3</span></div><div style="font-size:9.5px;color:#a5b8c6;">${ds}</div></div>
+        <button ${lv>=3?'disabled style="opacity:0.45"':''} onclick="upgradeExpansion('${k}',300)">${lv>=3?'满级':'扩建'}</button></div>`;
+      }).join('')}</div>`;
+  } else if (STATE.rightTab === 'city') {
+    const stage = STATE.prosperity < 26 ? '萧条歇业态' : (STATE.prosperity < 56 ? '自主建设态（脚手架）' : (STATE.prosperity < 86 ? '繁华鼎盛态（三层夜市）' : '工业奇迹态（高炉/飞艇）'));
+    body.innerHTML = `<div class="card"><h4><span>📈 临安活态生长控制器</span><span>${STATE.prosperity}%</span></h4>
+      <div class="row"><span>当前街景视觉态</span><b>${stage}</b></div>
+      <div class="slider-row"><span style="font-size:10.5px;">繁荣度</span><input type="range" min="15" max="100" value="${STATE.prosperity}" oninput="setProsperity(this.value)" /></div>
+      <div style="display:flex;gap:4px;margin-top:6px;">
+        <button style="flex:1;font-size:10px;" onclick="setProsperity(20)">萧条20%</button>
+        <button style="flex:1;font-size:10px;" onclick="setProsperity(45)">建设45%</button>
+        <button style="flex:1;font-size:10px;" onclick="setProsperity(75)">鼎盛75%</button>
+        <button style="flex:1;font-size:10px;" onclick="setProsperity(98)">奇迹98%</button>
+      </div>
+    </div>
+    <div class="card"><h4>🧭 帝王政策引导风向</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <button class="${STATE.policy==='trade'?'active':''}" onclick="setPolicy('trade')">⛵ 重商海贸</button>
+        <button class="${STATE.policy==='industry'?'active':''}" onclick="setPolicy('industry')">⚙️ 重工强军</button>
+        <button class="${STATE.policy==='culture'?'active':''}" onclick="setPolicy('culture')">📚 重文休养</button>
+        <button class="${STATE.policy==='balanced'?'active':''}" onclick="setPolicy('balanced')">⚖️ 均衡发展</button>
+      </div>
+      <div style="margin-top:7px;font-size:10.5px;color:#ead9b4;line-height:1.45;"><b>皇榜现行御旨：</b>${STATE.edictText}</div>
+    </div>`;
+  } else {
+    body.innerHTML = `<div class="card"><h4>👥 四时段名臣实时行踪（${TIMES[STATE.timeIdx].name.slice(2,4)}）</h4>
+      ${FAMOUS_NPCS.map(n => {
+        const sc = n.sched[STATE.timeIdx];
+        return `<div class="exp-item" style="cursor:pointer" onclick="routeEmperorTo(${sc.x},${sc.z});setCamMode('follow');openDialogue('${n.name}（${n.title}）','${sc.say}',[{label:'知道了',cls:'',fn:closeDialogue}])">
+          <div><div class="nm">${n.name} <span class="lv">${n.title}</span></div><div style="font-size:9.5px;color:#cbd7e2;margin-top:2px;">“${sc.say.slice(0,22)}...”</div></div>
+          <button style="font-size:10px;">沿路寻访</button></div>`;
+      }).join('')}</div>`;
+  }
+}
+
+function getCamEye() {
+  return [
+    CAM.x + Math.sin(FIXED_YAW)*Math.cos(FIXED_PITCH)*CAM.dist,
+    CAM.y + Math.sin(FIXED_PITCH)*CAM.dist,
+    CAM.z - Math.cos(FIXED_YAW)*Math.cos(FIXED_PITCH)*CAM.dist
+  ];
+}
+
+function screenToGround(clientX, clientY) {
+  const rect = glCanvas.getBoundingClientRect();
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+  const eye = getCamEye();
+  let fx = CAM.x - eye[0], fy = CAM.y - eye[1], fz = CAM.z - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  let rx = -fz, ry = 0, rz = fx;
+  const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = ry*fz - rz*fy, uy = rz*fx - rx*fz, uz = rx*fy - ry*fx;
+  const tFov = Math.tan(CAM_FOV_RAD * 0.5), asp = W / H;
+  let dx = fx + rx * ndcX * tFov * asp + ux * ndcY * tFov;
+  let dy = fy + ry * ndcX * tFov * asp + uy * ndcY * tFov;
+  let dz = fz + rz * ndcX * tFov * asp + uz * ndcY * tFov;
+  if (dy >= -0.02) return null;
+  let t = (0.3 - eye[1]) / dy;
+  let gx = eye[0] + dx * t, gz = eye[2] + dz * t;
+  const h = terrainHeightAt(gx, gz);
+  t = (h - eye[1]) / dy;
+  return [eye[0] + dx * t, eye[2] + dz * t];
+}
+
+function resize() {
+  const r = glCanvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(400, Math.floor(r.width)); H = Math.max(300, Math.floor(r.height));
+  glCanvas.width = Math.floor(W * dpr); glCanvas.height = Math.floor(H * dpr);
+  hudCanvas.width = Math.floor(W * dpr); hudCanvas.height = Math.floor(H * dpr);
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key.toLowerCase() === 'e') {
+    let best = null, bd = 24;
+    for (const [id, z] of Object.entries(ZONES)) {
+      const d = Math.hypot(EMP.x - (z.rx ?? z.x), EMP.z - (z.rz ?? z.z));
+      if (d < bd) { bd = d; best = id; }
+    }
+    if (best) walkToZone(best);
+  }
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+// 固定倾角交互：左键拖拽平移，轻点地面自动沿路网避墙过桥寻路，滚轮平滑缩放（彻底禁用视角旋转！）
+let drag = false, dragDist = 0, lx = 0, ly = 0;
+glCanvas.addEventListener('contextmenu', e => e.preventDefault());
+glCanvas.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  drag = true; dragDist = 0; lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', e => {
+  if (!drag) return;
+  drag = false;
+  if (dragDist < 6 && e.target === glCanvas) {
+    const pt = screenToGround(e.clientX, e.clientY);
+    if (pt) {
+      routeEmperorTo(pt[0], pt[1]);
+      setCamMode('follow');
+    }
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  dragDist += Math.hypot(dx, dy);
+  if (dragDist >= 6) {
+    if (STATE.camMode === 'follow') setCamMode('pan');
+    const s = CAM.dist * 0.00175;
+    const rx = -Math.cos(FIXED_YAW), rz = -Math.sin(FIXED_YAW);
+    const fx = -Math.sin(FIXED_YAW), fz =  Math.cos(FIXED_YAW);
+    CAM.tx = Math.max(-175, Math.min(175, CAM.tx + (-dx * rx + dy * fx) * s));
+    CAM.tz = Math.max(-195, Math.min(115, CAM.tz + (-dx * rz + dy * fz) * s));
+    CAM.ty = terrainHeightAt(CAM.tx, CAM.tz) * 0.55 + 1.8;
+  }
+});
+glCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  CAM.tdist = Math.max(55, Math.min(395, CAM.tdist * (1 + e.deltaY * 0.00095)));
+}, { passive: false });
+
+function drawBuf(prog, buf, isShadow) {
+  if (buf.cnt <= 0) return;
+  if (isShadow) {
+    const lp = gl.getAttribLocation(prog, 'aPos');
+    if (lp >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0); }
+    gl.drawArrays(gl.TRIANGLES, 0, buf.cnt);
+    if (lp >= 0) gl.disableVertexAttribArray(lp);
+  } else {
+    const lp=gl.getAttribLocation(prog,'aPos'), ln=gl.getAttribLocation(prog,'aNorm'), lc=gl.getAttribLocation(prog,'aCol'), lm=gl.getAttribLocation(prog,'aMeta');
+    if (lp>=0){ gl.bindBuffer(gl.ARRAY_BUFFER,buf.p); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,3,gl.FLOAT,false,0,0); }
+    if (ln>=0){ gl.bindBuffer(gl.ARRAY_BUFFER,buf.n); gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln,3,gl.FLOAT,false,0,0); }
+    if (lc>=0){ gl.bindBuffer(gl.ARRAY_BUFFER,buf.c); gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc,3,gl.FLOAT,false,0,0); }
+    if (lm>=0){ gl.bindBuffer(gl.ARRAY_BUFFER,buf.m); gl.enableVertexAttribArray(lm); gl.vertexAttribPointer(lm,2,gl.FLOAT,false,0,0); }
+    gl.drawArrays(gl.TRIANGLES, 0, buf.cnt);
+    if (lp>=0) gl.disableVertexAttribArray(lp); if (ln>=0) gl.disableVertexAttribArray(ln);
+    if (lc>=0) gl.disableVertexAttribArray(lc); if (lm>=0) gl.disableVertexAttribArray(lm);
+  }
+}
+
+function drawHUD(mvp) {
+  hctx.clearRect(0, 0, W, H);
+
+  // 皇帝沿路寻路金色路线虚线指示（直观展示绕墙过桥路线！）
+  if (EMP.path.length > 0) {
+    const pts = [[EMP.x, EMP.z], ...EMP.path];
+    hctx.save();
+    hctx.strokeStyle = 'rgba(255, 220, 110, 0.85)';
+    hctx.lineWidth = 2.6;
+    hctx.setLineDash([7, 5]);
+    hctx.beginPath();
+    let started = false;
+    for (const [px, pz] of pts) {
+      const sp = project3D(mvp, px, terrainHeightAt(px, pz) + 0.65, pz, W, H);
+      if (!sp) continue;
+      if (!started) { hctx.moveTo(sp[0], sp[1]); started = true; }
+      else hctx.lineTo(sp[0], sp[1]);
+    }
+    hctx.stroke();
+    hctx.setLineDash([]);
+    const dst = EMP.path[EMP.path.length - 1];
+    const dp = project3D(mvp, dst[0], terrainHeightAt(dst[0], dst[1]) + 0.65, dst[1], W, H);
+    if (dp) {
+      hctx.beginPath(); hctx.arc(dp[0], dp[1], 6, 0, Math.PI*2);
+      hctx.fillStyle = 'rgba(255, 224, 118, 0.92)'; hctx.fill();
+      hctx.strokeStyle = '#3b2408'; hctx.lineWidth = 1.6; hctx.stroke();
+    }
+    hctx.restore();
+  }
+
+  hctx.font = 'bold 11px "PingFang SC","Microsoft YaHei",sans-serif';
+  hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+
+  const placed = [];
+  const tryPlace = (x, y, w, h) => {
+    let py = y;
+    for (let tries = 0; tries < 5; tries++) {
+      let clash = false;
+      for (const r of placed) {
+        if (Math.abs(x - r.x) < (w + r.w)*0.5 + 4 && Math.abs(py - r.y) < (h + r.h)*0.5 + 3) {
+          clash = true; py = r.y - (h + r.h)*0.5 - 4; break;
+        }
+      }
+      if (!clash) break;
+    }
+    placed.push({ x, y: py, w, h });
+    return py;
+  };
+
+  // 皇帝头顶状态徽章优先占位
+  const ey = terrainHeightAt(EMP.x, EMP.z) + 5.0;
+  const ep = project3D(mvp, EMP.x, ey, EMP.z, W, H);
+  if (ep && ep[0] > 196 && ep[0] < W - 278 && ep[1] > 24 && ep[1] < H - 40) {
+    const tag = STATE.outfit === 'dragon' ? '👑 大宋天子' : '🕵️ 赵公子（微服）';
+    const tw = hctx.measureText(tag).width + 14;
+    const py = tryPlace(ep[0], ep[1], tw, 20);
+    hctx.fillStyle = 'rgba(22,16,6,0.92)'; hctx.fillRect(ep[0]-tw*0.5, py-10, tw, 20);
+    hctx.strokeStyle = '#ffd978'; hctx.lineWidth = 1.4; hctx.strokeRect(ep[0]-tw*0.5, py-10, tw, 20);
+    hctx.fillStyle = '#ffea9f'; hctx.fillText(tag, ep[0], py+0.5);
+  }
+
+  // 绘制 15 处核心殿宇与京城街区名牌（自动防重叠避让 + 精致细指引线）
+  const items = [];
+  for (const [id, z] of Object.entries(ZONES)) {
+    const y = terrainHeightAt(z.x, z.z) + (z.z > -1 ? 9.8 : 7.4);
+    const p = project3D(mvp, z.x, y, z.z, W, H);
+    if (!p || p[0] < 204 || p[0] > W - 284 || p[1] < 24 || p[1] > H - 44) continue;
+    items.push({ z, p });
+  }
+  items.sort((a, b) => a.p[2] - b.p[2]);
+  for (const { z, p } of items) {
+    const shortName = z.short || z.name;
+    const tw = hctx.measureText(shortName).width + 12;
+    const py = tryPlace(p[0], p[1], tw, 18);
+    if (Math.abs(py - p[1]) > 2) {
+      hctx.strokeStyle = z.z > -2 ? 'rgba(236,200,122,0.45)' : 'rgba(100,201,174,0.45)';
+      hctx.lineWidth = 1; hctx.beginPath(); hctx.moveTo(p[0], p[1]+2); hctx.lineTo(p[0], py+9); hctx.stroke();
+    }
+    hctx.fillStyle = z.z > -2 ? 'rgba(84,22,18,0.84)' : 'rgba(12,26,40,0.84)';
+    hctx.fillRect(p[0]-tw*0.5, py-9, tw, 18);
+    hctx.strokeStyle = z.z > -2 ? '#ecc87a' : '#64c9ae'; hctx.lineWidth = 1;
+    hctx.strokeRect(p[0]-tw*0.5, py-9, tw, 18);
+    hctx.fillStyle = '#fff5da';
+    hctx.fillText(shortName, p[0], py+0.5);
+  }
+}
+
+document.getElementById('stage').style.background = TIMES[0].bg;
+resize();
+rebuildWorldGeometry();
+renderRightPanel();
+
+function loop() {
+  tick++;
+  const tSec = tick * 0.02;
+
+  // 皇帝移动：WASD 严格受 ROAD_SEGS 道路/城门/石桥约束（绝不穿墙涉河！）；点击/导航严格沿 Dijkstra 路网折线行进！
+  let sr = 0, sf = 0;
+  if (keys['w'] || keys['arrowup'])    sf += 1;
+  if (keys['s'] || keys['arrowdown'])  sf -= 1;
+  if (keys['d'] || keys['arrowright']) sr += 1;
+  if (keys['a'] || keys['arrowleft'])  sr -= 1;
+  if (sr !== 0 || sf !== 0) {
+    const spd = 0.62 / Math.hypot(sr, sf);
+    const rx = sr * (-Math.cos(FIXED_YAW)) + sf * (-Math.sin(FIXED_YAW));
+    const rz = sr * (-Math.sin(FIXED_YAW)) + sf * ( Math.cos(FIXED_YAW));
+    const nx = EMP.x + rx * spd, nz = EMP.z + rz * spd;
+    let moved = false;
+    if (isWalkableRoad(nx, nz)) {
+      EMP.x = nx; EMP.z = nz; moved = true;
+    } else if (isWalkableRoad(nx, EMP.z)) {
+      EMP.x = nx; moved = true;
+    } else if (isWalkableRoad(EMP.x, nz)) {
+      EMP.z = nz; moved = true;
+    }
+    EMP.yaw = Math.atan2(rx, rz);
+    EMP.path = []; EMP.tx = EMP.x; EMP.tz = EMP.z;
+    EMP.moving = moved;
+    if (moved) EMP.walkPhase += 0.14;
+    if (STATE.camMode !== 'follow') setCamMode('follow');
+  } else if (EMP.path.length > 0) {
+    const wp = EMP.path[0];
+    const dx = wp[0] - EMP.x, dz = wp[1] - EMP.z, d = Math.hypot(dx, dz);
+    const spd = 0.78;
+    if (d <= spd) {
+      EMP.x = wp[0]; EMP.z = wp[1];
+      EMP.path.shift();
+    } else {
+      EMP.x += (dx / d) * spd;
+      EMP.z += (dz / d) * spd;
+      EMP.yaw = Math.atan2(dx, dz);
+    }
+    EMP.moving = true; EMP.walkPhase += 0.15;
+  } else {
+    EMP.moving = false;
+  }
+  if (STATE.camMode === 'follow') { CAM.tx = EMP.x; CAM.tz = EMP.z; CAM.ty = terrainHeightAt(EMP.x, EMP.z) + 2.0; }
+
+  // 120 位官民严格沿 ROAD_SEGS 道路与石拱桥漫步（零穿墙、零涉河！）
+  stepCitizensOnRoads();
+
+  // 上传动态角色、画舫、商船、烟羽与飞艇缓冲
+  const dm = buildDynamicActorsMesh(tSec);
+  dynBuf.cnt = dm.pos.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dm.pos), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf.n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dm.nrm), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dm.col), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf.m); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dm.meta), gl.DYNAMIC_DRAW);
+
+  CAM.x += (CAM.tx - CAM.x)*0.12; CAM.y += (CAM.ty - CAM.y)*0.12; CAM.z += (CAM.tz - CAM.z)*0.12;
+  CAM.yaw = FIXED_YAW; CAM.pitch = FIXED_PITCH;
+  CAM.dist += (CAM.tdist - CAM.dist)*0.14;
+
+  const L = TIMES[STATE.timeIdx];
+  const shHalf = Math.max(120, Math.min(250, CAM.dist * 0.78));
+  const lEye = [CAM.x + L.dir[0]*240, CAM.y + L.dir[1]*240, CAM.z + L.dir[2]*240];
+  const lightMVP = mat4Mul(mat4Ortho(-shHalf, shHalf, -shHalf, shHalf, 15, 560), mat4Look(lEye, [CAM.x, 2, CAM.z], [0, 1, 0]));
+
+  // Pass 1: 2048x2048 软阴影贴图
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shFBO);
+  gl.viewport(0, 0, SH_SZ, SH_SZ);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.clearColor(1,1,1,1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(shProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(shProg, 'uLightMVP'), false, lightMVP);
+  drawBuf(shProg, staticBuf, true);
+  drawBuf(shProg, dynBuf, true);
+
+  // Pass 2: HD-2D PBR 主渲染
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(mnProg);
+  const eye = getCamEye();
+  const mvp = mat4Mul(mat4Persp(CAM_FOV_RAD, glCanvas.width/glCanvas.height, 2.5, 1300.0), mat4Look(eye, [CAM.x, CAM.y, CAM.z], [0, 1, 0]));
+  lastMVP = mvp;
+
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex);
+  gl.uniform1i(gl.getUniformLocation(mnProg, 'uShadowMap'), 0);
+  gl.uniformMatrix4fv(gl.getUniformLocation(mnProg, 'uMVP'), false, mvp);
+  gl.uniformMatrix4fv(gl.getUniformLocation(mnProg, 'uLightMVP'), false, lightMVP);
+  gl.uniform3fv(gl.getUniformLocation(mnProg, 'uLightDir'), L.dir);
+  gl.uniform3fv(gl.getUniformLocation(mnProg, 'uCamPos'), eye);
+  gl.uniform3fv(gl.getUniformLocation(mnProg, 'uSunCol'), L.sun);
+  gl.uniform3fv(gl.getUniformLocation(mnProg, 'uAmbSky'), L.sky);
+  gl.uniform3fv(gl.getUniformLocation(mnProg, 'uAmbGnd'), L.gnd);
+  gl.uniform3fv(gl.getUniformLocation(mnProg, 'uFogCol'), L.fog);
+  gl.uniform1f(gl.getUniformLocation(mnProg, 'uGlowBoost'), L.glow);
+  gl.uniform1f(gl.getUniformLocation(mnProg, 'uTime'), tSec);
+  drawBuf(mnProg, staticBuf, false);
+  drawBuf(mnProg, dynBuf, false);
+
+  drawHUD(mvp);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

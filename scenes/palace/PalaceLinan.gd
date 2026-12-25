@@ -1,249 +1,750 @@
 extends Node3D
-## HD-2D 临安凤凰山大内皇宫 & 活态临安京城共享 3D 场景控制器
-## 采用 3D 阶梯宋式建筑 + Sprite3D 像素皇帝/NPC + WorldEnvironment 移轴景深(DoF)与四时段光影
+## 《临安风云：山河与沧溟》无缝 5 倍扩容凤凰山皇城 + 临安二十坊 HD-2D 主场景控制器（Godot 4）
+## 特性：
+## 1. 锁定中轴 HD-2D 倾斜俯视视角（FIXED_YAW=0°, FIXED_PITCH=0.74rad/~42.5°, FOV=38°），左键拖拽平移、滚轮缩放、点击路面自动沿路寻路
+## 2. 统一 ROAD_NODES(55)/ROAD_SEGS(81)/BRIDGES(14) 路网：皇帝与 120 名宫廷/市井人物严格沿街道、和宁门与石拱桥移动，绝不穿墙涉河
+## 3. 4 时段光影（卯/午/酉/亥）+ 夜景灯火自发光 + 炉窑烟柱 + 西湖画舫 + 天工飞艇巡航 + 城市繁荣演化
 
-var mode: String = "palace" # "palace" or "city"
-var player: CharacterBody3D
-var player_sprite: Sprite3D
+const FIXED_YAW   := 0.0
+const FIXED_PITCH := 0.74
+const CAM_FOV     := 38.0
+const DIST_MIN    := 55.0
+const DIST_MAX    := 395.0
+const EMP_SPEED   := 18.0
+
+var road_graph: Dictionary = {}
+var world_mesh_inst: MeshInstance3D
+var world_materials: Array[StandardMaterial3D] = []
+var route_mesh_inst: MeshInstance3D
+var citizens_mm: MultiMeshInstance3D
+var smoke_mm: MultiMeshInstance3D
+var airship_node: Node3D
+var lake_boats: Array[Node3D] = []
+
 var camera: Camera3D
+var world_env: WorldEnvironment
 var sun_light: DirectionalLight3D
 var lantern_lights: Array[OmniLight3D] = []
-var interactables: Array[Dictionary] = []
+
+# 皇帝主角与严格沿路寻路状态
+var emp_node: Node3D
+var emp_sprite: Sprite3D
+var emp_pos := Vector2(0.0, 14.0)
+var emp_yaw := PI
+var emp_path: Array[Vector2] = []
+var emp_moving := false
 var active_prompt_label: Label3D
 
+# 固定倾角 HD-2D 镜头状态
+var cam_mode := "follow" # "follow" | "pan"
+var cam_focus := Vector3(0.0, 2.0, 14.0)
+var cam_dist := 132.0
+var is_dragging := false
+var drag_moved := false
+var drag_start := Vector2.ZERO
+
+# 120 位沿路漫步官民 + 6 位四时段历史名臣 + 动态烟柱
+var citizens: Array[Dictionary] = []
+var smoke_anchors: Array[Vector3] = []
+var npc_nodes: Array[Dictionary] = []
+var interactables: Array[Dictionary] = []
+var anim_time := 0.0
+var last_build_sig := ""
+
+const FAMOUS_NPCS := [
+	{
+		"id": "meng", "name": "孟珙", "title": "京湖制置使",
+		"col": Color(0.64, 0.70, 0.76), "acc": Color(0.92, 0.73, 0.26),
+		"sched": [
+			{"x": -4.0, "z": 56.0, "royal": "陛下！襄阳急报，蒙军正集结回回炮，臣请拨军器监火炮增援汉水！", "incog": "陛下微服出行？前线军情紧急，还请早归垂拱殿议定北伐！"},
+			{"x": -26.0, "z": 56.0, "royal": "臣正在枢密院推演北伐中原沙盘，步人甲与背嵬骑配合可破铁骑！", "incog": "赵公子也关心荆襄防务？大宋男儿自当寸土不让！"},
+			{"x": 32.0, "z": 14.0, "royal": "酉时臣在东翼演武场督训禁军枪阵，练兵千日，用兵一时！", "incog": "军营重地，赵公子切莫久留。"},
+			{"x": 70.0, "z": -148.0, "royal": "夜巡殿前司大营，士气高昂，只待陛下誓师渡江！", "incog": "陛下微服至此？还请换上龙袍校阅三军以振士气！"},
+		]
+	},
+	{
+		"id": "qin", "name": "秦九韶", "title": "大宋算学与格物宗师",
+		"col": Color(0.17, 0.34, 0.54), "acc": Color(0.90, 0.88, 0.82),
+		"sched": [
+			{"x": 28.0, "z": 32.0, "royal": "陛下恕罪！臣彻夜推演《数书九章》弹道算式，新式火炮射程可增三成！", "incog": "赵兄亦通算学？这焦炭高炉与蒸汽机图纸正缺知音！"},
+			{"x": 28.0, "z": 32.0, "royal": "天工格物阁扩建后，臣可将水密隔舱与蒸汽机联动试验！", "incog": "格物致知，乃兴宋富民之本。"},
+			{"x": 48.0, "z": -76.0, "royal": "臣来军器监督造铜模铸炮，焦炭高炉已全速炼钢！", "incog": "赵公子请看，城东高炉已能日炼精铁千斤！"},
+			{"x": 28.0, "z": 32.0, "royal": "亥时灯下最宜治学，陛下若拨专款，今年便可点亮新科技！", "incog": "夜深了，算筹犹热，愿大宋早启工业奇观！"},
+		]
+	},
+	{
+		"id": "xie", "name": "谢皇后", "title": "中宫皇后",
+		"col": Color(0.68, 0.18, 0.15), "acc": Color(0.92, 0.73, 0.26),
+		"sched": [
+			{"x": -16.0, "z": 14.0, "royal": "陛下早朝辛苦，臣妾已在坤宁殿备好龙井与安神参茶。", "incog": "陛下今日换了微服？出和宁门体察民情千万带好暗卫！"},
+			{"x": -30.0, "z": 22.0, "royal": "今日御花园荷花初绽，陛下理政之余不妨过曲桥来澄碧亭小憩片刻。", "incog": "陛下便服漫步御花园，倒添了几分雅士风流。"},
+			{"x": -16.0, "z": 14.0, "royal": "后宫诸事井然，杨太后听闻前线捷报亦甚是欣慰。", "incog": "微服私访归来，可曾听得临安百姓真言？"},
+			{"x": -4.0, "z": 14.0, "royal": "夜深露重，请陛下早些回福宁殿安歇，保重龙体。", "incog": "夜已深，陛下快歇息罢。"},
+		]
+	},
+	{
+		"id": "liu", "name": "柳如眉", "title": "樊楼东家",
+		"col": Color(0.92, 0.64, 0.74), "acc": Color(0.92, 0.73, 0.26),
+		"sched": [
+			{"x": -46.0, "z": -74.0, "royal": "民女参见陛下！清河坊歌舞升平，商客云集！（微服来可听真实民情）", "incog": "赵公子！清河坊早市刚开，有牙行私抬粮价，若召宋慈大人查办可大振民心！"},
+			{"x": -46.0, "z": -74.0, "royal": "陛下驾临樊楼，实乃蓬荜生辉！", "incog": "客官里边请！楼上正唱新词，南洋波斯商客出手阔绰得很！"},
+			{"x": -46.0, "z": -74.0, "royal": "酉时灯笼一亮，清河坊与瓦舍戏楼便如不夜之城！", "incog": "赵公子快坐，听闻城东官吏克扣市舶银，街坊议论纷纷呢！"},
+			{"x": -46.0, "z": -74.0, "royal": "恭送圣驾！愿大宋万年长乐！", "incog": "夜半酒客多吐真言，公子务必留心漕运贪腐！"},
+		]
+	},
+	{
+		"id": "wen", "name": "文天祥", "title": "太学才俊",
+		"col": Color(0.90, 0.88, 0.82), "acc": Color(0.13, 0.14, 0.17),
+		"sched": [
+			{"x": -86.0, "z": -76.0, "royal": "太学诸生晨读经史，闻陛下励精图治，皆愿投笔从戎、克复神州！", "incog": "赵兄所见略同！今日大宋须文武兼修、兼收格物新学！"},
+			{"x": -124.0, "z": -48.0, "royal": "断桥烟雨，西湖如画，然中原父老尚在涂炭，臣愿为陛下牧守北疆！", "incog": "西湖苏堤虽美，吾辈书生岂可忘汴京故土？"},
+			{"x": -86.0, "z": -76.0, "royal": "重文休养之下，活字印书坊日出千卷，天下才俊尽归临安！", "incog": "赵兄有空常来太学论道！"},
+			{"x": -86.0, "z": -76.0, "royal": "书院夜灯长明，愿大宋文治武功远迈汉唐！", "incog": "夜读兵书，静待北伐之日！"},
+		]
+	},
+	{
+		"id": "lin", "name": "林挽澜", "title": "皇家船坞总管",
+		"col": Color(0.15, 0.48, 0.52), "acc": Color(0.58, 0.45, 0.24),
+		"sched": [
+			{"x": 92.0, "z": -68.0, "royal": "陛下请看！新下水的水密隔舱远洋福船抗风浪极佳，可直抵马六甲与天竺！", "incog": "赵公子想包船下南洋？咱们钱塘五大码头的福船天下第一！"},
+			{"x": 92.0, "z": -68.0, "royal": "钱塘江潮正盛，五大码头与干船坞昼夜赶工，待钢铁突破便造蒸汽铁甲巨舰！", "incog": "这干船坞龙门架可是秦九韶大人亲自改良的！"},
+			{"x": 92.0, "z": -82.0, "royal": "蕃坊刚靠岸三艘阿拉伯香料船，市舶司今日收银颇丰！", "incog": "蕃坊市集热闹非凡，西洋星盘与南洋香料应有尽有！"},
+			{"x": 92.0, "z": -68.0, "royal": "江畔灯塔已亮，夜间船坞炉火不熄，护我大宋海疆！", "incog": "夜航有钱塘灯塔引路，绝无触礁之虞！"},
+		]
+	},
+]
+
 func _ready() -> void:
+	road_graph = LinanMetropolisBuilder.build_road_graph()
 	_setup_hd2d_environment()
-	_build_world()
-	_spawn_emperor()
+	_rebuild_metropolis(true)
+	_spawn_emperor_and_camera()
+	_spawn_npcs()
+	_init_citizens()
+	_init_dynamic_props()
+	_init_route_preview()
 	_update_lighting()
-	EventBus.time_advanced.connect(func(_y, _m, _s): _update_lighting())
+	_update_npc_schedules()
+	EventBus.time_advanced.connect(_on_time_advanced)
 	EventBus.state_changed.connect(_on_state_changed)
 
 func _setup_hd2d_environment() -> void:
-	var world_env := WorldEnvironment.new()
+	world_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.12, 0.16, 0.22)
+	env.background_color = Color(0.14, 0.20, 0.28)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.58, 0.65)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.62, 0.65, 0.72)
+	env.ambient_light_energy = 0.60
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.62, 0.70, 0.78)
+	env.fog_density = 0.0014
 	env.glow_enabled = true
-	env.glow_intensity = 0.75
-	env.glow_bloom = 0.25
+	env.glow_intensity = 0.70
+	env.glow_bloom = 0.24
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	world_env.environment = env
 	add_child(world_env)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-48, 35, 0)
+	sun_light.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
 	sun_light.shadow_enabled = true
+	sun_light.directional_shadow_max_distance = 520.0
 	add_child(sun_light)
 
-func _build_world() -> void:
-	# 地面（青石板/临安御街）
-	var ground := StaticBody3D.new()
-	var g_mesh := MeshInstance3D.new()
-	var plane := BoxMesh.new()
-	plane.size = Vector3(36, 0.5, 28)
-	g_mesh.mesh = plane
-	var g_mat := StandardMaterial3D.new()
-	g_mat.albedo_texture = PixelArtFactory.make_tile_texture(Color(0.45, 0.48, 0.44), Color(0.32, 0.36, 0.34))
-	g_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	g_mat.uv1_scale = Vector3(16, 12, 1)
-	g_mesh.material_override = g_mat
-	ground.add_child(g_mesh)
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(36, 0.5, 28)
-	col.shape = shape
-	ground.add_child(col)
-	ground.position = Vector3(0, -0.25, 0)
-	add_child(ground)
+func _compute_build_sig() -> String:
+	var prosp_tier := int(floor(GameState.city_prosperity / 15.0))
+	var lv := GameState.palace_levels
+	return "%d_%d_%s_%d_%d_%d_%d_%d_%d_%s" % [
+		prosp_tier, GameState.era, GameState.city_focus,
+		lv.get("geology_hall", 1), lv.get("war_room", 1), lv.get("harem_wings", 1),
+		lv.get("garden_med", 1), lv.get("foreign_hall", 0), lv.get("airship_tower", 0),
+		str(GameState.current_capital == "汴京")
+	]
 
-	# 宋风依山宫殿与街区建筑
-	_add_song_hall("大庆殿 / 垂拱殿", Vector3(0, 0, -8), Vector3(10, 4.2, 5), Color(0.62, 0.2, 0.18), Color(0.24, 0.28, 0.32))
-	_add_song_hall("资政殿（御书房）", Vector3(-9, 0, -2), Vector3(6, 3.2, 4.5), Color(0.55, 0.24, 0.2), Color(0.22, 0.26, 0.3))
-	_add_song_hall("天工格物阁", Vector3(9, 0, -2), Vector3(6, 3.2, 4.5), Color(0.32, 0.42, 0.45), Color(0.2, 0.24, 0.28))
-	_add_song_hall("坤宁殿与六宫别院", Vector3(-9, 0, 7), Vector3(7, 3.0, 4.5), Color(0.68, 0.32, 0.36), Color(0.26, 0.3, 0.34))
-	_add_song_hall("钱塘船坞与清河坊", Vector3(9, 0, 7), Vector3(7, 3.0, 4.5), Color(0.28, 0.42, 0.52), Color(0.22, 0.26, 0.3))
+func _rebuild_metropolis(force: bool = false) -> void:
+	var sig := _compute_build_sig()
+	if not force and sig == last_build_sig:
+		return
+	last_build_sig = sig
 
-	# 宫灯点光源
-	for p in [Vector3(-4, 2.2, -5), Vector3(4, 2.2, -5), Vector3(-5, 2.2, 4), Vector3(5, 2.2, 4)]:
+	if world_mesh_inst != null:
+		world_mesh_inst.queue_free()
+	for l in lantern_lights:
+		l.queue_free()
+	lantern_lights.clear()
+
+	var night_f := 1.0 if GameState.time_slot >= 3 else (0.55 if GameState.time_slot == 2 else 0.0)
+	world_materials = LinanMetropolisBuilder.create_materials(night_f)
+	var builder := LinanMetropolisBuilder.new()
+	var built := builder.build_metropolis(
+		GameState.city_prosperity,
+		maxi(0, GameState.era - 1),
+		GameState.city_focus,
+		GameState.palace_levels,
+		GameState.current_capital == "汴京"
+	)
+
+	world_mesh_inst = MeshInstance3D.new()
+	world_mesh_inst.mesh = built["mesh"]
+	var buckets: Array = built["surface_buckets"]
+	for surf_idx in buckets.size():
+		world_mesh_inst.set_surface_override_material(surf_idx, world_materials[buckets[surf_idx]])
+	add_child(world_mesh_inst)
+
+	smoke_anchors.clear()
+	for sp in built["smokes"]:
+		smoke_anchors.append(sp)
+
+	# 关键节点暖色宫灯/夜市点光源（节制数量，确保流畅帧率）
+	for lp in [
+		Vector3(0.0, 5.5, 14.0), Vector3(0.0, 7.0, 56.0), Vector3(0.0, 4.5, -26.0),
+		Vector3(-24.0, 5.5, -82.0), Vector3(26.0, 5.5, -82.0), Vector3(92.0, 5.0, -68.0),
+		Vector3(-124.0, 4.5, -48.0), Vector3(70.0, 5.0, -150.0)
+	]:
 		var light := OmniLight3D.new()
-		light.position = p
-		light.light_color = Color(1.0, 0.78, 0.42)
-		light.omni_range = 8.0
-		light.light_energy = 1.6
+		light.position = lp
+		light.light_color = Color(1.0, 0.76, 0.38)
+		light.omni_range = 34.0
+		light.light_energy = 2.6 if GameState.time_slot >= 2 else 0.0
+		light.visible = (GameState.time_slot >= 2)
 		add_child(light)
 		lantern_lights.append(light)
 
-	# 核心历史 NPC
-	_spawn_npc("孟珙", "荆襄抗蒙主帅", Vector3(-2.5, 0, -4.5), Color(0.25, 0.38, 0.58), Color(0.85, 0.72, 0.25),
-		"陛下！1234年联蒙灭金后，蒙古铁骑已陈兵汉水之北。请早作襄阳防务，臣愿率军死守并伺机收复汴京！")
-	_spawn_npc("秦九韶", "格物院大宗师", Vector3(7.5, 0, 0.8), Color(0.22, 0.52, 0.46), Color(0.9, 0.82, 0.5),
-		"陛下！只要收复太原煤铁并扩建天工格物阁，臣必能带领工匠造出焦炭高炉、蒸汽铁甲舰与天工飞艇！")
-	_spawn_npc("谢道清", "大宋皇后", Vector3(-7.5, 0, 4.2), Color(0.76, 0.24, 0.34), Color(0.95, 0.82, 0.3),
-		"陛下日理万机，切莫熬夜伤了龙体。后宫六院臣妾自会安抚稳妥，愿陛下早成中兴大业。")
-	_spawn_npc("张世杰", "沧溟水师大都督", Vector3(7.5, 0, 4.2), Color(0.18, 0.34, 0.62), Color(0.82, 0.86, 0.92),
-		"陛下！泉州与临安船坞已备好水密隔舱福船，随时可经日本、琉球、菲律宾与马六甲直抵印度与欧非！")
+func _spawn_emperor_and_camera() -> void:
+	emp_node = Node3D.new()
+	var y0 := LinanMetropolisBuilder.terrain_height_at(emp_pos.x, emp_pos.y, GameState.current_capital == "汴京")
+	emp_node.position = Vector3(emp_pos.x, y0, emp_pos.y)
+	add_child(emp_node)
 
-func _add_song_hall(title: String, pos: Vector3, size: Vector3, wall_col: Color, roof_col: Color) -> void:
-	var root := Node3D.new()
-	root.position = pos
-	# 殿身
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	body.mesh = bm
-	body.position.y = size.y * 0.5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = PixelArtFactory.make_tile_texture(wall_col, wall_col.darkened(0.2))
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	body.material_override = mat
-	root.add_child(body)
-	# 宋式青灰飞檐屋顶
-	var roof := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(size.x + 1.4, 0.9, size.z + 1.4)
-	roof.mesh = rm
-	roof.position.y = size.y + 0.45
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = roof_col
-	roof.material_override = rmat
-	root.add_child(roof)
-	# 牌匾
-	var lbl := Label3D.new()
-	lbl.text = title
-	lbl.position = Vector3(0, size.y + 1.4, size.z * 0.5)
-	lbl.font_size = 38
-	lbl.modulate = Color(1.0, 0.92, 0.68)
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	root.add_child(lbl)
-	add_child(root)
-
-func _spawn_npc(npc_name: String, role: String, pos: Vector3, col: Color, acc: Color, speech: String) -> void:
-	var spr := Sprite3D.new()
-	spr.texture = PixelArtFactory.make_character_texture(col, acc)
-	spr.pixel_size = 0.09
-	spr.position = pos + Vector3(0, 1.05, 0)
-	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(spr)
-
-	var tag := Label3D.new()
-	tag.text = "%s\n[%s]" % [npc_name, role]
-	tag.position = pos + Vector3(0, 2.35, 0)
-	tag.font_size = 24
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(tag)
-
-	interactables.append({
-		"name": npc_name,
-		"role": role,
-		"pos": pos,
-		"speech": speech
-	})
-
-func _spawn_emperor() -> void:
-	player = CharacterBody3D.new()
-	player.position = Vector3(0, 0.2, 1.5)
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.45
-	cap.height = 1.6
-	col.shape = cap
-	player.add_child(col)
-
-	player_sprite = Sprite3D.new()
-	player_sprite.pixel_size = 0.1
-	player_sprite.position = Vector3(0, 1.05, 0)
-	player_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	player_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	player_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	player.add_child(player_sprite)
+	emp_sprite = Sprite3D.new()
+	emp_sprite.pixel_size = 0.16
+	emp_sprite.position = Vector3(0.0, 1.85, 0.0)
+	emp_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	emp_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	emp_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	emp_node.add_child(emp_sprite)
 	_refresh_emperor_skin()
-
-	# HD-2D 移轴透视跟随镜头
-	camera = Camera3D.new()
-	camera.fov = 36.0
-	camera.position = Vector3(0, 10.5, 13.0)
-	camera.rotation_degrees = Vector3(-38, 0, 0)
-	var attrs := CameraAttributesPractical.new()
-	attrs.dof_blur_far_enabled = true
-	attrs.dof_blur_far_distance = 22.0
-	attrs.dof_blur_near_enabled = true
-	attrs.dof_blur_near_distance = 6.0
-	camera.attributes = attrs
-	player.add_child(camera)
-	add_child(player)
 
 	active_prompt_label = Label3D.new()
 	active_prompt_label.text = ""
-	active_prompt_label.font_size = 26
-	active_prompt_label.modulate = Color(1.0, 0.95, 0.55)
+	active_prompt_label.font_size = 42
+	active_prompt_label.modulate = Color(1.0, 0.94, 0.56)
 	active_prompt_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(active_prompt_label)
 
+	# 锁定中轴 HD-2D 倾斜俯视镜头（禁止旋转，仅允许平移、缩放与跟随）
+	camera = Camera3D.new()
+	camera.fov = CAM_FOV
+	camera.near = 1.0
+	camera.far = 1300.0
+	var attrs := CameraAttributesPractical.new()
+	attrs.dof_blur_far_enabled = true
+	attrs.dof_blur_far_distance = 360.0
+	attrs.dof_blur_far_transition = 140.0
+	camera.attributes = attrs
+	add_child(camera)
+	cam_focus = emp_node.position
+	_apply_fixed_camera()
+
+func _apply_fixed_camera() -> void:
+	if camera == null:
+		return
+	var horiz := cam_dist * cos(FIXED_PITCH)
+	var vert := cam_dist * sin(FIXED_PITCH)
+	# 从北向南仰望凤凰山大内与十里御街（与网页版 FIXED_YAW=0.0 完全一致）
+	camera.position = cam_focus + Vector3(sin(FIXED_YAW) * horiz, vert, -cos(FIXED_YAW) * horiz)
+	camera.look_at(cam_focus, Vector3.UP)
+
 func _refresh_emperor_skin() -> void:
-	if player_sprite == null:
+	if emp_sprite == null:
 		return
 	if GameState.is_incognito:
-		# 微服青衫便服
-		player_sprite.texture = PixelArtFactory.make_character_texture(Color(0.24, 0.46, 0.52), Color(0.88, 0.88, 0.82))
+		emp_sprite.texture = PixelArtFactory.make_character_texture(Color(0.24, 0.46, 0.54), Color(0.90, 0.88, 0.82))
 	else:
-		# 大宋明黄龙袍
-		player_sprite.texture = PixelArtFactory.make_character_texture(Color(0.86, 0.66, 0.14), Color(0.78, 0.18, 0.15))
+		emp_sprite.texture = PixelArtFactory.make_character_texture(Color(0.92, 0.72, 0.18), Color(0.76, 0.18, 0.15))
 
-func _on_state_changed() -> void:
-	_refresh_emperor_skin()
+func _spawn_npcs() -> void:
+	for info in FAMOUS_NPCS:
+		var holder := Node3D.new()
+		var spr := Sprite3D.new()
+		spr.texture = PixelArtFactory.make_character_texture(info["col"], info["acc"])
+		spr.pixel_size = 0.15
+		spr.position = Vector3(0.0, 1.75, 0.0)
+		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		holder.add_child(spr)
 
+		var tag := Label3D.new()
+		tag.text = "%s\n[%s]" % [info["name"], info["title"]]
+		tag.position = Vector3(0.0, 3.8, 0.0)
+		tag.font_size = 36
+		tag.modulate = Color(1.0, 0.94, 0.78)
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		holder.add_child(tag)
+		add_child(holder)
+		npc_nodes.append({"info": info, "node": holder})
+
+func _update_npc_schedules() -> void:
+	interactables.clear()
+	var slot := GameState.time_slot % 4
+	var is_b := (GameState.current_capital == "汴京")
+	for entry in npc_nodes:
+		var info: Dictionary = entry["info"]
+		var sc: Dictionary = info["sched"][slot]
+		var y := LinanMetropolisBuilder.terrain_height_at(sc["x"], sc["z"], is_b)
+		var pos := Vector3(sc["x"], y, sc["z"])
+		entry["node"].position = pos
+		interactables.append({
+			"name": info["name"],
+			"title": info["title"],
+			"pos": pos,
+			"royal": sc["royal"],
+			"incog": sc["incog"],
+		})
+
+func _init_citizens() -> void:
+	var segs: Array = road_graph["segs"]
+	var nodes: Array = road_graph["nodes"]
+	var palace_segs: Array[int] = []
+	var city_segs: Array[int] = []
+	for i in segs.size():
+		var sg: Dictionary = segs[i]
+		var na: Dictionary = nodes[sg["a"]]
+		var nb: Dictionary = nodes[sg["b"]]
+		if na["area"] == "palace" and nb["area"] == "palace":
+			palace_segs.append(i)
+		elif sg["kind"] != "gate":
+			city_segs.append(i)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234099
+	var city_cols := [
+		Color(0.90, 0.88, 0.82), Color(0.17, 0.34, 0.54), Color(0.62, 0.44, 0.27),
+		Color(0.92, 0.64, 0.74), Color(0.15, 0.48, 0.52), Color(0.85, 0.83, 0.77)
+	]
+
+	for i in 120:
+		var in_palace := (i < 24)
+		var pool := palace_segs if in_palace else city_segs
+		var seg_idx: int = pool[rng.randi() % pool.size()]
+		var sg: Dictionary = segs[seg_idx]
+		var forward := (rng.randf() < 0.5)
+		var from_n: int = sg["a"] if forward else sg["b"]
+		var to_n: int = sg["b"] if forward else sg["a"]
+		var t := rng.randf()
+		var lane := (rng.randf() - 0.5) * minf(2.2, sg["w"] * 0.9)
+		var col := (Color(0.68, 0.18, 0.15) if i % 2 == 0 else Color(0.17, 0.34, 0.54)) if in_palace else city_cols[i % city_cols.size()]
+		citizens.append({
+			"from": from_n, "to": to_n, "seg": seg_idx, "t": t, "lane": lane,
+			"speed": 6.5 + rng.randf() * 5.2,
+			"phase": rng.randf() * TAU,
+			"col": col, "in_palace": in_palace,
+			"seed": int(i * 2654435761) & 0x7FFFFFFF,
+		})
+
+	citizens_mm = MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.instance_count = 120
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.48
+	cap.height = 2.0
+	mm.mesh = cap
+	var cmat := StandardMaterial3D.new()
+	cmat.vertex_color_use_as_albedo = true
+	cmat.roughness = 0.85
+	citizens_mm.material_override = cmat
+	citizens_mm.multimesh = mm
+	for i in 120:
+		mm.set_instance_color(i, citizens[i]["col"])
+	add_child(citizens_mm)
+
+func _init_dynamic_props() -> void:
+	# 炉窑升腾白烟粒子（MultiMesh）
+	smoke_mm = MultiMeshInstance3D.new()
+	var sm := MultiMesh.new()
+	sm.transform_format = MultiMesh.TRANSFORM_3D
+	sm.instance_count = 36
+	var sph := SphereMesh.new()
+	sph.radius = 0.72
+	sph.height = 1.44
+	sm.mesh = sph
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(0.84, 0.86, 0.88, 0.62)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.roughness = 0.95
+	smoke_mm.material_override = smat
+	smoke_mm.multimesh = sm
+	add_child(smoke_mm)
+
+	# 西湖两艘游湖画舫（南北开阔水域环行，绝不触碰苏堤）
+	for i in 2:
+		var boat := Node3D.new()
+		var hull := MeshInstance3D.new()
+		var hm := BoxMesh.new(); hm.size = Vector3(2.2, 0.8, 6.2)
+		hull.mesh = hm
+		var hmat := StandardMaterial3D.new(); hmat.albedo_color = Color(0.48, 0.31, 0.18)
+		hull.material_override = hmat
+		boat.add_child(hull)
+		var cabin := MeshInstance3D.new()
+		var cm := BoxMesh.new(); cm.size = Vector3(1.8, 1.3, 3.0)
+		cabin.mesh = cm; cabin.position = Vector3(0.0, 0.9, 0.0)
+		var cmat := StandardMaterial3D.new(); cmat.albedo_color = Color(0.68, 0.18, 0.15)
+		cabin.material_override = cmat
+		boat.add_child(cabin)
+		add_child(boat)
+		lake_boats.append(boat)
+
+	# 时代Ⅳ空中巡航“镇海号”天工飞艇
+	airship_node = Node3D.new()
+	var body := MeshInstance3D.new()
+	var sp := SphereMesh.new(); sp.radius = 2.6; sp.height = 14.0
+	body.mesh = sp; body.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	var bmat := StandardMaterial3D.new(); bmat.albedo_color = Color(0.91, 0.85, 0.72)
+	body.material_override = bmat
+	airship_node.add_child(body)
+	var gondola := MeshInstance3D.new()
+	var gm := BoxMesh.new(); gm.size = Vector3(4.2, 1.1, 1.5)
+	gondola.mesh = gm; gondola.position = Vector3(0.0, -3.1, 0.0)
+	var gmat := StandardMaterial3D.new(); gmat.albedo_color = Color(0.48, 0.31, 0.18)
+	gondola.material_override = gmat
+	airship_node.add_child(gondola)
+	add_child(airship_node)
+
+func _init_route_preview() -> void:
+	route_mesh_inst = MeshInstance3D.new()
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.84, 0.28)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.80, 0.25)
+	rmat.emission_energy_multiplier = 1.6
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	route_mesh_inst.material_override = rmat
+	add_child(route_mesh_inst)
+
+func _rebuild_route_ribbon() -> void:
+	if route_mesh_inst == null:
+		return
+	if emp_path.is_empty():
+		route_mesh_inst.mesh = null
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var is_b := (GameState.current_capital == "汴京")
+	var pts: Array[Vector2] = [emp_pos]
+	pts.append_array(emp_path)
+	var hw := 0.55
+	for i in pts.size() - 1:
+		var a := pts[i]; var b := pts[i + 1]
+		var d := b - a
+		var length := d.length()
+		if length < 0.2:
+			continue
+		var dir := d / length
+		var perp := Vector2(-dir.y, dir.x) * hw
+		var segs := maxi(1, int(ceil(length / 3.2)))
+		for s in segs:
+			if s % 2 == 1:
+				continue
+			var t0 := float(s) / float(segs)
+			var t1 := minf(1.0, (float(s) + 0.72) / float(segs))
+			var p0 := a + d * t0
+			var p1 := a + d * t1
+			var y0 := LinanMetropolisBuilder.terrain_height_at(p0.x, p0.y, is_b) + 0.42
+			var y1 := LinanMetropolisBuilder.terrain_height_at(p1.x, p1.y, is_b) + 0.42
+			var v0 := Vector3(p0.x - perp.x, y0, p0.y - perp.y)
+			var v1 := Vector3(p0.x + perp.x, y0, p0.y + perp.y)
+			var v2 := Vector3(p1.x + perp.x, y1, p1.y + perp.y)
+			var v3 := Vector3(p1.x - perp.x, y1, p1.y - perp.y)
+			st.add_vertex(v0); st.add_vertex(v2); st.add_vertex(v1)
+			st.add_vertex(v0); st.add_vertex(v3); st.add_vertex(v2)
+	route_mesh_inst.mesh = st.commit()
+
+# ============================================================================
+# 公共外部接口（供 Main.gd 切换宫城/坊区、沿路巡幸与政策引导）
+# ============================================================================
+func route_emperor_to(gx: float, gz: float) -> void:
+	emp_path = LinanMetropolisBuilder.find_road_path(road_graph, emp_pos.x, emp_pos.y, gx, gz)
+	cam_mode = "follow"
+	_rebuild_route_ribbon()
+
+func route_to_zone(zone_id: String) -> void:
+	if not LinanMetropolisBuilder.ZONES.has(zone_id):
+		return
+	var z: Dictionary = LinanMetropolisBuilder.ZONES[zone_id]
+	route_emperor_to(z["rx"], z["rz"])
+	EventBus.toast_message.emit("圣驾沿御道与石桥前往【%s】" % z["name"])
+
+func focus_palace() -> void:
+	cam_mode = "follow"
+	cam_dist = 132.0
+	route_to_zone("funing")
+
+func focus_city() -> void:
+	cam_mode = "follow"
+	cam_dist = 165.0
+	route_to_zone("yujie")
+
+func focus_panorama() -> void:
+	cam_mode = "pan"
+	cam_focus = Vector3(0.0, 2.0, -56.0)
+	cam_dist = 335.0
+	_apply_fixed_camera()
+
+func teleport_district(pos: Vector3, label: String) -> void:
+	route_emperor_to(pos.x, pos.z)
+	EventBus.toast_message.emit("圣驾正沿道路巡幸【%s】" % label)
+
+func set_policy_guidance(pol: String) -> void:
+	GameState.city_focus = pol
+	GameState.city_prosperity = minf(100.0, GameState.city_prosperity + 6.0)
+	var names := {"trade": "重商海贸（清河坊与船坞扩张）", "industry": "重工强军（军器监高炉扩张）", "culture": "重文休养（西湖太学兴盛）"}
+	EventBus.toast_message.emit("临安国策引导至：%s，繁荣度升至 %.0f%%！" % [names.get(pol, pol), GameState.city_prosperity])
+	EventBus.state_changed.emit()
+
+# ============================================================================
+# 昼夜四时段光影 & 状态响应
+# ============================================================================
 func _update_lighting() -> void:
 	if sun_light == null:
 		return
-	match GameState.time_slot:
-		0: # 卯时·清晨金光
-			sun_light.light_color = Color(1.0, 0.86, 0.68)
-			sun_light.light_energy = 1.1
-		1: # 午时·正午晴空
-			sun_light.light_color = Color(1.0, 0.98, 0.92)
-			sun_light.light_energy = 1.45
-		2: # 酉时·黄昏晚霞
-			sun_light.light_color = Color(0.98, 0.58, 0.36)
-			sun_light.light_energy = 0.9
-		3: # 亥时·星夜宫灯
-			sun_light.light_color = Color(0.32, 0.42, 0.68)
-			sun_light.light_energy = 0.35
+	var slot := GameState.time_slot % 4
+	var sun_cols := [Color(1.0, 0.86, 0.66), Color(1.0, 0.98, 0.92), Color(0.98, 0.58, 0.34), Color(0.28, 0.38, 0.66)]
+	var sun_e := [1.15, 1.48, 0.95, 0.35]
+	var bg_cols := [Color(0.32, 0.44, 0.58), Color(0.42, 0.60, 0.78), Color(0.46, 0.28, 0.24), Color(0.06, 0.09, 0.16)]
+	sun_light.light_color = sun_cols[slot]
+	sun_light.light_energy = sun_e[slot]
+	if world_env and world_env.environment:
+		world_env.environment.background_color = bg_cols[slot]
+		world_env.environment.fog_light_color = bg_cols[slot]
+	var night_f := 1.0 if slot == 3 else (0.55 if slot == 2 else 0.0)
+	if world_materials.size() > LinanMetropolisBuilder.BUCKET_GLOW:
+		world_materials[LinanMetropolisBuilder.BUCKET_GLOW].emission_energy_multiplier = lerpf(0.35, 2.3, night_f)
 	for l in lantern_lights:
-		l.visible = (GameState.time_slot >= 2)
+		l.visible = (slot >= 2)
+		l.light_energy = 3.2 if slot == 3 else 1.8
 
-func _physics_process(_delta: float) -> void:
-	if not visible or player == null:
+func _on_time_advanced(_y: int, _m: int, _s: int) -> void:
+	_update_lighting()
+	_update_npc_schedules()
+	_rebuild_metropolis()
+
+func _on_state_changed() -> void:
+	_refresh_emperor_skin()
+	_rebuild_metropolis()
+
+# ============================================================================
+# 镜头交互（左键平移 + 滚轮缩放 + 点击路面沿路寻路，绝不旋转视角）
+# ============================================================================
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or camera == null:
 		return
-	var dir := Vector3.ZERO
-	if Input.is_action_pressed("move_up"): dir.z -= 1.0
-	if Input.is_action_pressed("move_down"): dir.z += 1.0
-	if Input.is_action_pressed("move_left"): dir.x -= 1.0
-	if Input.is_action_pressed("move_right"): dir.x += 1.0
-	if dir.length() > 0.01:
-		dir = dir.normalized()
-		player.velocity = dir * 7.5
-		player.move_and_slide()
-		player.position.x = clampf(player.position.x, -16.0, 16.0)
-		player.position.z = clampf(player.position.z, -11.5, 11.5)
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			cam_dist = clampf(cam_dist * 0.90, DIST_MIN, DIST_MAX)
+			_apply_fixed_camera()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			cam_dist = clampf(cam_dist * 1.11, DIST_MIN, DIST_MAX)
+			_apply_fixed_camera()
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				is_dragging = true
+				drag_moved = false
+				drag_start = event.position
+			else:
+				if is_dragging and not drag_moved:
+					_handle_ground_click(event.position)
+				is_dragging = false
+	elif event is InputEventMouseMotion and is_dragging:
+		var delta: Vector2 = event.relative
+		if (event.position - drag_start).length() > 6.0:
+			drag_moved = true
+			cam_mode = "pan"
+			var pan_scale := cam_dist * 0.00145
+			cam_focus.x = clampf(cam_focus.x + delta.x * pan_scale, -190.0, 150.0)
+			cam_focus.z = clampf(cam_focus.z + delta.y * pan_scale * 1.35, -195.0, 118.0)
+			_apply_fixed_camera()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_E:
+		var near := _find_nearest_interactable()
+		if not near.is_empty():
+			var txt: String = near["incog"] if GameState.is_incognito else near["royal"]
+			EventBus.dialogue_requested.emit(near["name"], near["title"], txt, [])
 
-	# 检测附近可交互 NPC
-	var nearest: Dictionary = {}
-	var best_d := 3.2
-	for item in interactables:
-		var d := player.position.distance_to(item["pos"])
-		if d < best_d:
-			best_d = d
-			nearest = item
-	if not nearest.is_empty():
-		active_prompt_label.text = "[E] 与 %s 交谈" % nearest["name"]
-		active_prompt_label.position = nearest["pos"] + Vector3(0, 3.0, 0)
-		if Input.is_action_just_pressed("interact"):
-			EventBus.dialogue_requested.emit(nearest["name"], nearest["role"], nearest["speech"], [])
+func _handle_ground_click(screen_pos: Vector2) -> void:
+	var orig := camera.project_ray_origin(screen_pos)
+	var dir := camera.project_ray_normal(screen_pos)
+	if absf(dir.y) < 1e-4:
+		return
+	var t := (0.4 - orig.y) / dir.y
+	if t <= 0.0:
+		return
+	var hit := orig + dir * t
+	route_emperor_to(hit.x, hit.z)
+
+# ============================================================================
+# 主循环：皇帝严格沿路移动 + 120 市民沿路漫步 + 烟柱/画舫/飞艇动态演出
+# ============================================================================
+func _physics_process(delta: float) -> void:
+	if not visible or emp_node == null:
+		return
+	anim_time += delta
+	var is_b := (GameState.current_capital == "汴京")
+
+	# 1. WASD 手动沿路行走（屏幕对齐方向，严格校验 is_walkable_road，绝不穿墙涉水！）
+	var inp := Vector2.ZERO
+	if Input.is_action_pressed("move_up") or Input.is_key_pressed(KEY_W): inp.y += 1.0
+	if Input.is_action_pressed("move_down") or Input.is_key_pressed(KEY_S): inp.y -= 1.0
+	if Input.is_action_pressed("move_left") or Input.is_key_pressed(KEY_A): inp.x += 1.0
+	if Input.is_action_pressed("move_right") or Input.is_key_pressed(KEY_D): inp.x -= 1.0
+
+	emp_moving = false
+	if inp.length_squared() > 0.01:
+		inp = inp.normalized() * EMP_SPEED * delta
+		emp_path.clear()
+		if route_mesh_inst.mesh != null:
+			route_mesh_inst.mesh = null
+		cam_mode = "follow"
+		var nx := emp_pos.x + inp.x
+		var nz := emp_pos.y + inp.y
+		if LinanMetropolisBuilder.is_walkable_road(road_graph, nx, nz):
+			emp_pos = Vector2(nx, nz)
+			emp_moving = true
+		elif LinanMetropolisBuilder.is_walkable_road(road_graph, nx, emp_pos.y):
+			emp_pos.x = nx
+			emp_moving = true
+		elif LinanMetropolisBuilder.is_walkable_road(road_graph, emp_pos.x, nz):
+			emp_pos.y = nz
+			emp_moving = true
+	elif not emp_path.is_empty():
+		var target := emp_path[0]
+		var diff := target - emp_pos
+		var dist := diff.length()
+		var step := EMP_SPEED * delta
+		if dist <= step:
+			emp_pos = target
+			emp_path.remove_at(0)
+			_rebuild_route_ribbon()
+		else:
+			emp_pos += diff / dist * step
+			emp_yaw = atan2(diff.x, diff.y)
+		emp_moving = true
+
+	var emp_y := LinanMetropolisBuilder.terrain_height_at(emp_pos.x, emp_pos.y, is_b)
+	emp_node.position = Vector3(emp_pos.x, emp_y, emp_pos.y)
+	if cam_mode == "follow":
+		cam_focus = cam_focus.lerp(emp_node.position + Vector3(0.0, 2.0, 0.0), minf(1.0, delta * 7.5))
+		_apply_fixed_camera()
+
+	# 2. 120 名市民严格沿 ROAD_SEGS 边对边移动（绝不跨墙跨河！）
+	_step_citizens(delta, is_b)
+
+	# 3. 炉窑烟柱、西湖画舫、天工飞艇动画
+	_step_dynamic_props()
+
+	# 4. NPC 交互提示
+	var near := _find_nearest_interactable()
+	if not near.is_empty():
+		active_prompt_label.text = "[E] 与 %s 交谈" % near["name"]
+		active_prompt_label.position = near["pos"] + Vector3(0.0, 5.2, 0.0)
 	else:
 		active_prompt_label.text = ""
+
+func _step_citizens(delta: float, is_b: bool) -> void:
+	if citizens_mm == null:
+		return
+	var nodes: Array = road_graph["nodes"]
+	var segs: Array = road_graph["segs"]
+	var adj: Array = road_graph["adj"]
+	var mm := citizens_mm.multimesh
+	var vis_cnt := mini(citizens.size(), maxi(30, int(float(citizens.size()) * (0.28 + GameState.city_prosperity / 115.0))))
+	for i in citizens.size():
+		var c: Dictionary = citizens[i]
+		if i >= vis_cnt:
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
+		var na: Dictionary = nodes[c["from"]]
+		var nb: Dictionary = nodes[c["to"]]
+		var dx: float = nb["x"] - na["x"]
+		var dz: float = nb["z"] - na["z"]
+		var length := maxf(1.0, sqrt(dx * dx + dz * dz))
+		c["t"] += (c["speed"] * delta) / length
+		if c["t"] >= 1.0:
+			var cur: int = c["to"]
+			var prev: int = c["from"]
+			var choices: Array[Dictionary] = []
+			var fallback: Array[Dictionary] = []
+			for e in adj[cur]:
+				var dst: Dictionary = nodes[e["to"]]
+				var allowed: bool = (dst["area"] == "palace") if c["in_palace"] else (dst["area"] != "palace" and dst["id"] != "camp_in")
+				if not allowed:
+					continue
+				fallback.append(e)
+				if e["to"] != prev:
+					choices.append(e)
+			var pool := choices if not choices.is_empty() else fallback
+			if not pool.is_empty():
+				c["seed"] = (int(c["seed"]) * 1664525 + 1013904223) & 0x7FFFFFFF
+				var pick: Dictionary = pool[c["seed"] % pool.size()]
+				c["from"] = cur
+				c["to"] = pick["to"]
+				c["seg"] = pick["seg"]
+				c["t"] = 0.0
+				var sg_new: Dictionary = segs[c["seg"]]
+				c["lane"] = clampf(c["lane"], -sg_new["w"] * 0.48, sg_new["w"] * 0.48)
+			else:
+				c["from"] = cur
+				c["to"] = prev
+				c["t"] = 0.0
+		var a2: Dictionary = nodes[c["from"]]
+		var b2: Dictionary = nodes[c["to"]]
+		var dx2: float = b2["x"] - a2["x"]
+		var dz2: float = b2["z"] - a2["z"]
+		var l2 := maxf(1.0, sqrt(dx2 * dx2 + dz2 * dz2))
+		var nx := -dz2 / l2; var nz := dx2 / l2
+		var sg: Dictionary = segs[c["seg"]]
+		var eff_lane: float = c["lane"] * (0.45 if sg["kind"] == "bridge" else 1.0)
+		var cx: float = a2["x"] + dx2 * c["t"] + nx * eff_lane
+		var cz: float = a2["z"] + dz2 * c["t"] + nz * eff_lane
+		var cy := LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b) + 1.05 + absf(sin(anim_time * 6.5 + c["phase"])) * 0.14
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, cy, cz)))
+
+func _step_dynamic_props() -> void:
+	if smoke_mm != null and not smoke_anchors.is_empty():
+		var mm := smoke_mm.multimesh
+		for i in mm.instance_count:
+			var anchor := smoke_anchors[i % smoke_anchors.size()]
+			var life := fmod(anim_time * 0.35 + float(i) * 0.21, 1.0)
+			var pos := anchor + Vector3(sin(anim_time + float(i)) * 0.8 + life * 2.4, life * 11.5, cos(anim_time * 0.7 + float(i)) * 0.6)
+			var sc := 0.5 + life * 2.2
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * sc), pos))
+
+	if lake_boats.size() >= 2:
+		# 北湖水域画舫（严格避开 z=-48 苏堤）
+		var a0 := anim_time * 0.18
+		lake_boats[0].position = Vector3(-135.0 + cos(a0) * 24.0, 0.45, -88.0 + sin(a0) * 18.0)
+		lake_boats[0].rotation.y = -a0
+		# 南湖水域画舫
+		var a1 := -anim_time * 0.15 + 1.4
+		lake_boats[1].position = Vector3(-130.0 + cos(a1) * 18.0, 0.45, 16.0 + sin(a1) * 16.0)
+		lake_boats[1].rotation.y = -a1 + PI
+
+	if airship_node != null:
+		var show_air := (GameState.era >= 4 or GameState.city_prosperity >= 85.0 or int(GameState.palace_levels.get("airship_tower", 0)) >= 3)
+		airship_node.visible = show_air
+		if show_air:
+			var ang := anim_time * 0.12
+			airship_node.position = Vector3(cos(ang) * 95.0, 34.0 + sin(anim_time * 0.8) * 1.8, -56.0 + sin(ang) * 75.0)
+			airship_node.rotation.y = -ang + PI * 0.5
+
+func _find_nearest_interactable() -> Dictionary:
+	var best: Dictionary = {}
+	var best_d := 8.5
+	for item in interactables:
+		var d := emp_node.position.distance_to(item["pos"])
+		if d < best_d:
+			best_d = d
+			best = item
+	return best

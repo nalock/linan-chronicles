@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>《临安风云》陆海空三军 24 大高精 3D 兵种检阅台</title>
+<style>
+  :root { --gold:#ecc87a; --ink:#0c141d; --panel:rgba(13,22,33,0.92); --line:rgba(236,200,122,0.28); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#09111a; color:#f1e8d6; font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; }
+  #app { display:flex; flex-direction:column; width:100%; height:100%; }
+  #topbar {
+    height:50px; padding:0 16px; display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(180deg,#162435,#0c1520); border-bottom:1px solid var(--line); z-index:20;
+  }
+  #topbar .title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; color:var(--gold); letter-spacing:1px; }
+  #topbar .sub { font-size:11px; color:#9ec8d8; background:rgba(62,155,176,0.16); border:1px solid rgba(120,210,230,0.3); padding:2px 8px; border-radius:10px; }
+  .toolbar { display:flex; gap:7px; align-items:center; }
+  button {
+    background:rgba(255,255,255,0.06); color:#efe5d0; border:1px solid rgba(236,200,122,0.34);
+    border-radius:6px; padding:5px 11px; font-size:12px; cursor:pointer; transition:all 0.15s;
+  }
+  button:hover { background:rgba(236,200,122,0.18); border-color:var(--gold); }
+  button.active { background:linear-gradient(180deg,rgba(236,200,122,0.35),rgba(182,134,54,0.32)); border-color:var(--gold); color:#fff; font-weight:600; }
+  #main { flex:1; display:flex; min-height:0; }
+  #sidebar {
+    width:292px; background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0; z-index:10;
+  }
+  #tabs { display:flex; flex-wrap:wrap; gap:4px; padding:8px; border-bottom:1px solid rgba(255,255,255,0.07); }
+  #tabs button { flex:1; min-width:52px; padding:4px 3px; font-size:10.5px; }
+  #unit-list { flex:1; overflow-y:auto; padding:6px; display:flex; flex-direction:column; gap:5px; }
+  .unit-card { padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.025); cursor:pointer; transition:border-color 0.12s, background 0.12s; }
+  .unit-card:hover { border-color:rgba(236,200,122,0.55); background:rgba(236,200,122,0.08); }
+  .unit-card.active { border-color:var(--gold); background:rgba(236,200,122,0.17); box-shadow:inset 3px 0 0 var(--gold); }
+  .unit-card .row1 { display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; color:#fff; }
+  .unit-card .row2 { font-size:10.5px; color:#d9c8a0; margin-top:3px; line-height:1.35; }
+  .unit-card .tags { display:flex; gap:6px; margin-top:4px; font-size:9.5px; color:#92dfcc; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  #viewport-wrap { flex:1; position:relative; background:radial-gradient(circle at 50% 42%, #24405c 0%, #09131e 100%); overflow:hidden; }
+  #stageGL { width:100%; height:100%; display:block; cursor:grab; }
+  #stageGL:active { cursor:grabbing; }
+  #info-overlay {
+    position:absolute; left:16px; bottom:16px; max-width:540px; pointer-events:none;
+    background:rgba(10,18,28,0.88); backdrop-filter:blur(8px);
+    border:1px solid var(--line); border-radius:10px; padding:12px 15px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.48);
+  }
+  #info-overlay h2 { font-size:17px; color:var(--gold); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #info-overlay .badge { font-size:10.5px; padding:2px 7px; border-radius:4px; background:rgba(236,200,122,0.16); border:1px solid rgba(236,200,122,0.38); color:#f7e2b2; }
+  #info-overlay .badge.era { background:rgba(70,170,196,0.18); border-color:rgba(110,210,235,0.4); color:#b2eefc; }
+  #info-overlay .stat-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; font-size:11.5px; color:#cde3ed; }
+  #info-overlay .stat-grid b { color:#ffd982; }
+  #info-overlay p { font-size:12px; color:#e6dfd0; margin-top:7px; line-height:1.58; }
+  #info-overlay .mesh-stat { font-size:10.5px; color:#8fd3bf; margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:5px; }
+  #hint { position:absolute; right:16px; bottom:16px; font-size:11px; color:#c8d5e0; background:rgba(10,18,28,0.75); border:1px solid rgba(255,255,255,0.12); padding:6px 10px; border-radius:6px; pointer-events:none; }
+  #gallery-grid {
+    display:none; position:absolute; inset:0; overflow-y:auto; padding:14px;
+    background:#0a131e; grid-template-columns:repeat(auto-fill, minmax(238px, 1fr)); gap:12px; align-content:start; z-index:15;
+  }
+  #gallery-grid.show { display:grid; }
+  .gal-tile { background:linear-gradient(180deg,#162435,#0e1825); border:1px solid rgba(236,200,122,0.24); border-radius:8px; overflow:hidden; cursor:pointer; transition:all 0.15s; }
+  .gal-tile:hover { transform:translateY(-2px); border-color:var(--gold); box-shadow:0 8px 22px rgba(0,0,0,0.52); }
+  .gal-tile img { width:100%; height:172px; object-fit:contain; display:block; background:radial-gradient(circle at 50% 45%,#1e3852,#0a131f); }
+  .gal-tile .meta { padding:8px 10px; border-top:1px solid rgba(255,255,255,0.06); }
+  .gal-tile .meta b { font-size:12.5px; color:var(--gold); display:block; }
+  .gal-tile .meta span { font-size:10.5px; color:#b8c7d4; display:block; margin-top:2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="title">
+      <span>⚔️《临安风云》陆海空三军 24 大高精雕塑 3D 兵种检阅台</span>
+      <span class="sub">高精度曲面船壳 · 关节战马士兵 · 辐条火炮 · 四时代科技进化</span>
+    </div>
+    <div class="toolbar">
+      <button id="btn-single" class="active" onclick="setViewMode('single')">🔍 单兵种特写</button>
+      <button id="btn-gallery" onclick="setViewMode('gallery')">🎖️ 24 兵种全览</button>
+      <button id="btn-light" onclick="cycleLighting()">☀️ 白昼暖阳</button>
+      <button id="btn-spin" class="active" onclick="toggleSpin()">🔄 旋转</button>
+      <button id="btn-scale" onclick="toggleMapScale()">📐 大地图比例</button>
+    </div>
+  </div>
+  <div id="main">
+    <div id="sidebar">
+      <div id="tabs">
+        <button class="active" onclick="filterCat('all',this)">全部(24)</button>
+        <button onclick="filterCat('song_land',this)">宋·陆(7)</button>
+        <button onclick="filterCat('song_sea',this)">宋·海(5)</button>
+        <button onclick="filterCat('song_air',this)">宋·空(4)</button>
+        <button onclick="filterCat('foreign',this)">异域(8)</button>
+      </div>
+      <div id="unit-list"></div>
+    </div>
+    <div id="viewport-wrap">
+      <canvas id="stageGL"></canvas>
+      <div id="info-overlay"></div>
+      <div id="hint">🖱️ 左键拖拽 360° 检阅 · 滚轮放大看微雕细节 · 试试 🌙 夜景火光 与 🎖️ 24 兵种全览</div>
+      <div id="gallery-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. 24 大陆海空 3D 兵种档案
+// ============================================================================
+const UNITS_3D = [
+  { id:'song_heavy_inf',   name:'重装步人甲',         faction:'大宋帝国', cat:'song_land', domain:'land', era:'时代I·抗蒙守成', color:'#e5b53d', atk:72, def:92, mp:3, rng:'1',   role:'正面铁壁抗线·克制重骑冲锋',
+    desc:'三名全覆重鱼鳞铁札甲与鎏金护心镜的宋军精锐结成虎头巨盾枪刀阵，戴凤翅红缨铁盔、披双层披膊与战袍，紧握长柄斩马刀与“宋”字金龙战旗，正面硬撼蒙古铁骑。' },
+  { id:'song_crossbow',    name:'神臂弓 / 突火枪营', faction:'大宋帝国', cat:'song_land', domain:'land', era:'时代I→II',     color:'#e5b53d', atk:84, def:58, mp:3, rng:'2',   role:'穿甲远程火力·士气震慑',
+    desc:'左翼劲弩手架设带弓弦铁弩箭的重型神臂弓，中右两翼火器兵端举铜箍竹铁突火枪，枪口喷涌多层炽焰烈火，旁置军用箭匣与火药桶，专破重甲步骑。' },
+  { id:'song_beiwei',      name:'复建背嵬重骑',       faction:'大宋帝国', cat:'song_land', domain:'land', era:'时代II·中原复兴',color:'#e5b53d', atk:94, def:82, mp:6, rng:'1',   role:'决胜重骑突击·撼山易撼岳家军难',
+    desc:'两匹精雕曲面战马全披马面铁甲与具装马衣，马鞍高翘、鬃尾飞扬；背嵬悍将身披金银札甲与朱红披风，平端鎏金长槊与盾牌冲锋陷阵。' },
+  { id:'song_cannon',      name:'野战铜炮 / 后膛钢炮阵', faction:'大宋帝国', cat:'song_land', domain:'land', era:'时代II→IV',   color:'#e5b53d', atk:98, def:44, mp:3, rng:'2~4', role:'远程毁城面杀伤·攻城核心',
+    desc:'精铸多节铜箍青铜加农炮（带炮耳、炮尾钮与深黑膛口），架设于双颊重木炮车与 10 辐条铁箍大木轮之上，旁置黑铁炮弹堆、火药木桶、清膛杆与引火炮手。' },
+  { id:'song_line_inf',    name:'大宋近代线列步枪师', faction:'大宋帝国', cat:'song_land', domain:'land', era:'时代IV·工业革命',color:'#e5b53d', atk:96, def:86, mp:4, rng:'2',   role:'工业排枪齐射·反骑刺刀方阵',
+    desc:'四名青蓝鎏金立领军服、白皮交叉背带与军帽羽饰的大宋近代步枪手整齐列阵，端平带刺刀的后膛线膛步枪，背衬巨幅金龙国旗，火力倾泻如暴风骤雨。' },
+  { id:'song_steam_car',   name:'蒸汽装甲侦察车',     faction:'大宋帝国', cat:'song_land', domain:'land', era:'时代IV·工业革命',color:'#e5b53d', atk:88, def:90, mp:7, rng:'2',   role:'全钢机动收割机·无视弓箭',
+    desc:'大宋格物院工业奇迹：斜面铆钉全钢装甲车体、发光驾驶观察窗、挡泥翼子板、4 只重型钢辐条车轮、八角旋转双管炮塔与后置黄铜压力锅炉烟囱。' },
+  { id:'song_supply',      name:'辎重补给大车队',     faction:'大宋帝国', cat:'song_land', domain:'land', era:'全时代·后勤工兵',color:'#e5b53d', atk:20, def:48, mp:4, rng:'0',   role:'移动粮站弹药库·速筑山城堡垒',
+    desc:'双匹拉车健马套挽木辕，牵引装有拱形竹骨蓬布、10 辐条大车轮、外挂军粮袋、火药木桶与夜行暖金灯笼的后勤辎重大车。' },
+
+  { id:'song_fuship',      name:'水密隔舱远洋福船',   faction:'大宋水师', cat:'song_sea',  domain:'sea',  era:'时代I→II',     color:'#3ba4e6', atk:84, def:80, mp:6, rng:'2',   role:'远洋主力战舰·抗风浪拍竿火炮',
+    desc:'真实曲面尖首高尾的巨型宋代福船：雕龙船首、水密隔舱高舷与 6 门舷侧青铜火炮、飞檐重楼舰尾楼阁与暖金宫灯、三桅鼓胀竹肋硬帆与缆索索具。' },
+  { id:'song_rocket_boat', name:'火龙出水火箭炮艇',   faction:'大宋水师', cat:'song_sea',  domain:'sea',  era:'时代II·中原复兴',color:'#3ba4e6', atk:92, def:54, mp:7, rng:'2~3', role:'密集火箭洗地·压制岸防舰群',
+    desc:'修长尖锐的曲面快攻炮艇，船首高架雕龙双联“一窝蜂”多管火箭发射箱（清晰可见成排喷火火箭管！），配朱红鼓胀竹帆与十支齐划战桨。' },
+  { id:'song_ironclad',    name:'蒸汽铁甲战列舰',     faction:'大宋水师', cat:'song_sea',  domain:'sea',  era:'时代IV·工业革命',color:'#3ba4e6', atk:100,def:98, mp:7, rng:'3',   role:'大洋无畏霸主·降维碾压木帆船',
+    desc:'全钢装甲斜舷巨舰与破浪撞角舰首，前后两座八角重型双联装主炮塔，多层装甲舰桥与探照灯、格栅桅杆、双高耸红黑蒸汽烟囱、侧舷副炮与吊挂救生艇。' },
+  { id:'song_submarine',   name:'“沧龙”初代蒸汽潜艇', faction:'大宋水师', cat:'song_sea',  domain:'sea',  era:'时代IV·工业革命',color:'#3ba4e6', atk:95, def:68, mp:6, rng:'1~2', role:'水下隐蔽伏击·专克敌方主力巨舰',
+    desc:'流线水滴形青铜与铆钉钢壳耐压艇身，配前后潜舵翼、龙脊压载舱、铆钉指挥塔与暖金观察舷窗、双潜望镜、甲板小炮与尾部四叶旋转铜桨。' },
+  { id:'song_carrier',     name:'“鲲鹏号”蒸汽载机母舰',faction:'大宋水师', cat:'song_sea',  domain:'sea',  era:'时代IV·工业革命',color:'#3ba4e6', atk:78, def:86, mp:6, rng:'空袭6',role:'远洋移动机场·海空一体打击核心',
+    desc:'巨型钢壳航母配桁架悬挑全通木钢飞行甲板（含跑道中线与拦阻索）、右舷多层舰岛与双倾烟囱，甲板上整装待发 3 架带双翼支柱与旋翼的微型“飞鸢”战机。' },
+
+  { id:'song_kite',        name:'载人纸鸢 / 神火飞鸦',faction:'天工空军', cat:'song_air',  domain:'air',  era:'时代I·抗蒙守成', color:'#e5594b', atk:56, def:38, mp:7, rng:'1~2', role:'越山开雾侦察·炮兵校射+20%',
+    desc:'仿凤凰展翼的竹骨丝绸巨型战鸢，带精雕鎏金凤首、多段弧形翼肋与双飘带尾羽，下悬竹编哨兵吊篮与双侧喷吐烈焰的青铜火箭推进筒。' },
+  { id:'song_balloon',     name:'天灯热气球掷弹营',   faction:'天工空军', cat:'song_air',  domain:'air',  era:'时代II·中原复兴',color:'#e5594b', atk:78, def:50, mp:5, rng:'1',   role:'无视城墙轰炸·直投震天雷',
+    desc:'20 瓣红金分色巨型水滴状丝绸热气球，外罩菱形护绳网，底口火炉炽烈发光，下悬沙袋环绕的武装藤编吊篮，满载铁壳震天雷与掷弹手。' },
+  { id:'song_airship',     name:'“镇海”硬式蒸汽飞艇', faction:'天工空军', cat:'song_air',  domain:'air',  era:'时代III→IV',   color:'#e5594b', atk:94, def:74, mp:8, rng:'1~2', role:'空中战列舰·跨山跨海战略轰炸',
+    desc:'金属蒙皮与金箍肋骨构筑的巨型硬式雪茄艇身，涂装大宋红金龙纹，配十字稳定尾翼、流线武装蒸汽吊舱、舷窗暖灯与双侧外伸四叶高速旋翼。' },
+  { id:'song_biplane',     name:'“飞鸢”双翼战斗机',   faction:'天工空军', cat:'song_air',  domain:'air',  era:'时代IV·工业革命',color:'#e5594b', atk:96, def:66, mp:10,rng:'1',   role:'制空权王牌·专克飞艇与轰炸机',
+    desc:'流线赤红金边机身、星型黄铜发动机罩与排气管、开放座舱与护目镜飞行员、双层翼型机翼配翼间 N 型支柱与拉线、机翼机枪、辐条起落架与旋转铜桨。' },
+
+  { id:'mongol_kheshig',   name:'大蒙古怯薛重骑',     faction:'大蒙古国', cat:'foreign',   domain:'land', era:'宿敌主力',     color:'#c94c4c', atk:92, def:78, mp:7, rng:'1~2', role:'骑射重甲双栖·草原风暴',
+    desc:'两匹强健草原骏马披皮铁具装甲，怯薛精锐戴尖顶毛边护耳铁盔与红缨、身着绛红镶铁札甲，一人挽复合反曲弓箭壶，一人挺狼尾重枪，旁竖九斿白纛旗。' },
+  { id:'mongol_trebuchet', name:'回回炮（配重投石机）', faction:'大蒙古国', cat:'foreign',   domain:'land', era:'攻城噩梦',     color:'#c94c4c', atk:96, def:40, mp:2, rng:'3',   role:'襄阳攻城克星·超重抛石毁墙',
+    desc:'西亚工匠重型配重巨炮：交叉斜撑木桁架、铁箍重轴、双辐条绞盘轮、梯形铁箍配重巨石箱与双吊臂、末梢绳索皮兜满载炽焰巨石，旁立蒙古攻城工匠。' },
+  { id:'japan_samurai',    name:'镰仓大铠武士',       faction:'镰仓幕府', cat:'foreign',   domain:'land', era:'东海强敌',     color:'#d95757', atk:86, def:76, mp:4, rng:'1',   role:'白刃突击狂战士·死战不退',
+    desc:'两名身披红蓝威大铠、肩挂宽大袖甲、腰佩肋差与双手弧刃太刀的镰仓武士，戴鎏金新月锹形星兜与鬼面面颊，背插高耸源平家纹指物旗。' },
+  { id:'korea_turtle',     name:'高丽早期龟甲战舰',   faction:'高丽王国', cat:'foreign',   domain:'sea',  era:'盟友水师',     color:'#4ba395', atk:82, def:94, mp:5, rng:'1~2', role:'全覆铁刺装甲·近海防登船铁壁',
+    desc:'曲面重木板屋船身全覆铁板拱形龟背甲，甲面密布数十根雪亮防登船铁尖刺，精雕喷火青铜龙头船首、12 支整齐战桨与炮窗，迎风破浪。' },
+  { id:'arab_mamluk',      name:'马穆鲁克重骑 / 沙漠战驼', faction:'阿拉伯/马穆鲁克', cat:'foreign', domain:'land', era:'西域劲旅', color:'#43a86b', atk:90, def:80, mp:6, rng:'1~2', role:'沙漠全地形精锐·骑射弯刀双全',
+    desc:'阿拉伯白骏马与高大双峰沙漠战驼并肩出阵！骑士戴缠丝尖顶锁子甲头盔、披翠绿鎏金罩袍，持大马士革月牙弯刀、镀金圆盾与长矛，飘扬伊斯兰新月旗。' },
+  { id:'india_elephant',   name:'德里皇家火炮战象',   faction:'印度德里苏丹', cat:'foreign', domain:'land', era:'南亚霸主',     color:'#d49a3a', atk:95, def:90, mp:4, rng:'1~2', role:'巨兽碾压冲阵·惧怕火器惊象',
+    desc:'全高精雕塑巨型印度战象：S 形高扬长鼻、弯曲包金雪白獠牙与铁刃牙套、红金宝石额甲与金脚环、流苏锦毯、四柱圆顶雕花战楼架设双门铜炮与象夫炮手。' },
+  { id:'euro_knight',      name:'圣殿重装板甲骑士',   faction:'欧洲诸国', cat:'foreign',   domain:'land', era:'泰西铁罐头',   color:'#4e82c9', atk:94, def:94, mp:5, rng:'1',   role:'极高护甲冲锋·欧洲陆战之王',
+    desc:'两匹披白底红十字拖地战衣的欧洲重挽战马，骑士头戴十字金饰桶形大盔、全覆精钢板甲与鸢形红十字大盾，平端彩螺旋纹冲锋骑枪，威压十足。' },
+  { id:'venice_galley',    name:'威尼斯重装加莱桨帆战舰',faction:'威尼斯共和国',cat:'foreign',domain:'sea',  era:'地中海霸主',   color:'#c44358', atk:86, def:78, mp:8, rng:'2',   role:'无风高速撞角·地中海海战主力',
+    desc:'修长尖锐的曲面地中海加莱战舰：青铜包头锐利撞角、双层雕花艉楼与三盏金灯、16 支修长战桨、双桅巨幅鼓胀红十字拉丁三角帆与索具。' }
+];
+
+const M_PLAIN = 0, M_WOOD = 1, M_STEEL = 2, M_WATER = 3, M_GOLD = 4, M_GLOW = 5, M_GROUND = 6, M_CLOTH = 7, M_PROP = 8;
+
+const P = {
+  STEEL:   [0.72, 0.77, 0.83], STEEL_L: [0.85, 0.89, 0.94], STEEL_D: [0.36, 0.41, 0.48], IRON: [0.23, 0.26, 0.31],
+  GOLD:    [0.95, 0.77, 0.28], BRONZE:  [0.74, 0.56, 0.28], COPPER:  [0.80, 0.45, 0.25],
+  WOOD:    [0.54, 0.36, 0.21], WOOD_L:  [0.68, 0.49, 0.31], WOOD_D:  [0.34, 0.21, 0.12], WOOD_R: [0.56, 0.24, 0.18],
+  VERM:    [0.78, 0.19, 0.16], CRIM:    [0.64, 0.12, 0.14], SONG_B:  [0.16, 0.35, 0.58], SONG_L: [0.28, 0.52, 0.74],
+  WHITE:   [0.94, 0.93, 0.89], SAIL:    [0.93, 0.88, 0.75], DARK:    [0.15, 0.16, 0.20], SKIN:   [0.88, 0.72, 0.58],
+  GREEN:   [0.18, 0.54, 0.34], EURO_B:  [0.20, 0.40, 0.72], FIRE:    [1.00, 0.56, 0.14], GLOW:   [1.00, 0.86, 0.46],
+  HORSE_B: [0.46, 0.26, 0.14], HORSE_W: [0.90, 0.88, 0.84], HORSE_D: [0.22, 0.17, 0.15], CAMEL:  [0.76, 0.60, 0.38],
+  ELEPH:   [0.48, 0.50, 0.54], ELEPH_D: [0.36, 0.38, 0.42], STONE:   [0.62, 0.62, 0.60],
+  GRASS:   [0.44, 0.62, 0.32], GRASS_D: [0.34, 0.50, 0.25], WATER:   [0.18, 0.55, 0.72], SKY:    [0.70, 0.82, 0.92]
+};
+
+// ============================================================================
+// 2. 高精度曲面雕塑几何引擎（支持平滑法线、放样曲面、辐条轮、弧帆、关节人马）
+// ============================================================================
+function makeUnitBuilder() {
+  const pos = [], nrm = [], col = [], meta = [], embers = [];
+
+  const v3sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const v3cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const v3norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+
+  const pushTri = (a, b, c, color, matId = 0, ao0 = 1, ao1 = 1, ao2 = 1) => {
+    const n = v3norm(v3cross(v3sub(b, a), v3sub(c, a)));
+    pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+    nrm.push(n[0],n[1],n[2], n[0],n[1],n[2], n[0],n[1],n[2]);
+    col.push(color[0],color[1],color[2], color[0],color[1],color[2], color[0],color[1],color[2]);
+    meta.push(matId, ao0, matId, ao1, matId, ao2);
+  };
+
+  const pushSmoothTri = (a, b, c, na, nb, nc, color, matId = 0, ao0 = 1, ao1 = 1, ao2 = 1) => {
+    pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+    nrm.push(na[0],na[1],na[2], nb[0],nb[1],nb[2], nc[0],nc[1],nc[2]);
+    col.push(color[0],color[1],color[2], color[0],color[1],color[2], color[0],color[1],color[2]);
+    meta.push(matId, ao0, matId, ao1, matId, ao2);
+  };
+
+  const pushQuad = (a, b, c, d, color, matId = 0, aoB = 1, aoT = 1) => {
+    pushTri(a, b, c, color, matId, aoB, aoB, aoT);
+    pushTri(a, c, d, color, matId, aoB, aoT, aoT);
+  };
+
+  const pushSmoothQuad = (a, b, c, d, na, nb, nc, nd, color, matId = 0, aoB = 1, aoT = 1) => {
+    pushSmoothTri(a, b, c, na, nb, nc, color, matId, aoB, aoB, aoT);
+    pushSmoothTri(a, c, d, na, nc, nd, color, matId, aoB, aoT, aoT);
+  };
+
+  // 支持 X/Y/Z 三轴旋转与顶底渐变缩放（taperTop）的多用途方体/棱台！
+  const box = (cx, cy, cz, sx, sy, sz, color, matId = 0, rotY = 0, rotZ = 0, rotX = 0, taper = 1.0, aoBot = 0.78, aoTop = 1.0) => {
+    const cy_ = Math.cos(rotY), sy_ = Math.sin(rotY);
+    const cz_ = Math.cos(rotZ), sz_ = Math.sin(rotZ);
+    const cx_ = Math.cos(rotX), sx_ = Math.sin(rotX);
+    const P3 = (x, y, z) => {
+      // rotX -> rotZ -> rotY
+      const y1 = y*cx_ - z*sx_, z1 = y*sx_ + z*cx_;
+      const x2 = x*cz_ - y1*sz_, y2 = x*sz_ + y1*cz_;
+      return [cx + x2*cy_ - z1*sy_, cy + y2, cz + x2*sy_ + z1*cy_];
+    };
+    const hx = sx/2, hy = sy/2, hz = sz/2, tx = hx*taper, tz = hz*taper;
+    const v000=P3(-hx,-hy,-hz), v100=P3(hx,-hy,-hz), v110=P3(tx,hy,-tz), v010=P3(-tx,hy,-tz);
+    const v001=P3(-hx,-hy, hz), v101=P3(hx,-hy, hz), v111=P3(tx,hy, tz), v011=P3(-tx,hy, tz);
+    pushQuad(v001,v101,v111,v011,color,matId,aoBot,aoTop);
+    pushQuad(v100,v000,v010,v110,color,matId,aoBot,aoTop);
+    pushQuad(v101,v100,v110,v111,color,matId,aoBot,aoTop);
+    pushQuad(v000,v001,v011,v010,color,matId,aoBot,aoTop);
+    pushQuad(v011,v111,v110,v010,color,matId,aoTop,aoTop);
+    pushQuad(v000,v100,v101,v001,color,matId,aoBot,aoBot);
+  };
+
+  // 平滑法线垂直圆柱/圆台
+  const cyl = (cx, cy, cz, rt, rb, h, seg, color, matId = 0, rotY = 0, aoBot = 0.76, aoTop = 1.0, smooth = true) => {
+    const y0 = cy - h/2, y1 = cy + h/2;
+    const slope = (rb - rt) / (h || 1);
+    for (let i = 0; i < seg; i++) {
+      const a0 = rotY + (i/seg)*Math.PI*2, a1 = rotY + ((i+1)/seg)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const b0=[cx+rb*c0,y0,cz+rb*s0], b1=[cx+rb*c1,y0,cz+rb*s1];
+      const t0=[cx+rt*c0,y1,cz+rt*s0], t1=[cx+rt*c1,y1,cz+rt*s1];
+      const n0 = v3norm([c0, slope, s0]), n1 = v3norm([c1, slope, s1]);
+      if (rb > 0.001 && rt > 0.001) {
+        if (smooth) pushSmoothQuad(b1, b0, t0, t1, n1, n0, n0, n1, color, matId, aoBot, aoTop);
+        else pushQuad(b1, b0, t0, t1, color, matId, aoBot, aoTop);
+      } else if (rb > 0.001) {
+        if (smooth) pushSmoothTri(b1, b0, [cx, y1, cz], n1, n0, [0,1,0], color, matId, aoBot, aoBot, aoTop);
+        else pushTri(b1, b0, [cx, y1, cz], color, matId, aoBot, aoBot, aoTop);
+      }
+      if (rt > 0.001) pushTri([cx, y1, cz], t1, t0, color, matId, aoTop, aoTop, aoTop);
+      if (rb > 0.001) pushTri([cx, y0, cz], b0, b1, color, matId, aoBot, aoBot, aoBot);
+    }
+  };
+
+  // 两点间任意朝向平滑圆管（长矛、缆索、象鼻段、象牙段、车辐、支杆、炮管！）
+  const tube = (pA, pB, rA, rB, seg, color, matId = 0, capA = true, capB = true) => {
+    const dx = pB[0]-pA[0], dy = pB[1]-pA[1], dz = pB[2]-pA[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return;
+    const ax = [dx/len, dy/len, dz/len];
+    const ref = Math.abs(ax[1]) < 0.9 ? [0,1,0] : [1,0,0];
+    const u = v3norm(v3cross(ref, ax));
+    const v = v3cross(ax, u);
+    const slope = (rA - rB) / len;
+    const ringPt = (p, r, a) => {
+      const co = Math.cos(a), si = Math.sin(a);
+      return [p[0] + r*(u[0]*co + v[0]*si), p[1] + r*(u[1]*co + v[1]*si), p[2] + r*(u[2]*co + v[2]*si)];
+    };
+    const ringNrm = (a) => {
+      const co = Math.cos(a), si = Math.sin(a);
+      return v3norm([u[0]*co + v[0]*si + ax[0]*slope, u[1]*co + v[1]*si + ax[1]*slope, u[2]*co + v[2]*si + ax[2]*slope]);
+    };
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i/seg)*Math.PI*2, a1 = ((i+1)/seg)*Math.PI*2;
+      const p00 = ringPt(pA, rA, a0), p01 = ringPt(pA, rA, a1);
+      const p10 = ringPt(pB, rB, a0), p11 = ringPt(pB, rB, a1);
+      const n0 = ringNrm(a0), n1 = ringNrm(a1);
+      if (rA > 0.001 && rB > 0.001) pushSmoothQuad(p00, p01, p11, p10, n0, n1, n1, n0, color, matId, 0.84, 0.98);
+      else if (rA > 0.001) pushSmoothTri(p00, p01, pB, n0, n1, ax, color, matId, 0.84, 0.84, 1.0);
+      else if (rB > 0.001) pushSmoothTri(pA, p11, p10, [-ax[0],-ax[1],-ax[2]], n1, n0, color, matId, 1.0, 0.86, 0.86);
+      if (capA && rA > 0.001) pushTri(pA, p01, p00, color, matId, 0.82, 0.82, 0.82);
+      if (capB && rB > 0.001) pushTri(pB, p10, p11, color, matId, 0.94, 0.94, 0.94);
+    }
+  };
+
+  // 平滑椭球（头盔、热气球、飞艇、象躯、马胸、炮弹！）
+  const ellipsoid = (cx, cy, cz, rx, ry, rz, segH, segV, colFn, matId = 0, smooth = true) => {
+    const gCol = (h, v) => (typeof colFn === 'function' ? colFn(h, v) : colFn);
+    const sNrm = (p) => v3norm([(p[0]-cx)/(rx*rx), (p[1]-cy)/(ry*ry), (p[2]-cz)/(rz*rz)]);
+    for (let v = 0; v < segV; v++) {
+      const t0 = -Math.PI/2 + (v/segV)*Math.PI, t1 = -Math.PI/2 + ((v+1)/segV)*Math.PI;
+      const y0 = cy + Math.sin(t0)*ry, r0 = Math.cos(t0);
+      const y1 = cy + Math.sin(t1)*ry, r1 = Math.cos(t1);
+      for (let h = 0; h < segH; h++) {
+        const a0 = (h/segH)*Math.PI*2, a1 = ((h+1)/segH)*Math.PI*2;
+        const p00 = [cx + Math.cos(a0)*r0*rx, y0, cz + Math.sin(a0)*r0*rz];
+        const p10 = [cx + Math.cos(a1)*r0*rx, y0, cz + Math.sin(a1)*r0*rz];
+        const p01 = [cx + Math.cos(a0)*r1*rx, y1, cz + Math.sin(a0)*r1*rz];
+        const p11 = [cx + Math.cos(a1)*r1*rx, y1, cz + Math.sin(a1)*r1*rz];
+        const c = gCol(h, v);
+        const ao0 = 0.78 + (v/segV)*0.22, ao1 = 0.80 + ((v+1)/segV)*0.20;
+        if (v > 0 && v < segV - 1) {
+          if (smooth) pushSmoothQuad(p10, p00, p01, p11, sNrm(p10), sNrm(p00), sNrm(p01), sNrm(p11), c, matId, ao0, ao1);
+          else pushQuad(p10, p00, p01, p11, c, matId, ao0, ao1);
+        } else if (v === 0) {
+          const bot = [cx, cy-ry, cz];
+          if (smooth) pushSmoothTri(p11, bot, p01, sNrm(p11), [0,-1,0], sNrm(p01), c, matId, 0.76, 0.70, 0.76);
+          else pushTri(p11, bot, p01, c, matId, 0.76, 0.70, 0.76);
+        } else {
+          const top = [cx, cy+ry, cz];
+          if (smooth) pushSmoothTri(p10, p00, top, sNrm(p10), sNrm(p00), [0,1,0], c, matId, 0.94, 0.94, 1.0);
+          else pushTri(p10, p00, top, c, matId, 0.94, 0.94, 1.0);
+        }
+      }
+    }
+  };
+
+  // 真·中空辐条车轮（铁箍外圈 + 木轮辋 + 8~12 根辐射车辐 + 轮毂铁轴！）
+  const spokedWheel = (cx, cy, cz, radius, width, spokes, rimCol, spokeCol, hubCol, rotY = 0) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const W = (lx, ly, lz) => [cx + lx*co - lz*si, cy + ly, cz + lx*si + lz*co];
+    const seg = Math.max(14, spokes * 2);
+    const rIn = radius * 0.76, rMid = radius * 0.90, hw = width * 0.5;
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i/seg)*Math.PI*2, a1 = ((i+1)/seg)*Math.PI*2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      // 铁箍外圈 (radius)
+      const oL0=W(-hw,radius*s0,radius*c0), oL1=W(-hw,radius*s1,radius*c1);
+      const oR0=W( hw,radius*s0,radius*c0), oR1=W( hw,radius*s1,radius*c1);
+      pushQuad(oL0, oR0, oR1, oL1, hubCol, M_STEEL, 0.85, 0.95);
+      // 内木圈 (rIn)
+      const iL0=W(-hw,rIn*s0,rIn*c0), iL1=W(-hw,rIn*s1,rIn*c1);
+      const iR0=W( hw,rIn*s0,rIn*c0), iR1=W( hw,rIn*s1,rIn*c1);
+      pushQuad(iR0, iL0, iL1, iR1, rimCol, M_WOOD, 0.75, 0.85);
+      // 两侧轮面（左面 -hw 法线 -X，右面 +hw 法线 +X）
+      pushQuad(iL0, oL0, oL1, iL1, rimCol, M_WOOD, 0.85, 0.95);
+      pushQuad(oR0, iR0, iR1, oR1, rimCol, M_WOOD, 0.85, 0.95);
+    }
+    // 辐射木/钢车辐
+    for (let i = 0; i < spokes; i++) {
+      const a = (i/spokes)*Math.PI*2;
+      tube(W(0, 0, 0), W(0, (rIn+0.08)*Math.sin(a), (rIn+0.08)*Math.cos(a)), radius*0.07, radius*0.055, 6, spokeCol, M_WOOD, false, false);
+    }
+    // 突出轮毂与铁轴盖
+    tube(W(-hw*1.45, 0, 0), W(hw*1.45, 0, 0), radius*0.24, radius*0.24, 10, hubCol, M_STEEL, true, true);
+    tube(W(-hw*1.65, 0, 0), W(hw*1.65, 0, 0), radius*0.13, radius*0.13, 8, P.GOLD, M_GOLD, true, true);
+  };
+
+  // 真·流线放样船壳（尖削船首、外飘弧舷、微翘船尾、木甲板与护栏！）
+  const sculptHull = (baseY, len, beam, depth, hullCol, deckCol, trimCol, matHull = M_WOOD, opts = {}) => {
+    const stations = opts.stations || [
+      { z:-0.50, w:0.52, wb:0.30, yTop:1.25, yBot:0.25 },
+      { z:-0.34, w:0.86, wb:0.62, yTop:1.08, yBot:0.06 },
+      { z:-0.10, w:1.00, wb:0.78, yTop:1.00, yBot:0.00 },
+      { z: 0.16, w:0.96, wb:0.74, yTop:1.02, yBot:0.02 },
+      { z: 0.36, w:0.64, wb:0.42, yTop:1.14, yBot:0.12 },
+      { z: 0.52, w:0.04, wb:0.02, yTop:1.36, yBot:0.36 }
+    ];
+    const hw = beam * 0.5;
+    for (let i = 0; i < stations.length - 1; i++) {
+      const s0 = stations[i], s1 = stations[i+1];
+      const z0 = s0.z * len, z1 = s1.z * len;
+      const yt0 = baseY + s0.yTop * depth, yt1 = baseY + s1.yTop * depth;
+      const yb0 = baseY + s0.yBot * depth, yb1 = baseY + s1.yBot * depth;
+      const ym0 = (yt0 + yb0) * 0.52, ym1 = (yt1 + yb1) * 0.52;
+      const wt0 = s0.w * hw, wt1 = s1.w * hw;
+      const wm0 = (s0.w*0.92 + s0.wb*0.16) * hw, wm1 = (s1.w*0.92 + s1.wb*0.16) * hw;
+      const wb0 = s0.wb * hw, wb1 = s1.wb * hw;
+      // 右舷 (+X) 上下两段弧面（法线朝 +X）
+      pushQuad([wm0,ym0,z0], [wt0,yt0,z0], [wt1,yt1,z1], [wm1,ym1,z1], hullCol, matHull, 0.84, 1.0);
+      pushQuad([wb0,yb0,z0], [wm0,ym0,z0], [wm1,ym1,z1], [wb1,yb1,z1], hullCol, matHull, 0.66, 0.84);
+      // 左舷 (-X) 上下两段弧面（法线朝 -X）
+      pushQuad([-wm1,ym1,z1], [-wt1,yt1,z1], [-wt0,yt0,z0], [-wm0,ym0,z0], hullCol, matHull, 0.84, 1.0);
+      pushQuad([-wb1,yb1,z1], [-wm1,ym1,z1], [-wm0,ym0,z0], [-wb0,yb0,z0], hullCol, matHull, 0.66, 0.84);
+      // 舷缘金/红饰条（内外双面可见！）
+      const railH = 0.34;
+      pushQuad([wt0,yt0,z0], [wt0*1.04,yt0+railH,z0], [wt1*1.04,yt1+railH,z1], [wt1,yt1,z1], trimCol, opts.trimMat ?? M_GOLD, 0.9, 1.0);
+      pushQuad([-wt1,yt1,z1], [-wt1*1.04,yt1+railH,z1], [-wt0*1.04,yt0+railH,z0], [-wt0,yt0,z0], trimCol, opts.trimMat ?? M_GOLD, 0.9, 1.0);
+      // 船顶甲板（法线朝 +Y）
+      pushQuad([-wt0,yt0,z0], [-wt1,yt1,z1], [wt1,yt1,z1], [wt0,yt0,z0], deckCol, M_WOOD, 0.92, 0.98);
+    }
+    // 船尾封板（法线朝 -Z）
+    const st = stations[0], zS = st.z * len;
+    const ytS = baseY + st.yTop * depth, ybS = baseY + st.yBot * depth;
+    pushQuad([st.wb*hw,ybS,zS], [-st.wb*hw,ybS,zS], [-st.w*hw,ytS,zS], [st.w*hw,ytS,zS], hullCol, matHull, 0.72, 0.95);
+  };
+
+  // 真·鼓胀弧面风帆（平滑法线丝绸曲面 + 竹肋横杆 / 十字纹徽记，彻底杜绝双面闪烁！）
+  const curvedSail = (cx, cy, cz, w, h, camber, sailCol, battenCol, rotY = 0, cfg = {}) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const S = (lx, ly, lz) => [cx + lx*co - lz*si, cy + ly, cz + lx*si + lz*co];
+    const R = (lx, ly, lz) => v3norm([lx*co - lz*si, ly, lx*si + lz*co]);
+    const nx = 8, ny = 8;
+    const pts = [], nrms = [];
+    for (let j = 0; j <= ny; j++) {
+      const v = j / ny;
+      const row = [], nrow = [];
+      const wScale = cfg.lateen ? (1.0 - v * 0.88) : (0.94 + Math.sin(v * Math.PI) * 0.08 - v * 0.14);
+      const xShift = cfg.lateen ? (v * w * 0.42) : 0;
+      for (let i = 0; i <= nx; i++) {
+        const u = i / nx;
+        const lx = ((u - 0.5) * w * wScale) + xShift;
+        const ly = (v - 0.5) * h;
+        const bulge = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * camber;
+        row.push(S(lx, ly, bulge));
+        // 曲面解析法线（平滑饱满！）
+        const dbdu = Math.cos(u * Math.PI) * Math.PI * Math.sin(v * Math.PI) * camber / (w * Math.max(0.18, wScale));
+        const dbdv = Math.sin(u * Math.PI) * Math.cos(v * Math.PI) * Math.PI * camber / h;
+        nrow.push(R(-dbdu, -dbdv, 1.0));
+      }
+      pts.push(row); nrms.push(nrow);
+    }
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const p00 = pts[j][i], p10 = pts[j][i+1], p11 = pts[j+1][i+1], p01 = pts[j+1][i];
+        const n00 = nrms[j][i], n10 = nrms[j][i+1], n11 = nrms[j+1][i+1], n01 = nrms[j+1][i];
+        let c = sailCol;
+        if (cfg.cross && (Math.abs(i - nx/2 + 0.5) < 0.85 || Math.abs(j - ny/2 + 0.5) < 0.85)) c = P.VERM;
+        if (cfg.stripe && (j === 2 || j === 3)) c = cfg.stripe;
+        pushSmoothQuad(p00, p10, p11, p01, n00, n10, n11, n01, c, M_CLOTH, 0.86, 1.0);
+      }
+    }
+    // 竹肋横杆（宋船硬帆标志！）
+    if (cfg.battens) {
+      for (let j = 0; j <= ny; j += 2) {
+        for (let i = 0; i < nx; i++) {
+          tube(pts[j][i], pts[j][i+1], 0.085, 0.085, 6, battenCol, M_WOOD, false, false);
+        }
+      }
+    }
+  };
+
+  // 精致飘动战旗（多段波浪丝绸 + 鎏金长枪头 + 垂缨！）
+  const banner = (x, y, z, h, flagCol, trimCol = P.GOLD, rotY = 0) => {
+    cyl(x, y + h/2, z, 0.09, 0.13, h, 8, P.WOOD_D, M_WOOD);
+    cyl(x, y + h + 0.42, z, 0.0, 0.22, 0.85, 8, P.GOLD, M_GOLD);
+    cyl(x, y + h - 0.12, z, 0.22, 0.26, 0.35, 8, P.CRIM, M_CLOTH);
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const segs = 5;
+    for (let s = 0; s < segs; s++) {
+      const sx = 0.52 + s * 0.68, fh = 2.15 - s * 0.14;
+      const sz = Math.sin(s * 1.15) * 0.24;
+      const colF = (s === 1 || s === 2) ? flagCol : flagCol;
+      box(x + sx*co - sz*si, y + h - 1.18 - s*0.07, z + sx*si + sz*co, 0.72, fh, 0.09, colF, M_CLOTH, rotY);
+      // 旗边金镶边
+      box(x + sx*co - sz*si, y + h - 1.18 - s*0.07 + fh/2, z + sx*si + sz*co, 0.72, 0.14, 0.11, trimCol, M_GOLD, rotY);
+      box(x + sx*co - sz*si, y + h - 1.18 - s*0.07 - fh/2, z + sx*si + sz*co, 0.72, 0.14, 0.11, trimCol, M_GOLD, rotY);
+    }
+    box(x + 1.5*co, y + h - 1.24, z + 1.5*si, 0.95, 0.95, 0.14, trimCol, M_GOLD, rotY);
+  };
+
+  // ==========================================================================
+  // 精雕关节士兵模型（护胫战靴 + 分片甲裙 + 胸甲护心镜 + 披膊 + 披风 + 精雕头盔 + 细化兵器）
+  // ==========================================================================
+  const soldier = (x, y, z, rotY, cfg) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const L = (lx, ly, lz) => [x + lx*co - lz*si, y + ly, z + lx*si + lz*co];
+    const armor = cfg.armor || P.STEEL, cloth = cfg.cloth || P.SONG_B, helm = cfg.helm || P.STEEL;
+    const matA = cfg.matA ?? M_STEEL, trim = cfg.trim || P.GOLD;
+    const sc = cfg.scale || 1.0;
+    const Ls = (lx, ly, lz) => L(lx*sc, ly*sc, lz*sc);
+
+    // 1. 双腿：雕靴 + 护胫 + 护膝 + 战裤（略微跨步战姿！）
+    for (const [sx, sz] of [[-0.48, 0.12], [0.48, -0.10]]) {
+      tube(Ls(sx, 0.25, sz), Ls(sx, 1.35, sz), 0.26*sc, 0.30*sc, 8, P.DARK, M_PLAIN);
+      box(...Ls(sx, 0.22, sz + 0.18), 0.56*sc, 0.44*sc, 0.84*sc, P.DARK, M_PLAIN, rotY);
+      // 护膝圆甲
+      ellipsoid(...Ls(sx, 1.42, sz + 0.24), 0.28*sc, 0.28*sc, 0.22*sc, 8, 6, armor, matA);
+      tube(Ls(sx, 1.35, sz), Ls(sx, 2.35, 0), 0.32*sc, 0.36*sc, 8, cloth, M_PLAIN);
+    }
+
+    // 2. 分片甲裙（4 片微张战裙护腿）
+    box(...Ls(0, 2.05,  0.48), 1.32*sc, 1.05*sc, 0.18*sc, armor, matA, rotY, 0, -0.18);
+    box(...Ls(0, 2.05, -0.48), 1.32*sc, 1.05*sc, 0.18*sc, armor, matA, rotY, 0,  0.18);
+    for (const sx of [-0.74, 0.74]) {
+      box(...Ls(sx, 2.05, 0), 0.18*sc, 1.02*sc, 0.98*sc, armor, matA, rotY, sx > 0 ? 0.18 : -0.18);
+    }
+
+    // 3. 雕塑胸甲躯干（收腰宽肩棱台！）+ 鎏金腰带 + 护心铜镜 / 交叉白皮带
+    box(...Ls(0, 3.25, 0), 1.62*sc, 1.95*sc, 1.02*sc, armor, matA, rotY, 0, 0, 1.15);
+    box(...Ls(0, 2.40, 0), 1.76*sc, 0.30*sc, 1.14*sc, trim, M_GOLD, rotY);
+    if (cfg.helmStyle === 'song' || cfg.helmStyle === 'mongol') {
+      // 胸前鎏金护心镜！
+      ellipsoid(...Ls(0, 3.45, 0.58), 0.42*sc, 0.42*sc, 0.14*sc, 10, 6, P.GOLD, M_GOLD);
+    } else if (cfg.helmStyle === 'line') {
+      // 近代线列兵交叉白色子弹皮带！
+      box(...Ls(0, 3.30, 0.56), 0.24*sc, 1.95*sc, 0.08*sc, P.WHITE, M_PLAIN, rotY,  0.58);
+      box(...Ls(0, 3.30, 0.56), 0.24*sc, 1.95*sc, 0.08*sc, P.WHITE, M_PLAIN, rotY, -0.58);
+    } else if (cfg.helmStyle === 'bucket') {
+      // 圣殿红十字胸徽！
+      box(...Ls(0, 3.40, 0.58), 0.26*sc, 1.15*sc, 0.08*sc, P.CRIM, M_PLAIN, rotY);
+      box(...Ls(0, 3.55, 0.58), 0.90*sc, 0.26*sc, 0.08*sc, P.CRIM, M_PLAIN, rotY);
+    }
+
+    // 4. 背后飘动战袍披风
+    if (cfg.capeCol) {
+      box(...Ls(0, 2.85, -0.78), 1.68*sc, 2.55*sc, 0.12*sc, cfg.capeCol, M_CLOTH, rotY, 0, 0.22);
+    }
+
+    // 5. 双肩多层披膊（Pauldrons）+ 关节手臂与护腕
+    for (const sx of [-1, 1]) {
+      ellipsoid(...Ls(sx*1.12, 3.92, 0), 0.52*sc, 0.44*sc, 0.56*sc, 8, 6, cfg.shoulder || armor, matA);
+      box(...Ls(sx*1.26, 3.55, 0), 0.48*sc, 0.45*sc, 0.88*sc, trim, M_GOLD, rotY, sx*0.25);
+      // 上臂 -> 肘 -> 前臂前伸持械
+      const sh = Ls(sx*1.12, 3.70, 0);
+      const el = Ls(sx*1.22, 2.95, 0.25);
+      const ha = Ls(sx*1.05, 3.05, 1.05);
+      tube(sh, el, 0.24*sc, 0.22*sc, 8, cloth, M_PLAIN);
+      tube(el, ha, 0.22*sc, 0.20*sc, 8, armor, matA);
+      ellipsoid(...ha, 0.22*sc, 0.22*sc, 0.22*sc, 6, 6, P.SKIN, M_PLAIN);
+    }
+
+    // 6. 雕塑圆润头颅 + 护颈 + 高精文化头盔
+    cyl(...Ls(0, 4.35, 0), 0.34*sc, 0.40*sc, 0.45*sc, 8, P.SKIN, M_PLAIN);
+    ellipsoid(...Ls(0, 4.92, 0), 0.56*sc, 0.62*sc, 0.58*sc, 10, 8, cfg.fullHelm ? helm : P.SKIN, cfg.fullHelm ? matA : M_PLAIN);
+    if (!cfg.fullHelm) {
+      // 眉眼与胡须微雕点缀
+      for (const ex of [-0.19, 0.19]) box(...Ls(ex, 4.98, 0.54), 0.11*sc, 0.08*sc, 0.08*sc, P.DARK, M_PLAIN, rotY);
+      box(...Ls(0, 4.65, 0.52), 0.38*sc, 0.12*sc, 0.10*sc, P.DARK, M_PLAIN, rotY);
+    }
+
+    if (cfg.helmStyle === 'song') {
+      // 大宋凤翅盔：弧顶盔钵 + 鎏金盔檐 + 双侧护耳顿项 + 高耸朱红长缨！
+      ellipsoid(...Ls(0, 5.26, 0), 0.68*sc, 0.55*sc, 0.70*sc, 12, 8, helm, matA);
+      cyl(...Ls(0, 5.14, 0), 0.78*sc, 0.86*sc, 0.18*sc, 12, P.GOLD, M_GOLD);
+      cyl(...Ls(0, 5.90, 0), 0.04*sc, 0.20*sc, 0.62*sc, 8, P.GOLD, M_GOLD);
+      tube(Ls(0, 6.15, 0), Ls(0, 5.95, -0.75), 0.16*sc, 0.06*sc, 6, P.CRIM, M_CLOTH);
+      // 顿项护颈甲帘
+      box(...Ls(0, 4.68, -0.56), 1.18*sc, 0.82*sc, 0.18*sc, armor, matA, rotY);
+      for (const sx of [-0.62, 0.62]) box(...Ls(sx, 4.78, -0.10), 0.16*sc, 0.72*sc, 0.62*sc, armor, matA, rotY);
+    } else if (cfg.helmStyle === 'samurai') {
+      // 镰仓星兜 + 扇形吹返护颈錣 + 威严鎏金新月大锹形！
+      ellipsoid(...Ls(0, 5.22, 0), 0.70*sc, 0.52*sc, 0.72*sc, 12, 8, P.DARK, M_STEEL);
+      cyl(...Ls(0, 4.78, -0.18), 0.78*sc, 1.06*sc, 0.68*sc, 10, armor, matA);
+      box(...Ls(0, 4.70, 0.52), 0.62*sc, 0.34*sc, 0.18*sc, P.DARK, M_STEEL, rotY); // 鬼面面颊
+      // 双弯新月鎏金锹形角
+      tube(Ls(0, 5.55, 0.62), Ls(-0.72, 6.45, 0.52), 0.14*sc, 0.04*sc, 6, P.GOLD, M_GOLD);
+      tube(Ls(0, 5.55, 0.62), Ls( 0.72, 6.45, 0.52), 0.14*sc, 0.04*sc, 6, P.GOLD, M_GOLD);
+      ellipsoid(...Ls(0, 5.55, 0.66), 0.22*sc, 0.22*sc, 0.12*sc, 8, 6, P.VERM, M_GOLD);
+    } else if (cfg.helmStyle === 'turban') {
+      // 阿拉伯锁子甲尖顶盔 + 褶皱白丝缠头巾 + 鎏金宝顶
+      ellipsoid(...Ls(0, 5.25, 0), 0.88*sc, 0.44*sc, 0.88*sc, 14, 8, P.WHITE, M_PLAIN);
+      cyl(...Ls(0, 5.75, 0), 0.04*sc, 0.44*sc, 0.85*sc, 10, P.GOLD, M_GOLD);
+      box(...Ls(0, 4.65, -0.52), 1.05*sc, 0.75*sc, 0.16*sc, P.STEEL, M_STEEL, rotY);
+    } else if (cfg.helmStyle === 'bucket') {
+      // 欧洲十字军重钢桶形大盔 + 鎏金十字面甲 + 顶羽！
+      cyl(...Ls(0, 5.05, 0), 0.68*sc, 0.74*sc, 1.38*sc, 12, P.STEEL_L, M_STEEL);
+      box(...Ls(0, 5.08, 0.74), 0.92*sc, 0.14*sc, 0.09*sc, P.DARK, M_PLAIN, rotY);
+      box(...Ls(0, 5.05, 0.76), 0.18*sc, 1.02*sc, 0.09*sc, P.GOLD, M_GOLD, rotY);
+      box(...Ls(0, 5.26, 0.76), 0.78*sc, 0.16*sc, 0.09*sc, P.GOLD, M_GOLD, rotY);
+      tube(Ls(0, 5.82, 0), Ls(0, 6.45, -0.75), 0.22*sc, 0.06*sc, 6, P.CRIM, M_CLOTH);
+    } else if (cfg.helmStyle === 'mongol') {
+      // 蒙古尖顶铁盔 + 貂皮护耳檐 + 飘扬马尾长缨
+      cyl(...Ls(0, 5.45, 0), 0.10*sc, 0.76*sc, 1.05*sc, 10, P.STEEL_D, M_STEEL);
+      cyl(...Ls(0, 5.02, 0), 0.82*sc, 0.84*sc, 0.26*sc, 10, P.WOOD_D, M_PLAIN);
+      tube(Ls(0, 6.02, 0), Ls(0, 5.75, -0.82), 0.16*sc, 0.05*sc, 6, P.CRIM, M_CLOTH);
+    } else if (cfg.helmStyle === 'line') {
+      // 大宋近代硬顶军帽（带金徽与白羽！）
+      cyl(...Ls(0, 5.46, 0), 0.62*sc, 0.66*sc, 0.86*sc, 12, P.SONG_B, M_PLAIN);
+      box(...Ls(0, 5.06, 0.56), 0.85*sc, 0.10*sc, 0.52*sc, P.DARK, M_PLAIN, rotY);
+      ellipsoid(...Ls(0, 5.48, 0.65), 0.22*sc, 0.22*sc, 0.10*sc, 8, 6, P.GOLD, M_GOLD);
+      cyl(...Ls(0, 6.18, 0.12), 0.06*sc, 0.16*sc, 0.72*sc, 8, P.VERM, M_CLOTH);
+    } else {
+      ellipsoid(...Ls(0, 5.25, 0), 0.68*sc, 0.48*sc, 0.70*sc, 10, 8, helm, matA);
+    }
+
+    // 7. 精雕战盾（虎头方盾 / 圆盾 / 十字军鸢盾，精准贴合左手握柄）
+    if (cfg.shield) {
+      const shCol = cfg.shieldCol || P.VERM;
+      if (cfg.shieldStyle === 'round') {
+        tube(Ls(-1.35, 3.05, 1.05), Ls(-1.56, 3.05, 1.18), 1.15*sc, 1.12*sc, 14, shCol, M_STEEL);
+        ellipsoid(...Ls(-1.58, 3.05, 1.20), 0.36*sc, 0.36*sc, 0.22*sc, 8, 6, P.GOLD, M_GOLD);
+      } else if (cfg.shieldStyle === 'kite') {
+        box(...Ls(-1.42, 3.15, 1.12), 0.22*sc, 2.35*sc, 1.48*sc, shCol, M_WOOD, rotY + 0.38, 0, 0, 0.65);
+        box(...Ls(-1.54, 3.25, 1.18), 0.08*sc, 1.65*sc, 0.26*sc, P.CRIM, M_PLAIN, rotY + 0.38);
+        box(...Ls(-1.54, 3.45, 1.18), 0.08*sc, 0.26*sc, 1.12*sc, P.CRIM, M_PLAIN, rotY + 0.38);
+      } else {
+        // 大宋虎头牌巨盾（鎏金边框 + 虎头浮雕圆牌！）
+        box(...Ls(-1.46, 2.95, 1.15), 0.26*sc, 2.95*sc, 1.88*sc, shCol, M_WOOD, rotY + 0.35);
+        box(...Ls(-1.50, 2.95, 1.15), 0.30*sc, 3.04*sc, 0.18*sc, P.GOLD, M_GOLD, rotY + 0.35);
+        ellipsoid(...Ls(-1.62, 3.08, 1.22), 0.42*sc, 0.56*sc, 0.26*sc, 8, 6, P.GOLD, M_GOLD);
+      }
+    }
+
+    // 8. 高精度冷热兵器！
+    if (cfg.weapon === 'glaive') {
+      // 长柄斩马刀（木杆 + 鎏金吞口 + 宽弧钢刃 + 红缨！）
+      tube(Ls(1.18, 0.4, 0.85), Ls(1.18, 6.2, 1.05), 0.11*sc, 0.10*sc, 8, P.WOOD_D, M_WOOD);
+      cyl(...Ls(1.18, 6.22, 1.05), 0.20*sc, 0.16*sc, 0.36*sc, 8, P.GOLD, M_GOLD);
+      box(...Ls(1.18, 7.25, 1.15), 0.10*sc, 1.95*sc, 0.54*sc, P.STEEL_L, M_STEEL, rotY, 0, 0, 0.45);
+      tube(Ls(1.18, 6.05, 1.05), Ls(1.18, 5.45, 0.65), 0.14*sc, 0.05*sc, 6, P.CRIM, M_CLOTH);
+    } else if (cfg.weapon === 'crossbow') {
+      // 大宋神臂弓（长木臂 + 强弧复合弓片 + 弓弦 + 寒光钢矢！）
+      box(...Ls(0.85, 3.18, 1.65), 0.24*sc, 0.30*sc, 2.55*sc, P.WOOD, M_WOOD, rotY);
+      tube(Ls(0.85, 3.22, 2.65), Ls(-0.55, 3.22, 2.05), 0.11*sc, 0.07*sc, 6, P.WOOD_D, M_WOOD);
+      tube(Ls(0.85, 3.22, 2.65), Ls( 2.25, 3.22, 2.05), 0.11*sc, 0.07*sc, 6, P.WOOD_D, M_WOOD);
+      tube(Ls(-0.55, 3.22, 2.05), Ls(0.85, 3.22, 1.25), 0.03*sc, 0.03*sc, 4, P.WHITE, M_PLAIN);
+      tube(Ls( 2.25, 3.22, 2.05), Ls(0.85, 3.22, 1.25), 0.03*sc, 0.03*sc, 4, P.WHITE, M_PLAIN);
+      tube(Ls(0.85, 3.35, 1.35), Ls(0.85, 3.35, 3.35), 0.06*sc, 0.02*sc, 6, P.STEEL_L, M_STEEL);
+    } else if (cfg.weapon === 'firelance') {
+      // 宋代突火枪（木枪柄 + 多道铜箍火筒 + 喷涌双层烈焰！）
+      tube(Ls(0.95, 3.05, 0.45), Ls(0.95, 3.22, 3.65), 0.14*sc, 0.22*sc, 10, P.BRONZE, M_GOLD);
+      for (const fz of [1.8, 2.5, 3.2]) tube(Ls(0.95, 3.14, fz-0.12), Ls(0.95, 3.16, fz+0.12), 0.25*sc, 0.25*sc, 10, P.GOLD, M_GOLD);
+      tube(Ls(0.95, 3.22, 3.68), Ls(0.95, 3.28, 5.25), 0.34*sc, 0.06*sc, 8, P.FIRE, M_GLOW);
+      ellipsoid(...Ls(0.95, 3.25, 4.10), 0.42*sc, 0.42*sc, 0.65*sc, 8, 6, P.GLOW, M_GLOW);
+      embers.push(Ls(0.95, 3.45, 4.55));
+    } else if (cfg.weapon === 'rifle') {
+      // 近代线膛步枪 + 护木 + 钢质三棱刺刀！
+      box(...Ls(0.88, 3.28, 1.35), 0.20*sc, 0.34*sc, 2.65*sc, P.WOOD, M_WOOD, rotY);
+      tube(Ls(0.88, 3.42, 1.25), Ls(0.88, 3.42, 4.35), 0.09*sc, 0.08*sc, 8, P.STEEL_D, M_STEEL);
+      tube(Ls(0.88, 3.30, 4.15), Ls(0.88, 3.30, 5.55), 0.06*sc, 0.01*sc, 6, P.STEEL_L, M_STEEL);
+    } else if (cfg.weapon === 'katana') {
+      // 弧刃太刀 / 阿拉伯弯刀（带刀镡护手 + 微弯寒刃！）
+      tube(Ls(1.05, 3.05, 0.95), Ls(1.05, 3.05, 1.75), 0.10*sc, 0.10*sc, 6, P.DARK, M_PLAIN);
+      cyl(...Ls(1.05, 3.05, 1.78), 0.26*sc, 0.26*sc, 0.09*sc, 10, P.GOLD, M_GOLD);
+      tube(Ls(1.05, 3.05, 1.80), Ls(1.08, 3.55, 3.35), 0.11*sc, 0.08*sc, 6, P.STEEL_L, M_STEEL);
+      tube(Ls(1.08, 3.55, 3.35), Ls(1.12, 4.15, 4.55), 0.08*sc, 0.02*sc, 6, P.STEEL_L, M_STEEL);
+    } else if (cfg.weapon === 'bow') {
+      // 蒙古复合反曲弓 + 箭筒！
+      tube(Ls(0.95, 3.35, 1.75), Ls(0.95, 4.65, 1.45), 0.08*sc, 0.05*sc, 6, P.WOOD_L, M_WOOD);
+      tube(Ls(0.95, 3.35, 1.75), Ls(0.95, 2.05, 1.45), 0.08*sc, 0.05*sc, 6, P.WOOD_L, M_WOOD);
+      tube(Ls(0.95, 4.65, 1.45), Ls(0.95, 2.05, 1.45), 0.03*sc, 0.03*sc, 4, P.WHITE, M_PLAIN);
+      tube(Ls(0.95, 3.35, 0.95), Ls(0.95, 3.35, 2.75), 0.05*sc, 0.02*sc, 6, P.GOLD, M_GOLD);
+      cyl(...Ls(-0.65, 3.15, -0.65), 0.22*sc, 0.18*sc, 1.45*sc, 8, P.WOOD_D, M_WOOD);
+    } else if (cfg.weapon === 'lance') {
+      // 冲锋重骑枪（护手圆锥 + 彩纹长枪杆 + 飘扬枪旗！）
+      tube(Ls(1.18, 3.25, -1.6), Ls(1.18, 3.45, 1.6), 0.15*sc, 0.24*sc, 8, P.WOOD_D, M_WOOD);
+      tube(Ls(1.18, 3.45,  1.6), Ls(1.18, 3.85, 7.6), 0.22*sc, 0.03*sc, 8, cfg.lanceCol || P.GOLD, M_GOLD);
+      box(...Ls(1.18, 3.42, 5.4), 0.07*sc, 0.65*sc, 1.35*sc, cfg.pennant || P.CRIM, M_CLOTH, rotY);
+    }
+  };
+
+  // ==========================================================================
+  // 精雕曲面战马（弧颈 + 健硕胸臀 + 关节奔跑四蹄 + 马面甲 + 具装衣裙 + 马鞍骑士）
+  // ==========================================================================
+  const warHorse = (x, y, z, rotY, horseCol, bardingCol, riderCfg, opts = {}) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const L = (lx, ly, lz) => [x + lx*co - lz*si, y + ly, z + lx*si + lz*co];
+    // 1. 肌肉感马躯（前胸、马腹、圆臀三段融合椭球！）
+    ellipsoid(...L(0, 3.45,  1.25), 1.08, 1.05, 1.35, 12, 8, horseCol, M_PLAIN);
+    ellipsoid(...L(0, 3.38,  0.00), 1.02, 0.96, 1.65, 12, 8, horseCol, M_PLAIN);
+    ellipsoid(...L(0, 3.50, -1.35), 1.12, 1.08, 1.40, 12, 8, horseCol, M_PLAIN);
+
+    // 2. 四条带膝关节与马蹄的矫健马腿（前伸后蹬动态奔跑！）
+    const legSpecs = [
+      { sx:-0.66, sz: 1.48, knee:[0, 1.75, 2.02], foot:[0, 0.22, 2.35] },
+      { sx: 0.66, sz: 1.48, knee:[0, 1.65, 1.55], foot:[0, 0.22, 1.32] },
+      { sx:-0.66, sz:-1.48, knee:[0, 1.72,-1.95], foot:[0, 0.22,-2.28] },
+      { sx: 0.66, sz:-1.48, knee:[0, 1.65,-1.52], foot:[0, 0.22,-1.28] }
+    ];
+    for (const lg of legSpecs) {
+      const hip  = L(lg.sx, 3.10, lg.sz);
+      const knee = L(lg.sx, lg.knee[1], lg.knee[2]);
+      const foot = L(lg.sx, lg.foot[1], lg.foot[2]);
+      tube(hip, knee, 0.34, 0.22, 8, horseCol, M_PLAIN);
+      tube(knee, foot, 0.20, 0.15, 8, horseCol, M_PLAIN);
+      cyl(...L(lg.sx, 0.14, lg.foot[2]), 0.18, 0.22, 0.28, 8, P.DARK, M_PLAIN);
+    }
+
+    // 3. 优雅拱起马颈 + 鬃毛 + 精致马首 + 双耳 + 缰绳
+    tube(L(0, 3.75, 1.65), L(0, 5.45, 2.65), 0.72, 0.44, 10, horseCol, M_PLAIN);
+    box(...L(0, 4.78, 2.02), 0.22, 1.75, 0.46, P.DARK, M_CLOTH, rotY, 0, -0.52); // 鬃毛
+    tube(L(0, 5.55, 2.62), L(0, 4.92, 3.92), 0.46, 0.26, 10, horseCol, M_PLAIN); // 尖削马头
+    for (const sx of [-0.26, 0.26]) {
+      tube(L(sx, 5.82, 2.55), L(sx*1.1, 6.32, 2.68), 0.12, 0.03, 6, horseCol, M_PLAIN);
+      box(...L(sx*1.55, 5.38, 3.12), 0.10, 0.10, 0.10, P.DARK, M_PLAIN, rotY);
+    }
+    // 飘扬弯曲马尾
+    tube(L(0, 3.65, -2.55), L(0, 2.85, -3.22), 0.22, 0.30, 8, P.DARK, M_CLOTH);
+    tube(L(0, 2.85, -3.22), L(0, 1.55, -3.45), 0.28, 0.08, 8, P.DARK, M_CLOTH);
+
+    // 4. 雕塑贴身具装铁甲 / 十字罩袍马衣（弧形胸甲 + 弧形臀甲 + 垂帘裙摆 + 马面钢甲！）
+    if (bardingCol) {
+      const bMat = opts.clothBarding ? M_CLOTH : M_STEEL;
+      ellipsoid(...L(0, 3.45,  1.32), 1.24, 1.18, 1.48, 12, 8, bardingCol, bMat);
+      ellipsoid(...L(0, 3.48, -1.32), 1.26, 1.18, 1.50, 12, 8, bardingCol, bMat);
+      for (const sx of [-1.14, 1.14]) {
+        box(...L(sx, 2.75, 0.0), 0.16, 1.45, 3.65, bardingCol, bMat, rotY, sx > 0 ? 0.14 : -0.14);
+        box(...L(sx*1.04, 2.02, 0.0), 0.20, 0.24, 3.72, opts.trimCol || P.GOLD, M_GOLD, rotY, sx > 0 ? 0.14 : -0.14);
+      }
+      // 前胸金饰牌与马颈、马面甲（Chanfron）
+      ellipsoid(...L(0, 3.35, 2.68), 0.45, 0.45, 0.20, 8, 6, opts.trimCol || P.GOLD, M_GOLD);
+      tube(L(0, 3.95, 1.92), L(0, 5.25, 2.72), 0.58, 0.38, 8, bardingCol, bMat);
+      tube(L(0, 5.62, 2.75), L(0, 5.02, 3.98), 0.34, 0.18, 8, P.STEEL_L, M_STEEL);
+      if (opts.crossBarding) {
+        for (const sx of [-1.25, 1.25]) {
+          box(...L(sx, 2.82, 0.0), 0.06, 1.12, 0.22, P.CRIM, M_PLAIN, rotY, sx > 0 ? 0.14 : -0.14);
+          box(...L(sx, 2.92, 0.0), 0.06, 0.22, 0.96, P.CRIM, M_PLAIN, rotY, sx > 0 ? 0.14 : -0.14);
+        }
+      }
+    }
+    // 高桥雕鞍
+    box(...L(0, 4.48,  0.65), 1.35, 0.55, 0.32, P.GOLD, M_GOLD, rotY);
+    box(...L(0, 4.55, -0.78), 1.45, 0.68, 0.34, P.GOLD, M_GOLD, rotY);
+    box(...L(0, 4.28, -0.05), 1.32, 0.32, 1.45, P.WOOD_R, M_WOOD, rotY);
+
+    if (riderCfg) {
+      soldier(...L(0, 3.45, -0.10), rotY, { ...riderCfg, scale: 0.94 });
+    }
+  };
+
+  // ==========================================================================
+  // 精雕沙漠双峰战驼（马穆鲁克特色！）
+  // ==========================================================================
+  const warCamel = (x, y, z, rotY, riderCfg) => {
+    const co = Math.cos(rotY), si = Math.sin(rotY);
+    const L = (lx, ly, lz) => [x + lx*co - lz*si, y + ly, z + lx*si + lz*co];
+    ellipsoid(...L(0, 3.85, 0.0), 1.15, 1.10, 2.15, 12, 8, P.CAMEL, M_PLAIN);
+    ellipsoid(...L(0, 5.05, -0.15), 0.85, 0.92, 1.15, 10, 8, P.CRIM, M_CLOTH); // 织锦驼峰鞍毯
+    box(...L(0, 3.35, 0.0), 2.42, 0.95, 2.65, P.GREEN, M_CLOTH, rotY);
+    box(...L(0, 2.88, 0.0), 2.48, 0.22, 2.70, P.GOLD, M_GOLD, rotY);
+    // 修长驼腿
+    for (const [sx, sz] of [[-0.68, 1.35],[0.68, 1.35],[-0.68, -1.35],[0.68, -1.35]]) {
+      tube(L(sx, 3.45, sz), L(sx, 1.85, sz*1.08), 0.26, 0.18, 8, P.CAMEL, M_PLAIN);
+      tube(L(sx, 1.85, sz*1.08), L(sx, 0.18, sz), 0.17, 0.22, 8, P.CAMEL, M_PLAIN);
+    }
+    // 标志性 U 形弯曲长驼颈 + 昂起驼头
+    tube(L(0, 3.95, 1.75), L(0, 3.55, 2.65), 0.56, 0.42, 8, P.CAMEL, M_PLAIN);
+    tube(L(0, 3.55, 2.65), L(0, 5.65, 3.15), 0.40, 0.32, 8, P.CAMEL, M_PLAIN);
+    tube(L(0, 5.68, 3.05), L(0, 5.45, 4.18), 0.38, 0.24, 8, P.CAMEL, M_PLAIN);
+    if (riderCfg) soldier(...L(0, 4.25, -0.15), rotY, { ...riderCfg, scale: 0.90 });
+  };
+
+  return {
+    pos, nrm, col, meta, embers,
+    pushTri, pushQuad, box, cyl, tube, ellipsoid, spokedWheel, sculptHull, curvedSail, banner, soldier, warHorse, warCamel
+  };
+}
+
+// ============================================================================
+// 3. 24 支高精雕塑 3D 兵种模型构建器
+// ============================================================================
+function buildDetailedUnit(unitId) {
+  const cfg = UNITS_3D.find(u => u.id === unitId) || UNITS_3D[0];
+  const mb = makeUnitBuilder();
+
+  // 精致战棋底座（带斜边鎏金/青石/波纹外框，与大地图六角美学一致！）
+  const R = 13.5, baseH = 2.1;
+  const fHex = cfg.color;
+  const fc = [parseInt(fHex.slice(1,3),16)/255, parseInt(fHex.slice(3,5),16)/255, parseInt(fHex.slice(5,7),16)/255];
+  mb.cyl(0, -baseH*0.56, 0, R, R + 0.55, baseH, 32, [fc[0]*0.72, fc[1]*0.72, fc[2]*0.72], M_STEEL, 0, 0.65, 0.96);
+  mb.cyl(0, 0.04, 0, R - 0.15, R, 0.30, 32, P.GOLD, M_GOLD, 0, 0.85, 1.0);
+  if (cfg.domain === 'sea') {
+    mb.cyl(0, 0.14, 0, R - 0.52, R - 0.52, 0.24, 32, P.WATER, M_WATER);
+  } else if (cfg.domain === 'air') {
+    mb.cyl(0, 0.14, 0, R - 0.52, R - 0.52, 0.24, 32, P.SKY, M_WATER);
+    for (const [cx, cz, cr] of [[-4.8, 3.8, 2.5],[5.2, -2.8, 2.9],[0.4, -6.2, 2.3],[-5.2,-4.6, 1.9]]) {
+      mb.ellipsoid(cx, 0.72, cz, cr, 0.85, cr*0.78, 12, 8, P.WHITE, M_PLAIN);
+    }
+  } else {
+    mb.cyl(0, 0.14, 0, R - 0.52, R - 0.52, 0.24, 32, P.GRASS, M_GROUND);
+    // 地面点缀小草坡与碎石微景，增强微缩沙盘质感
+    for (const [gx, gz, gr] of [[-7.2, 5.2, 1.1],[7.8, 4.2, 0.9],[-6.8,-6.0, 1.0],[6.4,-6.8, 1.2]]) {
+      mb.ellipsoid(gx, 0.28, gz, gr, 0.34, gr*0.85, 8, 6, P.GRASS_D, M_GROUND);
+    }
+  }
+  const Y = 0.26;
+
+  // 1. 重装步人甲
+  if (unitId === 'song_heavy_inf') {
+    const sCfg = { armor:P.STEEL_L, cloth:P.SONG_B, helm:P.STEEL_L, helmStyle:'song', capeCol:P.CRIM, shield:true, shieldCol:P.VERM, weapon:'glaive' };
+    mb.soldier(-4.0, Y,  2.6,  0.14, sCfg);
+    mb.soldier( 4.0, Y,  2.6, -0.14, sCfg);
+    mb.soldier( 0.0, Y, -2.2,  0.00, { ...sCfg, armor:P.GOLD, helm:P.GOLD, matA:M_GOLD, shieldCol:P.GOLD });
+    // 拒马木桩
+    for (const mx of [-6.8, 6.8]) {
+      mb.tube([mx-1.2, Y+0.2, 5.8], [mx+1.2, Y+2.2, 6.8], 0.18, 0.06, 6, P.WOOD_D, M_WOOD);
+      mb.tube([mx+1.2, Y+0.2, 5.8], [mx-1.2, Y+2.2, 6.8], 0.18, 0.06, 6, P.WOOD_D, M_WOOD);
+    }
+    mb.banner(-1.2, Y, -5.8, 12.6, P.GOLD, P.VERM);
+  }
+  // 2. 神臂弓 / 突火枪营
+  else if (unitId === 'song_crossbow') {
+    mb.soldier(-4.1, Y,  2.2,  0.08, { armor:P.SONG_B, cloth:P.SONG_B, helm:P.STEEL, helmStyle:'song', capeCol:P.SONG_L, weapon:'crossbow' });
+    mb.soldier( 4.1, Y,  2.2, -0.08, { armor:P.VERM,   cloth:P.SONG_B, helm:P.STEEL, helmStyle:'song', capeCol:P.GOLD,   weapon:'firelance' });
+    mb.soldier( 0.0, Y, -2.4,  0.00, { armor:P.STEEL,  cloth:P.VERM,   helm:P.GOLD,  helmStyle:'song', capeCol:P.VERM,   weapon:'firelance' });
+    // 军用火药木桶 + 箭矢匣
+    mb.cyl(-6.6, Y + 1.15, -1.8, 0.92, 1.02, 2.2, 12, P.WOOD_R, M_WOOD);
+    mb.cyl(-6.6, Y + 1.75, -1.8, 1.00, 1.00, 0.18, 12, P.IRON, M_STEEL);
+    mb.cyl(-6.6, Y + 0.65, -1.8, 1.04, 1.04, 0.18, 12, P.IRON, M_STEEL);
+    mb.box(-4.8, Y + 0.85, -3.6, 1.4, 1.6, 1.0, P.WOOD_D, M_WOOD);
+    mb.banner(5.6, Y, -4.6, 11.8, P.GOLD, P.CRIM);
+  }
+  // 3. 复建背嵬重骑
+  else if (unitId === 'song_beiwei') {
+    const rCfg = { armor:P.STEEL_L, cloth:P.VERM, helm:P.GOLD, helmStyle:'song', capeCol:P.CRIM, shield:true, shieldStyle:'round', shieldCol:P.GOLD, weapon:'lance', lanceCol:P.GOLD, pennant:P.VERM };
+    mb.warHorse(-3.8, Y,  0.8,  0.12, P.HORSE_W, P.STEEL, rCfg, { trimCol:P.GOLD });
+    mb.warHorse( 3.9, Y, -1.0, -0.08, P.HORSE_B, P.STEEL_D, { ...rCfg, armor:P.GOLD, matA:M_GOLD }, { trimCol:P.GOLD });
+    mb.banner(-6.4, Y, -4.8, 13.6, P.GOLD, P.VERM);
+  }
+  // 4. 野战铜炮 / 后膛钢炮阵（多节精铸炮管 + 10 辐条铁箍炮轮 + 炮车双颊 + 清膛杆 + 炮弹金字塔）
+  else if (unitId === 'song_cannon') {
+    // 略微仰角精铸青铜炮管（炮尾钮 -> 药室 -> 炮身 -> 箍环 -> 喇叭口 -> 深黑膛口！）
+    const pBack = [0.0, Y + 3.05, -3.9], pFront = [0.0, Y + 4.15, 4.9];
+    mb.tube(pBack, pFront, 1.12, 0.78, 18, P.BRONZE, M_GOLD);
+    mb.ellipsoid(0.0, Y + 2.98, -4.35, 0.45, 0.45, 0.45, 10, 8, P.GOLD, M_GOLD); // 炮尾钮
+    for (const [t, r] of [[0.14, 1.18],[0.45, 1.06],[0.78, 0.94],[0.96, 0.95]]) {
+      const bz = -3.9 + t * 8.8, by = Y + 3.05 + t * 1.10;
+      mb.tube([0, by-0.02, bz-0.22], [0, by+0.02, bz+0.22], r, r, 16, P.GOLD, M_GOLD);
+    }
+    mb.tube([0, Y+4.14, 4.88], [0, Y+4.16, 5.02], 0.56, 0.56, 14, P.DARK, M_PLAIN); // 深黑炮膛口
+    mb.tube([-1.55, Y+3.45, 0.35], [1.55, Y+3.45, 0.35], 0.28, 0.28, 10, P.GOLD, M_GOLD); // 炮耳横轴
+    // 重木双颊炮架 + 尾部拖曳环 + 俯仰木楔
+    for (const sx of [-1.22, 1.22]) {
+      mb.box(sx, Y + 2.55, -1.65, 0.52, 1.45, 7.2, P.WOOD_D, M_WOOD, 0, 0, 0.20);
+      mb.box(sx, Y + 1.15, -5.05, 0.54, 0.85, 1.4, P.IRON, M_STEEL);
+    }
+    mb.box(0.0, Y + 2.15, -0.5, 2.2, 0.65, 3.2, P.WOOD, M_WOOD);
+    mb.tube([-3.2, Y+2.45, 0.55], [3.2, Y+2.45, 0.55], 0.28, 0.28, 10, P.IRON, M_STEEL); // 铁车轴
+    // 两侧真·10 辐条铁箍大木炮轮！
+    mb.spokedWheel(-2.65, Y + 2.45, 0.55, 2.45, 0.46, 10, P.WOOD, P.WOOD_L, P.IRON, 0);
+    mb.spokedWheel( 2.65, Y + 2.45, 0.55, 2.45, 0.46, 10, P.WOOD, P.WOOD_L, P.IRON, 0);
+    // 炮弹金字塔（底 6 上 3 顶 1）+ 装填火药桶 + 引信火光 + 炮手！
+    const balls = [[-5.6,2.2],[-4.6,2.2],[-3.6,2.2],[-5.1,3.1],[-4.1,3.1],[-4.6,4.0]];
+    for (const [bx, bz] of balls) mb.ellipsoid(bx, Y+0.46, bz, 0.46, 0.46, 0.46, 10, 8, P.IRON, M_STEEL);
+    for (const [bx, bz] of [[-5.1,2.55],[-4.1,2.55],[-4.6,3.45]]) mb.ellipsoid(bx, Y+1.22, bz, 0.46, 0.46, 0.46, 10, 8, P.IRON, M_STEEL);
+    mb.ellipsoid(-4.6, Y+1.96, 2.85, 0.46, 0.46, 0.46, 10, 8, P.IRON, M_STEEL);
+    mb.cyl(-5.2, Y+1.1, -3.2, 0.95, 1.02, 2.2, 12, P.WOOD_R, M_WOOD);
+    mb.tube([3.4, Y+0.4, -3.6], [3.4, Y+5.2, -3.2], 0.08, 0.08, 6, P.WOOD_L, M_WOOD); // 清膛长杆
+    mb.cyl(3.4, Y+5.3, -3.2, 0.34, 0.34, 0.65, 10, P.WHITE, M_CLOTH);
+    mb.box(0.0, Y + 3.92, -3.3, 0.30, 0.38, 0.30, P.FIRE, M_GLOW);
+    mb.embers.push([0.0, Y + 4.30, -3.3], [0.0, Y + 4.35, 5.2]);
+    mb.soldier(5.1, Y, -0.8, -0.42, { armor:P.SONG_B, cloth:P.SONG_B, helm:P.STEEL, helmStyle:'song', weapon:'none' });
+  }
+  // 5. 大宋近代线列步枪师
+  else if (unitId === 'song_line_inf') {
+    const lCfg = { armor:P.SONG_B, cloth:P.WHITE, helm:P.SONG_B, helmStyle:'line', trim:P.GOLD, matA:M_PLAIN, weapon:'rifle' };
+    for (const [sx, sz] of [[-4.8, 2.2],[-1.6, 2.2],[1.6, 2.2],[4.8, 2.2]]) {
+      mb.soldier(sx, Y, sz, 0.0, lCfg);
+    }
+    mb.banner(0.0, Y, -3.6, 12.8, P.GOLD, P.VERM);
+  }
+  // 6. 大宋蒸汽装甲侦察车（斜面全钢车体 + 挡泥翼子板 + 4 只钢辐轮 + 八角双管炮塔 + 黄铜压力锅炉！）
+  else if (unitId === 'song_steam_car') {
+    // 装甲底盘与斜面车体（梯形棱台造型！）
+    mb.box(0.0, Y + 2.45,  0.0, 5.2, 1.65, 10.6, P.STEEL_D, M_STEEL, 0, 0, 0, 0.94);
+    mb.box(0.0, Y + 3.95,  0.4, 4.6, 1.55,  7.4, P.STEEL,   M_STEEL, 0, 0, 0, 0.84);
+    // 倾斜车头装甲引擎盖 + 前散热格栅 + 双圆暖光车灯！
+    mb.box(0.0, Y + 3.15,  5.0, 4.2, 1.35, 2.6, P.STEEL, M_STEEL, 0, 0, 0.24, 0.82);
+    mb.box(0.0, Y + 3.95,  4.1, 3.0, 0.58, 0.24, P.GLOW, M_GLOW);
+    for (const sx of [-1.75, 1.75]) {
+      mb.tube([sx, Y+2.85, 6.0], [sx, Y+2.85, 6.55], 0.44, 0.48, 10, P.BRONZE, M_GOLD);
+      mb.ellipsoid(sx, Y+2.85, 6.58, 0.36, 0.36, 0.16, 8, 6, P.GLOW, M_GLOW);
+    }
+    // 四只重型钢辐条大轮 + 弧形钢挡泥板
+    for (const sx of [-3.05, 3.05]) for (const sz of [-3.35, 3.25]) {
+      mb.spokedWheel(sx, Y + 1.85, sz, 1.85, 0.72, 8, P.IRON, P.STEEL, P.STEEL_D, 0);
+      mb.box(sx*0.95, Y + 3.85, sz, 1.1, 0.22, 3.1, P.STEEL_D, M_STEEL);
+    }
+    // 顶部八角旋转装甲炮塔 + 指挥塔盖 + 双联机炮！
+    mb.cyl(0.0, Y + 5.45, 0.9, 1.78, 2.15, 1.65, 8, P.STEEL_D, M_STEEL, Math.PI/8, 0.8, 1.0, false);
+    mb.cyl(0.0, Y + 6.45, 0.6, 0.72, 0.82, 0.48, 10, P.STEEL_L, M_STEEL);
+    for (const gx of [-0.36, 0.36]) {
+      mb.tube([gx, Y+5.55, 2.4], [gx, Y+5.65, 6.8], 0.22, 0.15, 10, P.IRON, M_STEEL);
+      mb.tube([gx, Y+5.64, 6.7], [gx, Y+5.66, 6.95], 0.24, 0.24, 10, P.GOLD, M_GOLD);
+    }
+    // 后置黄铜蒸汽锅炉圆筒 + 铜导管 + 高耸烟囱与火星
+    mb.cyl(0.0, Y + 4.85, -3.55, 1.35, 1.42, 2.6, 14, P.BRONZE, M_GOLD);
+    mb.cyl(0.0, Y + 7.25, -3.55, 0.62, 0.74, 3.2, 12, P.IRON, M_STEEL);
+    mb.cyl(0.0, Y + 8.65, -3.55, 0.74, 0.62, 0.52, 12, P.GOLD, M_GOLD);
+    mb.tube([-1.3, Y+4.8, -3.2], [-1.3, Y+4.2, -0.8], 0.16, 0.16, 6, P.COPPER, M_GOLD);
+    mb.tube([ 1.3, Y+4.8, -3.2], [ 1.3, Y+4.2, -0.8], 0.16, 0.16, 6, P.COPPER, M_GOLD);
+    mb.embers.push([0.0, Y + 9.2, -3.55]);
+    mb.banner(-2.3, Y + 4.2, -4.6, 6.4, P.GOLD, P.VERM);
+  }
+  // 7. 辎重补给大车队（真·辐条大车 + 拱形竹骨蓬布 + 挂灯 + 双匹精雕挽马！）
+  else if (unitId === 'song_supply') {
+    mb.box(0.0, Y + 2.45, -2.5, 4.6, 1.25, 6.8, P.WOOD, M_WOOD);
+    mb.box(0.0, Y + 3.15, -2.5, 4.8, 0.26, 7.0, P.WOOD_D, M_WOOD);
+    // 拱形帆布车篷（带 4 道竹弓肋骨！）
+    mb.tube([0, Y+4.35, -5.7], [0, Y+4.35, 0.7], 2.35, 2.35, 14, P.SAIL, M_CLOTH);
+    for (let rz = -5.4; rz <= 0.4; rz += 1.9) {
+      mb.tube([0, Y+4.35, rz-0.08], [0, Y+4.35, rz+0.08], 2.42, 2.42, 14, P.WOOD_D, M_WOOD);
+    }
+    // 两侧 10 辐条大车轮 + 车辕长木 + 挂军粮袋与暖光灯笼
+    mb.spokedWheel(-2.65, Y + 2.05, -2.5, 2.05, 0.42, 10, P.WOOD, P.WOOD_L, P.IRON, 0);
+    mb.spokedWheel( 2.65, Y + 2.05, -2.5, 2.05, 0.42, 10, P.WOOD, P.WOOD_L, P.IRON, 0);
+    for (const sx of [-1.5, 0.0, 1.5]) mb.tube([sx, Y+2.3, 0.8], [sx, Y+2.6, 5.2], 0.14, 0.12, 6, P.WOOD_D, M_WOOD);
+    mb.cyl(0.0, Y + 3.65, 1.35, 0.36, 0.36, 0.78, 10, P.GLOW, M_GLOW);
+    mb.embers.push([0.0, Y + 4.15, 1.35]);
+    mb.cyl(-2.7, Y + 3.1, -5.0, 0.55, 0.55, 1.3, 10, P.WOOD_R, M_WOOD);
+    mb.warHorse(-1.9, Y, 4.4, 0.0, P.HORSE_B, null, null);
+    mb.warHorse( 1.9, Y, 4.4, 0.0, P.HORSE_W, null, null);
+  }
+  // 8. 水密隔舱远洋福船（曲面大宋福船 + 龙首 + 舷侧 6 门青铜炮 + 飞檐艉楼宫灯 + 三桅鼓胀竹肋帆 + 索具！）
+  else if (unitId === 'song_fuship') {
+    mb.sculptHull(Y, 18.6, 6.2, 2.85, P.WOOD_R, P.WOOD_L, P.GOLD, M_WOOD, { trimMat:M_GOLD });
+    // 舷侧 6 门伸出炮口的青铜火炮
+    for (const sx of [-1, 1]) for (const pz of [-2.4, 0.6, 3.4]) {
+      mb.tube([sx*2.6, Y+2.25, pz], [sx*3.65, Y+2.30, pz], 0.24, 0.18, 8, P.BRONZE, M_GOLD);
+    }
+    // 精雕鎏金昂扬龙首船头
+    mb.tube([0, Y+3.4, 9.2], [0, Y+4.8, 10.6], 0.72, 0.42, 8, P.GOLD, M_GOLD);
+    mb.ellipsoid(0, Y+4.9, 10.8, 0.55, 0.55, 0.75, 10, 8, P.GOLD, M_GOLD);
+    // 艉部大宋飞檐高楼 + 暖金灯窗 + 朱红立柱
+    mb.box(0.0, Y + 4.75, -6.2, 4.6, 2.4, 4.6, P.VERM, M_WOOD);
+    mb.box(0.0, Y + 4.75, -3.86, 3.4, 0.95, 0.14, P.GLOW, M_GLOW);
+    mb.box(0.0, Y + 6.15, -6.2, 5.8, 0.55, 5.6, P.STEEL_D, M_STEEL, 0, 0, 0, 0.72); // 飞檐黛瓦顶
+    mb.box(0.0, Y + 6.55, -6.2, 4.4, 0.30, 0.40, P.GOLD, M_GOLD);
+    // 三桅鼓胀曲面竹肋大帆 + 缆索斜拉绳！
+    for (const [mz, mh, sw, sh] of [[-2.4, 10.2, 6.8, 6.4], [2.4, 13.0, 8.6, 8.2], [6.6, 8.0, 5.0, 4.8]]) {
+      mb.cyl(0.0, Y + 2.8 + mh/2, mz, 0.16, 0.28, mh, 10, P.WOOD_D, M_WOOD);
+      mb.curvedSail(0.0, Y + 3.0 + mh*0.54, mz + 0.55, sw, sh, 1.35, P.SAIL, P.WOOD_D, 0.15, { battens:true, stripe:P.VERM });
+      // 左右护桅索具
+      for (const sx of [-2.6, 2.6]) mb.tube([sx, Y+3.0, mz-0.6], [0, Y+2.8+mh*0.86, mz], 0.04, 0.04, 4, P.WOOD_D, M_PLAIN);
+    }
+    mb.banner(0.0, Y + 6.6, -8.2, 5.8, P.GOLD, P.VERM);
+  }
+  // 9. 火龙出水火箭炮艇（修长曲面快艇 + 雕龙多管喷火“一窝蜂”火箭架 + 红竹帆 + 十支战桨）
+  else if (unitId === 'song_rocket_boat') {
+    mb.sculptHull(Y, 17.8, 4.8, 2.15, P.WOOD_D, P.WOOD, P.VERM, M_WOOD, { trimMat:M_PLAIN });
+    // 船首双联多管“一窝蜂”火箭发射箱（每箱 9 根可见铜管 + 齐射烈焰！）
+    for (const sx of [-1.25, 1.25]) {
+      mb.box(sx, Y + 3.35, 4.0, 1.85, 1.75, 2.8, P.BRONZE, M_GOLD, 0, 0, -0.22);
+      for (const rx of [-0.5, 0, 0.5]) for (const ry of [-0.45, 0.05, 0.55]) {
+        mb.tube([sx+rx, Y+3.1+ry, 4.6], [sx+rx, Y+3.7+ry, 6.6], 0.14, 0.11, 6, P.GOLD, M_GOLD);
+      }
+      mb.ellipsoid(sx, Y + 3.85, 6.75, 0.85, 0.72, 0.95, 10, 8, P.FIRE, M_GLOW);
+      mb.embers.push([sx, Y + 4.35, 6.95]);
+    }
+    mb.cyl(0.0, Y + 6.4, -2.0, 0.16, 0.24, 9.2, 8, P.WOOD_D, M_WOOD);
+    mb.curvedSail(0.0, Y + 6.6, -1.5, 6.2, 5.4, 1.15, P.CRIM, P.GOLD, 0.14, { battens:true });
+    for (const sx of [-1, 1]) for (let oz = -4.2; oz <= 2.4; oz += 1.65) {
+      mb.tube([sx*2.1, Y+1.8, oz], [sx*5.2, Y+0.25, oz-0.8], 0.09, 0.14, 6, P.WOOD_L, M_WOOD);
+    }
+    mb.banner(0.0, Y + 3.2, -7.8, 5.8, P.GOLD, P.VERM);
+  }
+  // 10. 大宋蒸汽铁甲战列舰（流线全钢撞角舰身 + 前后八角双联重炮塔 + 多层装甲舰桥 + 格栅桅 + 双红黑烟囱 + 吊挂救生艇！）
+  else if (unitId === 'song_ironclad') {
+    mb.sculptHull(Y, 20.0, 6.2, 2.8, P.STEEL_D, P.WOOD, P.STEEL_L, M_STEEL, { trimMat:M_STEEL });
+    // 水线锐利钢铁撞角
+    mb.tube([0, Y+1.3, 9.6], [0, Y+1.0, 11.4], 0.95, 0.06, 8, P.IRON, M_STEEL);
+    // 前后八角重型双联装主炮塔（带炮盾与粗长线膛钢炮！）
+    for (const [tz, dir] of [[4.8, 1], [-5.2, -1]]) {
+      mb.cyl(0.0, Y + 3.8, tz, 2.1, 2.25, 0.85, 14, P.IRON, M_STEEL);
+      mb.cyl(0.0, Y + 4.85, tz, 1.85, 2.12, 1.65, 8, P.STEEL, M_STEEL, Math.PI/8, 0.82, 1.0, false);
+      for (const sx of [-0.58, 0.58]) {
+        mb.tube([sx, Y+4.9, tz+dir*1.4], [sx, Y+5.15, tz+dir*5.8], 0.26, 0.18, 10, P.IRON, M_STEEL);
+        mb.tube([sx, Y+5.14, tz+dir*5.6], [sx, Y+5.16, tz+dir*5.95], 0.24, 0.24, 10, P.GOLD, M_GOLD);
+      }
+    }
+    // 中央多层装甲舰桥 + 航海罗经楼 + 格栅桅杆 + 两侧救生艇
+    mb.box(0.0, Y + 5.1,  0.4, 3.8, 3.6, 5.2, P.STEEL, M_STEEL);
+    mb.box(0.0, Y + 7.4,  1.2, 2.8, 1.4, 2.8, P.STEEL_L, M_STEEL);
+    mb.box(0.0, Y + 7.5,  2.65, 2.2, 0.55, 0.14, P.GLOW, M_GLOW);
+    mb.cyl(0.0, Y + 10.6, 1.6, 0.14, 0.24, 5.4, 8, P.STEEL_D, M_STEEL);
+    mb.cyl(0.0, Y + 11.6, 1.6, 0.72, 0.58, 0.55, 10, P.STEEL, M_STEEL); // 瞭望斗
+    mb.tube([-1.8, Y+10.8, 1.6], [1.8, Y+10.8, 1.6], 0.08, 0.08, 6, P.STEEL_D, M_STEEL);
+    for (const sz of [-1.4, 0.8]) {
+      mb.cyl(0.0, Y + 9.2, sz, 0.74, 0.84, 4.6, 14, P.IRON, M_STEEL);
+      mb.cyl(0.0, Y + 10.5, sz, 0.78, 0.78, 0.72, 14, P.VERM, M_PLAIN);
+      mb.cyl(0.0, Y + 11.55, sz, 0.82, 0.74, 0.35, 14, P.GOLD, M_GOLD);
+      mb.embers.push([0.0, Y + 12.1, sz]);
+    }
+    for (const sx of [-2.45, 2.45]) mb.ellipsoid(sx, Y+4.6, -1.6, 0.45, 0.38, 1.45, 10, 8, P.WHITE, M_WOOD);
+    mb.banner(0.0, Y + 3.4, -8.8, 6.2, P.GOLD, P.VERM);
+  }
+  // 11. “沧龙”初代蒸汽潜艇（流线水滴青铜钢壳 + 前后潜舵翼 + 铆钉指挥塔 + 双潜望镜 + 甲板炮 + 四叶旋桨！）
+  else if (unitId === 'song_submarine') {
+    mb.ellipsoid(0.0, Y + 1.65, 0.0, 2.75, 2.35, 9.6, 20, 14, (h, v) => v > 7 ? P.STEEL_D : P.BRONZE, M_STEEL);
+    // 艇背扁平钢甲板走道 + 防撞护栏
+    mb.box(0.0, Y + 3.85, 0.0, 1.65, 0.42, 12.4, P.STEEL_D, M_STEEL);
+    // 前后水平潜舵翼 + 尾部十字稳定舵
+    mb.box(0.0, Y + 1.85,  5.6, 6.2, 0.24, 1.45, P.BRONZE, M_GOLD);
+    mb.box(0.0, Y + 1.65, -7.8, 5.0, 0.24, 1.65, P.STEEL_D, M_STEEL);
+    mb.box(0.0, Y + 1.65, -7.8, 0.24, 4.2, 1.65, P.STEEL_D, M_STEEL);
+    // 铆钉青铜指挥塔 + 鎏金舷窗 + 双潜望镜 + 甲板速射小炮
+    mb.cyl(0.0, Y + 5.2, 0.8, 1.25, 1.55, 2.8, 14, P.BRONZE, M_GOLD);
+    mb.cyl(0.0, Y + 6.6, 0.8, 1.38, 1.32, 0.28, 14, P.GOLD, M_GOLD);
+    mb.ellipsoid(0.0, Y + 5.4, 2.28, 0.56, 0.44, 0.24, 10, 8, P.GLOW, M_GLOW);
+    mb.cyl( 0.35, Y + 7.9, 1.0, 0.14, 0.18, 2.6, 8, P.GOLD, M_GOLD);
+    mb.box( 0.35, Y + 9.1, 1.45, 0.28, 0.28, 0.95, P.GOLD, M_GOLD);
+    mb.cyl(-0.35, Y + 7.5, 0.6, 0.12, 0.14, 1.9, 8, P.STEEL_L, M_STEEL);
+    mb.tube([0, Y+4.4, 3.6], [0, Y+4.65, 5.8], 0.18, 0.12, 8, P.IRON, M_STEEL);
+    // 尾部高速旋转四叶铜质螺旋桨（M_PROP！）
+    mb.cyl(0.0, Y + 1.65, -9.6, 0.42, 0.42, 0.8, 10, P.GOLD, M_GOLD);
+    mb.box(0.0, Y + 1.65, -9.9, 3.8, 0.48, 0.20, P.GOLD, M_PROP);
+    mb.box(0.0, Y + 1.65, -9.9, 0.48, 3.8, 0.20, P.GOLD, M_PROP);
+  }
+  // 12. “鲲鹏号”蒸汽载机母舰（曲面钢壳 + 桁架悬挑全通飞行甲板 + 跑道标线 + 舰岛 + 3 架微型双翼机！）
+  else if (unitId === 'song_carrier') {
+    mb.sculptHull(Y, 19.6, 5.8, 2.9, P.STEEL_D, P.STEEL_D, P.STEEL, M_STEEL, { trimMat:M_STEEL });
+    // 悬挑钢桁架托梁 + 宽阔木钢混合飞行甲板 + 跑道中线与拦阻索
+    for (let sz = -7.2; sz <= 7.2; sz += 2.4) mb.box(0.0, Y + 3.45, sz, 7.2, 0.36, 0.32, P.IRON, M_STEEL);
+    mb.box(0.0, Y + 4.05, 0.0, 7.8, 0.58, 18.8, P.WOOD, M_WOOD);
+    mb.box(0.0, Y + 4.38, 0.0, 0.34, 0.06, 17.6, P.WHITE, M_PLAIN);
+    for (let az = -7.8; az <= -5.2; az += 0.85) mb.box(-0.6, Y + 4.38, az, 5.0, 0.05, 0.08, P.IRON, M_STEEL);
+    // 右舷侧置舰岛 + 瞭望桥 + 倾斜双烟囱 + 信号桅杆
+    mb.box(2.95, Y + 6.1, -0.8, 1.75, 3.6, 5.6, P.STEEL, M_STEEL);
+    mb.box(2.95, Y + 6.8,  2.05, 1.25, 0.55, 0.14, P.GLOW, M_GLOW);
+    mb.cyl(2.95, Y + 9.4, -0.2, 0.12, 0.18, 4.4, 8, P.STEEL_D, M_STEEL);
+    mb.tube([2.95, Y+7.6, -2.4], [3.45, Y+10.2, -3.0], 0.52, 0.44, 10, P.IRON, M_STEEL);
+    mb.embers.push([3.55, Y + 10.6, -3.1]);
+    // 飞行甲板上 3 架精雕微型“飞鸢”舰载双翼机！
+    for (const [px, pz] of [[-1.3, 5.4], [-1.3, 0.4], [-1.2, -4.6]]) {
+      mb.box(px, Y + 4.82, pz, 0.52, 0.46, 2.75, P.VERM, M_STEEL);
+      mb.box(px, Y + 4.72, pz + 0.45, 3.25, 0.12, 0.72, P.SAIL, M_PLAIN);
+      mb.box(px, Y + 5.36, pz + 0.45, 3.35, 0.12, 0.72, P.SAIL, M_PLAIN);
+      mb.box(px, Y + 5.06, pz - 1.2, 1.2, 0.08, 0.42, P.SAIL, M_PLAIN);
+      mb.box(px, Y + 5.26, pz - 1.2, 0.10, 0.55, 0.48, P.VERM, M_PLAIN);
+      mb.box(px, Y + 4.82, pz + 1.48, 0.85, 0.12, 0.08, P.GOLD, M_PROP);
+    }
+    mb.banner(2.95, Y + 7.8, 0.8, 4.8, P.GOLD, P.VERM);
+  }
+  // 13. 载人纸鸢 / 神火飞鸦哨队（凤凰弧翼 + 竹骨翼肋 + 鎏金凤首 + 吊篮哨兵 + 双火筒）
+  else if (unitId === 'song_kite') {
+    const AY = Y + 8.6;
+    // 弧形展翼凤凰巨鸢（左右微掠上反角 + 金饰羽纹 + 竹骨横肋！）
+    for (const sx of [-1, 1]) {
+      mb.box(sx*3.6, AY + 0.45, 0.2, 7.2, 0.20, 4.6, P.VERM, M_CLOTH, sx*0.18, sx*0.14);
+      mb.box(sx*3.6, AY + 0.56, 0.4, 5.2, 0.16, 2.2, P.GOLD, M_GOLD,  sx*0.18, sx*0.14);
+      mb.tube([0, AY, 2.0], [sx*7.0, AY+1.0, 0.8], 0.14, 0.08, 6, P.WOOD_D, M_WOOD);
+      mb.tube([0, AY, -1.6], [sx*6.8, AY+0.8, -1.8], 0.12, 0.07, 6, P.WOOD_D, M_WOOD);
+      // 飘动尾羽长绸带
+      mb.box(sx*1.4, AY - 0.1, -5.0, 1.1, 0.12, 5.4, P.GOLD, M_CLOTH, -sx*0.15);
+    }
+    // 鎏金凤首机鼻 + 下悬竹编哨兵吊篮
+    mb.tube([0, AY+0.2, 1.8], [0, AY+1.1, 4.6], 0.55, 0.14, 8, P.GOLD, M_GOLD);
+    for (const [cx, cz] of [[-1.1,-1.0],[1.1,-1.0],[-1.1,1.0],[1.1,1.0]]) {
+      mb.tube([cx*1.2, AY, cz], [cx, AY-2.4, cz], 0.06, 0.06, 5, P.WOOD_D, M_WOOD);
+    }
+    mb.box(0.0, AY - 3.0, 0.0, 2.5, 1.65, 2.4, P.WOOD, M_WOOD);
+    mb.box(0.0, AY - 2.3, 0.0, 2.65, 0.25, 2.55, P.GOLD, M_GOLD);
+    mb.ellipsoid(0.0, AY - 1.75, 0.2, 0.45, 0.48, 0.45, 8, 6, P.SKIN, M_PLAIN);
+    mb.ellipsoid(0.0, AY - 1.48, 0.2, 0.54, 0.36, 0.54, 8, 6, P.STEEL, M_STEEL);
+    // 两侧青铜喷火火箭推进筒
+    for (const sx of [-3.6, 3.6]) {
+      mb.tube([sx, AY-0.45, 2.2], [sx, AY-0.55, -1.8], 0.38, 0.44, 10, P.BRONZE, M_GOLD);
+      mb.tube([sx, AY-0.55, -1.85], [sx, AY-0.60, -3.6], 0.44, 0.06, 8, P.FIRE, M_GLOW);
+      mb.embers.push([sx, AY - 0.4, -2.5]);
+    }
+  }
+  // 14. 天灯热气球掷弹营（20 瓣水滴热气球 + 外罩护绳网 + 炽焰火炉 + 沙袋吊篮 + 震天雷！）
+  else if (unitId === 'song_balloon') {
+    const AY = Y + 10.6;
+    mb.ellipsoid(0.0, AY, 0.0, 5.2, 5.9, 5.2, 20, 14, (h, v) => (h % 2 === 0 ? P.VERM : P.GOLD), M_CLOTH);
+    mb.cyl(0.0, AY - 5.2, 0.0, 2.75, 1.65, 1.6, 16, P.GOLD, M_GOLD);
+    // 球体经纬护绳网（清晰精致的绳索骨架！）
+    for (let i = 0; i < 8; i++) {
+      const a = (i/8)*Math.PI*2;
+      const co = Math.cos(a), si = Math.sin(a);
+      mb.tube([co*5.28, AY, si*5.28], [co*1.65, AY-5.8, si*1.65], 0.06, 0.06, 5, P.WOOD_D, M_PLAIN);
+      mb.tube([co*1.65, AY-5.8, si*1.65], [co*1.45, AY-7.8, si*1.45], 0.06, 0.06, 5, P.WOOD_D, M_PLAIN);
+    }
+    // 炽热火炉发光！
+    mb.ellipsoid(0.0, AY - 6.0, 0.0, 1.15, 1.25, 1.15, 10, 8, P.FIRE, M_GLOW);
+    mb.embers.push([0.0, AY - 5.6, 0.0]);
+    // 编织藤篮 + 外挂沙袋 + 篮内铁壳震天雷与掷弹兵
+    mb.box(0.0, AY - 8.75, 0.0, 3.2, 2.0, 3.2, P.WOOD, M_WOOD);
+    mb.box(0.0, AY - 7.85, 0.0, 3.45, 0.34, 3.45, P.GOLD, M_GOLD);
+    for (const [bx, bz] of [[-1.75,-0.9],[-1.75,0.9],[1.75,-0.9],[1.75,0.9]]) {
+      mb.ellipsoid(bx, AY - 8.65, bz, 0.36, 0.55, 0.36, 8, 6, P.SAIL, M_PLAIN);
+    }
+    mb.ellipsoid(0.75, AY - 7.45, 0.55, 0.45, 0.45, 0.45, 8, 6, P.IRON, M_STEEL); // 震天雷
+    mb.ellipsoid(-0.55, AY - 7.25, 0.1, 0.48, 0.52, 0.48, 8, 6, P.SKIN, M_PLAIN);
+    mb.ellipsoid(-0.55, AY - 6.95, 0.1, 0.56, 0.38, 0.56, 8, 6, P.STEEL, M_STEEL);
+  }
+  // 15. “镇海”硬式蒸汽轰炸飞艇（硬式骨架金箍雪茄艇身 + 十字尾翼 + 流线武装吊舱 + 双外伸四叶旋翼！）
+  else if (unitId === 'song_airship') {
+    const AY = Y + 10.6;
+    mb.ellipsoid(0.0, AY, 0.0, 4.3, 4.3, 11.4, 24, 16, (h, v) => (v === 7 || v === 8 ? P.VERM : (v === 6 || v === 9 ? P.GOLD : P.SAIL)), M_STEEL);
+    // 鎏金船首系泊锥 + 十字稳定尾翼（带金边）
+    mb.tube([0, AY, 11.1], [0, AY, 12.6], 1.1, 0.06, 12, P.GOLD, M_GOLD);
+    mb.box(0.0, AY, -9.6, 8.8, 0.24, 3.6, P.VERM, M_PLAIN, 0, 0, 0, 0.72);
+    mb.box(0.0, AY, -9.6, 0.24, 8.6, 3.6, P.VERM, M_PLAIN, 0, 0, 0, 0.72);
+    // 下挂流线武装蒸汽吊舱 + 发光驾驶舱窗 + 双侧外伸引擎吊舱与四叶铜旋翼！
+    mb.box(0.0, AY - 5.15, 0.8, 2.7, 2.1, 7.8, P.BRONZE, M_GOLD, 0, 0, 0, 0.88);
+    mb.box(0.0, AY - 5.05, 4.72, 1.95, 0.68, 0.14, P.GLOW, M_GLOW);
+    for (const sx of [-1, 1]) {
+      for (const lz of [-2.4, 0.8, 3.4]) mb.tube([sx*1.1, AY-4.1, lz], [sx*2.6, AY-2.5, lz], 0.08, 0.08, 6, P.IRON, M_STEEL);
+      mb.tube([sx*1.3, AY-4.9, -0.8], [sx*3.9, AY-4.6, -0.8], 0.18, 0.14, 8, P.IRON, M_STEEL);
+      mb.ellipsoid(sx*3.95, AY-4.6, -0.6, 0.65, 0.65, 1.65, 10, 8, P.STEEL_D, M_STEEL);
+      mb.box(sx*3.95, AY-4.6, -2.35, 0.22, 3.0, 0.16, P.GOLD, M_PROP);
+      mb.box(sx*3.95, AY-4.6, -2.35, 3.0, 0.22, 0.16, P.GOLD, M_PROP);
+    }
+    mb.embers.push([0.0, AY - 4.2, -3.5]);
+  }
+  // 16. “飞鸢”双翼战斗机（星型引擎罩 + 开放座舱飞行员 + N型翼间支柱与拉线 + 机枪 + 辐条起落架 + 旋转桨！）
+  else if (unitId === 'song_biplane') {
+    const AY = Y + 8.6;
+    // 流线锥尾机身（前宽后尖！）
+    mb.tube([0, AY, 4.6], [0, AY+0.15, -5.8], 1.05, 0.28, 12, P.VERM, M_STEEL);
+    // 黄铜星型发动机整流罩 + 6 根辐射气缸与排气管
+    mb.tube([0, AY, 4.4], [0, AY, 5.75], 1.12, 0.82, 14, P.GOLD, M_GOLD);
+    for (let i = 0; i < 6; i++) {
+      const a = (i/6)*Math.PI*2;
+      mb.tube([0, AY, 5.1], [Math.cos(a)*1.35, AY+Math.sin(a)*1.35, 5.1], 0.22, 0.16, 6, P.IRON, M_STEEL);
+    }
+    // 开放驾驶舱 + 风挡 + 飞行员
+    mb.ellipsoid(0, AY + 1.15, -0.5, 0.48, 0.50, 0.48, 8, 6, P.WOOD_D, M_PLAIN);
+    mb.box(0, AY + 1.25, 0.35, 0.72, 0.52, 0.10, P.GLOW, M_GLOW, 0, 0, -0.4);
+    // 双层微拱机翼 + 大宋红金翼徽 + 4 根翼间支柱 + 交叉张力钢丝 + 双联机枪
+    mb.box(0.0, AY - 0.55, 1.4, 15.0, 0.26, 2.5, P.SAIL, M_PLAIN);
+    mb.box(0.0, AY + 2.05, 1.7, 15.8, 0.26, 2.6, P.SAIL, M_PLAIN);
+    for (const sx of [-5.4, 5.4]) {
+      mb.cyl(sx, AY + 2.22, 1.7, 0.92, 0.92, 0.08, 14, P.VERM, M_PLAIN);
+      mb.cyl(sx, AY + 2.25, 1.7, 0.46, 0.46, 0.08, 14, P.GOLD, M_GOLD);
+      for (const sz of [0.85, 2.35]) mb.tube([sx*0.84, AY-0.55, sz-0.2], [sx*0.84, AY+2.05, sz], 0.09, 0.09, 6, P.WOOD_D, M_WOOD);
+    }
+    // 翼间交叉拉线
+    mb.tube([-4.5, AY-0.5, 1.5], [-1.2, AY+2.0, 1.6], 0.03, 0.03, 4, P.STEEL_L, M_STEEL);
+    mb.tube([ 4.5, AY-0.5, 1.5], [ 1.2, AY+2.0, 1.6], 0.03, 0.03, 4, P.STEEL_L, M_STEEL);
+    for (const gx of [-0.45, 0.45]) mb.tube([gx, AY+1.05, 1.2], [gx, AY+1.05, 4.2], 0.10, 0.08, 6, P.IRON, M_STEEL);
+    // 尾翼 + 固定辐条起落架双轮！
+    mb.box(0.0, AY + 0.35, -5.2, 5.6, 0.18, 1.65, P.SAIL, M_PLAIN);
+    mb.box(0.0, AY + 1.35, -5.2, 0.20, 2.25, 1.85, P.VERM, M_PLAIN);
+    for (const sx of [-1.45, 1.45]) {
+      mb.tube([sx*0.4, AY-0.55, 2.4], [sx, AY-2.15, 2.2], 0.09, 0.09, 6, P.IRON, M_STEEL);
+      mb.spokedWheel(sx, AY - 2.15, 2.2, 0.72, 0.24, 6, P.DARK, P.STEEL, P.GOLD, 0);
+    }
+    mb.tube([-1.45, AY-2.15, 2.2], [1.45, AY-2.15, 2.2], 0.08, 0.08, 6, P.IRON, M_STEEL);
+    // 机头高速旋转铜桨
+    mb.box(0.0, AY, 6.05, 3.8, 0.36, 0.14, P.GOLD, M_PROP);
+    mb.box(0.0, AY, 6.05, 0.36, 3.8, 0.14, P.GOLD, M_PROP);
+  }
+  // 17. 大蒙古怯薛重骑
+  else if (unitId === 'mongol_kheshig') {
+    const mCfg = { armor:P.CRIM, cloth:P.WOOD_D, helm:P.STEEL_D, helmStyle:'mongol', capeCol:P.WOOD_D, shield:true, shieldStyle:'round', shieldCol:P.BRONZE, weapon:'bow' };
+    mb.warHorse(-3.8, Y,  0.8,  0.15, P.HORSE_B, P.WOOD_D,  mCfg, { trimCol:P.BRONZE });
+    mb.warHorse( 3.9, Y, -0.8, -0.10, P.HORSE_D, P.STEEL_D, { ...mCfg, weapon:'lance', lanceCol:P.CRIM, pennant:P.WHITE }, { trimCol:P.GOLD });
+    mb.banner(-6.4, Y, -4.8, 13.5, P.CRIM, P.WHITE);
+  }
+  // 18. 回回炮（全桁架斜撑木构 + 绞盘大轮 + 梯形铁箍巨石配重箱 + 绳索皮兜烈焰弹！）
+  else if (unitId === 'mongol_trebuchet') {
+    // 粗大十字木梁底座 + 四角木桩
+    mb.box(0.0, Y + 0.65, 0.0, 7.2, 1.05, 11.8, P.WOOD_D, M_WOOD);
+    for (const sx of [-3.1, 3.1]) {
+      mb.box(sx, Y + 1.35, 0.0, 0.85, 0.72, 11.6, P.WOOD, M_WOOD);
+      // A 字双立柱 + 侧斜撑梁 + 横联木
+      mb.tube([sx, Y+1.4,  2.6], [sx, Y+8.9, 0.0], 0.36, 0.32, 8, P.WOOD, M_WOOD);
+      mb.tube([sx, Y+1.4, -2.6], [sx, Y+8.9, 0.0], 0.36, 0.32, 8, P.WOOD, M_WOOD);
+      mb.tube([sx*1.12, Y+1.4, 0.0], [sx, Y+8.6, 0.0], 0.30, 0.26, 8, P.WOOD_D, M_WOOD);
+      mb.box(sx, Y + 4.8, 0.0, 0.55, 0.45, 3.6, P.WOOD_D, M_WOOD);
+    }
+    mb.tube([-3.8, Y+8.8, 0.0], [3.8, Y+8.8, 0.0], 0.42, 0.42, 12, P.IRON, M_STEEL); // 粗大主铁轴
+    // 蓄力上扬木抛臂 + 铁箍加强件
+    mb.tube([0, Y+8.5, 4.4], [0, Y+10.5, -8.8], 0.44, 0.28, 10, P.WOOD_L, M_WOOD);
+    // 配重吊臂 + 梯形木石配重巨箱（装满精雕灰岩石块！）
+    mb.tube([-1.8, Y+8.5, 4.4], [1.8, Y+8.5, 4.4], 0.26, 0.26, 8, P.IRON, M_STEEL);
+    for (const sx of [-1.65, 1.65]) mb.tube([sx, Y+8.5, 4.4], [sx, Y+5.8, 4.4], 0.24, 0.24, 6, P.WOOD_D, M_WOOD);
+    mb.box(0.0, Y + 4.2, 4.4, 3.8, 3.4, 3.2, P.WOOD, M_WOOD, 0, 0, 0, 0.85);
+    mb.box(0.0, Y + 4.8, 4.4, 3.72, 0.28, 3.12, P.IRON, M_STEEL);
+    mb.box(0.0, Y + 3.4, 4.4, 3.86, 0.28, 3.26, P.IRON, M_STEEL);
+    for (const [rx, rz] of [[-0.8, 3.8],[0.8, 3.9],[0.0, 4.8],[-0.6, 5.0],[0.7, 4.9]]) {
+      mb.ellipsoid(rx, Y+6.05, rz, 0.72, 0.58, 0.68, 8, 6, P.STONE, M_PLAIN);
+    }
+    // 后端绞盘大辐条轮（拉紧抛臂！）
+    mb.spokedWheel(-3.8, Y + 2.45, -4.6, 1.95, 0.36, 8, P.WOOD, P.WOOD_L, P.IRON, 0);
+    // 抛臂末端皮兜与熊熊烈焰巨石！
+    mb.tube([0, Y+10.5, -8.8], [0, Y+10.8, -9.8], 0.14, 0.14, 6, P.WOOD_D, M_PLAIN);
+    mb.ellipsoid(0.0, Y + 11.4, -8.6, 1.32, 1.32, 1.32, 12, 10, P.FIRE, M_GLOW);
+    mb.embers.push([0.0, Y + 12.2, -8.6]);
+    mb.soldier(5.6, Y, 1.4, -0.45, { armor:P.CRIM, cloth:P.WOOD_D, helm:P.STEEL_D, helmStyle:'mongol', weapon:'none' });
+  }
+  // 19. 镰仓大铠武士
+  else if (unitId === 'japan_samurai') {
+    const jCfg = { armor:P.VERM, cloth:P.DARK, helm:P.DARK, helmStyle:'samurai', trim:P.GOLD, weapon:'katana' };
+    mb.soldier(-3.4, Y,  1.6,  0.14, jCfg);
+    mb.soldier( 3.4, Y, -1.2, -0.14, { ...jCfg, armor:P.SONG_B });
+    mb.banner(-3.4, Y + 3.2,  0.5, 7.8, P.WHITE, P.CRIM);
+    mb.banner( 3.4, Y + 3.2, -2.3, 7.8, P.CRIM, P.GOLD);
+  }
+  // 20. 高丽早期龟甲战舰（曲面船体 + 拱形铁甲龟背 + 密布铁尖刺 + 喷火雕龙头 + 12 战桨！）
+  else if (unitId === 'korea_turtle') {
+    mb.sculptHull(Y, 17.6, 5.6, 2.4, P.WOOD, P.WOOD_D, P.WOOD_D, M_WOOD, { trimMat:M_WOOD });
+    // 拱形钢铁龟背甲（分格鳞甲顶）+ 33 根密布雪亮防登船铁尖刺！
+    mb.ellipsoid(0.0, Y + 2.95, -0.2, 3.05, 2.35, 7.6, 16, 12, (h, v) => ((h+v)%2===0 ? P.STEEL_D : P.IRON), M_STEEL, false);
+    for (let z = -5.4; z <= 5.0; z += 1.3) for (const sx of [-1.55, 0.0, 1.55]) {
+      const sy = Y + 5.2 - Math.abs(sx)*0.32 - Math.abs(z)*0.08;
+      mb.cyl(sx, sy, z, 0.0, 0.16, 1.05, 6, P.STEEL_L, M_STEEL);
+    }
+    // 精雕昂首青铜龙头船首（喷吐硝烟烈焰！）
+    mb.tube([0, Y+3.1, 7.2], [0, Y+4.6, 9.2], 0.92, 0.62, 10, P.BRONZE, M_GOLD);
+    mb.ellipsoid(0, Y+4.75, 9.5, 0.78, 0.72, 0.95, 10, 8, P.GOLD, M_GOLD);
+    mb.tube([0, Y+4.55, 10.1], [0, Y+4.45, 11.8], 0.52, 0.08, 8, P.FIRE, M_GLOW);
+    mb.embers.push([0.0, Y + 4.9, 10.8]);
+    // 两侧 12 支整齐战桨 + 炮窗
+    for (const sx of [-1, 1]) for (let z = -4.6; z <= 4.4; z += 1.5) {
+      mb.tube([sx*2.5, Y+1.7, z], [sx*5.8, Y+0.25, z-0.7], 0.09, 0.14, 6, P.WOOD_L, M_WOOD);
+    }
+    mb.banner(0.0, Y + 4.8, -6.4, 6.4, P.EURO_B, P.WHITE);
+  }
+  // 21. 马穆鲁克重骑 / 沙漠战驼
+  else if (unitId === 'arab_mamluk') {
+    const aCfg = { armor:P.GREEN, cloth:P.WHITE, helm:P.GOLD, helmStyle:'turban', capeCol:P.WHITE, shield:true, shieldStyle:'round', shieldCol:P.GOLD, weapon:'katana' };
+    mb.warHorse(-3.8, Y,  1.2,  0.15, P.HORSE_W, P.GREEN, aCfg, { clothBarding:true, trimCol:P.GOLD });
+    mb.warCamel( 4.0, Y, -1.0, -0.14, { ...aCfg, armor:P.WHITE, weapon:'lance', lanceCol:P.GREEN, pennant:P.GOLD });
+    mb.banner(-6.4, Y, -4.2, 13.0, P.GREEN, P.GOLD);
+  }
+  // 22. 德里皇家重装火炮战象（S 形卷扬长鼻 + 弯曲包金铁刃獠牙 + 雕花四柱圆顶战楼 + 双铜炮 + 象夫炮手！）
+  else if (unitId === 'india_elephant') {
+    // 4 根雕塑厚重象腿 + 脚趾甲 + 鎏金脚环
+    for (const [lx, lz] of [[-1.95, 2.65],[1.95, 2.65],[-1.95, -2.55],[1.95, -2.55]]) {
+      mb.tube([lx, Y+4.2, lz], [lx, Y+0.2, lz], 1.12, 0.96, 12, P.ELEPH, M_PLAIN);
+      mb.cyl(lx, Y + 0.65, lz, 1.08, 1.12, 0.42, 12, P.GOLD, M_GOLD);
+      for (const tx of [-0.45, 0, 0.45]) mb.ellipsoid(lx+tx, Y+0.22, lz+0.88, 0.22, 0.20, 0.22, 6, 6, P.WHITE, M_PLAIN);
+    }
+    // 庞大圆润象身 + 垂尾 + 皇家绛红流苏锦毯
+    mb.ellipsoid(0.0, Y + 5.6,  0.8, 3.25, 3.05, 3.6, 16, 12, P.ELEPH, M_PLAIN);
+    mb.ellipsoid(0.0, Y + 5.3, -1.8, 3.05, 2.85, 3.2, 16, 12, P.ELEPH_D, M_PLAIN);
+    mb.tube([0, Y+5.4, -4.8], [0, Y+2.6, -5.4], 0.24, 0.14, 8, P.ELEPH_D, M_PLAIN);
+    mb.box(0.0, Y + 5.55, -0.2, 6.7, 3.3, 5.8, P.CRIM, M_CLOTH, 0, 0, 0, 0.95);
+    mb.box(0.0, Y + 3.85, -0.2, 6.8, 0.48, 5.9, P.GOLD, M_GOLD);
+    // 巨型象头 + 宝石鎏金额甲 + 扇形大耳 + 双眸
+    mb.ellipsoid(0.0, Y + 6.75, 4.45, 2.35, 2.35, 2.25, 14, 12, P.ELEPH, M_PLAIN);
+    mb.box(0.0, Y + 7.55, 6.52, 1.85, 1.85, 0.32, P.GOLD, M_GOLD);
+    mb.ellipsoid(0.0, Y + 7.65, 6.74, 0.56, 0.64, 0.20, 10, 8, P.CRIM, M_GOLD);
+    for (const sx of [-1.58, 1.58]) mb.ellipsoid(sx, Y + 7.15, 6.05, 0.24, 0.24, 0.24, 8, 6, P.DARK, M_PLAIN);
+    for (const sx of [-1, 1]) {
+      mb.ellipsoid(sx*2.65, Y + 6.75, 3.85, 0.36, 2.15, 1.55, 10, 8, P.ELEPH, M_PLAIN);
+    }
+    // 多段 S 形战嚎卷扬长鼻！
+    const tPts = [[0,Y+5.9,6.2],[0,Y+4.4,7.0],[0,Y+3.1,7.5],[0,Y+2.6,8.4],[0,Y+3.4,9.1]];
+    const tRad = [0.88, 0.68, 0.52, 0.40, 0.30];
+    for (let i = 0; i < tPts.length - 1; i++) mb.tube(tPts[i], tPts[i+1], tRad[i], tRad[i+1], 10, P.ELEPH, M_PLAIN);
+    // 多段优雅上弯雪白象牙 + 金环 + 铁套牙刃！
+    for (const sx of [-1.25, 1.25]) {
+      const p0 = [sx, Y+5.3, 6.1], p1 = [sx*1.12, Y+4.6, 8.1], p2 = [sx*1.22, Y+5.2, 9.9], p3 = [sx*1.28, Y+6.3, 11.2];
+      mb.tube(p0, p1, 0.34, 0.26, 10, P.WHITE, M_PLAIN);
+      mb.tube(p1, p2, 0.26, 0.18, 10, P.WHITE, M_PLAIN);
+      mb.tube(p1, [p1[0],p1[1]+0.05,p1[2]+0.35], 0.29, 0.28, 10, P.GOLD, M_GOLD);
+      mb.tube(p2, p3, 0.18, 0.03, 10, P.STEEL_L, M_STEEL);
+    }
+    // 象颈御象手（Mahout）
+    mb.soldier(0.0, Y + 7.2, 2.95, 0.0, { armor:P.GOLD, cloth:P.CRIM, helmStyle:'turban', weapon:'none', scale:0.62 });
+    // 象背印度莫卧儿雕花四柱圆顶战楼（Howdah）+ 双门铜炮！
+    mb.box(0.0, Y + 9.4, -0.5, 4.7, 2.4, 4.9, P.WOOD_R, M_WOOD);
+    mb.box(0.0, Y + 10.7, -0.5, 5.0, 0.45, 5.2, P.GOLD, M_GOLD);
+    for (const [px, pz] of [[-1.95,-2.35],[1.95,-2.35],[-1.95,1.35],[1.95,1.35]]) {
+      mb.cyl(px, Y + 12.2, pz, 0.15, 0.18, 2.9, 8, P.GOLD, M_GOLD);
+    }
+    // 葱头圆顶金华盖！
+    mb.cyl(0.0, Y + 13.75, -0.5, 2.55, 2.95, 0.65, 12, P.VERM, M_PLAIN);
+    mb.ellipsoid(0.0, Y + 14.75, -0.5, 2.25, 1.55, 2.25, 14, 10, P.GOLD, M_GOLD);
+    mb.cyl(0.0, Y + 16.55, -0.5, 0.04, 0.28, 1.05, 8, P.GOLD, M_GOLD);
+    for (const gx of [-0.95, 0.95]) {
+      mb.tube([gx, Y+10.95, 1.6], [gx, Y+11.05, 4.6], 0.26, 0.18, 10, P.BRONZE, M_GOLD);
+      mb.tube([gx, Y+11.04, 4.55], [gx, Y+11.06, 4.72], 0.14, 0.14, 8, P.DARK, M_PLAIN);
+    }
+    mb.embers.push([0.0, Y + 11.4, 4.8]);
+    mb.banner(-2.5, Y + 9.6, -2.6, 6.2, P.GOLD, P.CRIM);
+  }
+  // 23. 欧洲圣殿重装板甲骑士
+  else if (unitId === 'euro_knight') {
+    const eCfg = { armor:P.WHITE, cloth:P.STEEL, helm:P.STEEL_L, helmStyle:'bucket', fullHelm:true, capeCol:P.WHITE, trim:P.CRIM, shield:true, shieldStyle:'kite', shieldCol:P.WHITE, weapon:'lance', lanceCol:P.CRIM, pennant:P.WHITE };
+    mb.warHorse(-3.8, Y,  0.8,  0.10, P.HORSE_W, P.WHITE, eCfg, { clothBarding:true, crossBarding:true, trimCol:P.CRIM });
+    mb.warHorse( 3.9, Y, -0.8, -0.10, P.HORSE_D, P.WHITE, eCfg, { clothBarding:true, crossBarding:true, trimCol:P.CRIM });
+    mb.banner(-6.4, Y, -4.8, 13.5, P.WHITE, P.CRIM);
+  }
+  // 24. 威尼斯重装加莱桨帆战舰（修长尖首曲面船体 + 青铜撞角 + 16 战桨 + 红十字弧面拉丁大三角帆 + 三金灯艉楼！）
+  else {
+    mb.sculptHull(Y, 19.6, 4.8, 2.2, P.WOOD, P.WOOD_L, P.CRIM, M_WOOD, { trimMat:M_PLAIN });
+    // 锐利青铜水线破船撞角
+    mb.tube([0, Y+1.35, 9.2], [0, Y+1.65, 12.6], 0.65, 0.05, 10, P.BRONZE, M_GOLD);
+    // 两侧 16 支修长齐划战桨
+    for (const sx of [-1, 1]) for (let z = -5.6; z <= 5.2; z += 1.55) {
+      mb.tube([sx*2.1, Y+1.65, z], [sx*5.6, Y+0.25, z-0.8], 0.08, 0.13, 6, P.WOOD_D, M_WOOD);
+    }
+    // 威尼斯雕花红金艉楼 + 三盏标志性暖金大灯笼
+    mb.box(0.0, Y + 3.45, -7.2, 4.0, 1.85, 3.8, P.CRIM, M_WOOD);
+    mb.box(0.0, Y + 4.45, -7.2, 4.3, 0.30, 4.1, P.GOLD, M_GOLD);
+    for (const lx of [-1.25, 0.0, 1.25]) {
+      mb.cyl(lx, Y + 5.15, -8.85, 0.28, 0.24, 0.85, 8, P.GLOW, M_GLOW);
+      mb.embers.push([lx, Y + 5.65, -8.85]);
+    }
+    // 主桅与前桅：巨幅鼓胀红十字地中海拉丁三角大帆 + 斜桁木！
+    mb.cyl(0.0, Y + 7.0, 0.6, 0.16, 0.26, 11.4, 10, P.WOOD_D, M_WOOD);
+    mb.tube([-4.2, Y+4.8, 1.4], [4.6, Y+12.2, 1.4], 0.13, 0.10, 6, P.WOOD_D, M_WOOD);
+    mb.curvedSail(0.0, Y + 7.6, 1.15, 9.6, 7.6, 1.45, P.WHITE, P.WOOD_D, 0.16, { lateen:true, cross:true });
+    for (const sx of [-2.2, 2.2]) mb.tube([sx, Y+2.5, -0.4], [0, Y+11.2, 0.6], 0.04, 0.04, 4, P.WOOD_D, M_PLAIN);
+    mb.banner(0.0, Y + 4.8, -8.6, 5.8, P.CRIM, P.GOLD);
+  }
+
+  return mb;
+}
+
+// ============================================================================
+// 4. WEBGL 实时软阴影 + 金属菲涅尔 + 暖背光轮廓 + 动态微距材质渲染引擎
+// ============================================================================
+const canvas = document.getElementById('stageGL');
+const gl = canvas.getContext('webgl', { alpha: true, antialias: true, preserveDrawingBuffer: true });
+
+const VS_SHADOW = `
+  attribute vec3 aPos;
+  attribute vec2 aMeta;
+  uniform mat4 uLightMVP;
+  uniform float uTime;
+  varying float vD;
+  void main() {
+    vec3 p = aPos;
+    float m = aMeta.x;
+    if (abs(m - 7.0) < 0.3) p.z += sin(uTime * 3.8 + p.x * 1.4 + p.y * 0.7) * 0.14;
+    vec4 cp = uLightMVP * vec4(p, 1.0);
+    gl_Position = cp;
+    vD = cp.z / cp.w * 0.5 + 0.5;
+  }
+`;
+const FS_SHADOW = `
+  precision highp float;
+  varying float vD;
+  vec4 pack(float d) {
+    vec4 b = vec4(256.0*256.0*256.0, 256.0*256.0, 256.0, 1.0);
+    vec4 r = fract(d * b); r -= r.xxyz * vec4(0.0, 1.0/256.0, 1.0/256.0, 1.0/256.0); return r;
+  }
+  void main() { gl_FragColor = pack(clamp(vD, 0.0, 1.0)); }
+`;
+
+const VS_MAIN = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aCol;
+  attribute vec2 aMeta;
+  uniform mat4 uMVP;
+  uniform mat4 uLightMVP;
+  uniform float uTime;
+  uniform float uHoverAmp;
+  varying vec3 vW;
+  varying vec3 vN;
+  varying vec3 vC;
+  varying vec2 vM;
+  varying vec4 vL;
+  void main() {
+    vec3 p = aPos;
+    float m = aMeta.x;
+    if (uHoverAmp > 0.01 && p.y > 0.65) {
+      p.y += sin(uTime * 2.2) * uHoverAmp;
+    }
+    if (abs(m - 7.0) < 0.3) {
+      p.z += sin(uTime * 3.8 + p.x * 1.4 + p.y * 0.7) * 0.14;
+    }
+    if (abs(m - 8.0) < 0.3) {
+      float a = sin(uTime * 28.0) * 0.18;
+      p.x += a; p.y += cos(uTime * 28.0) * 0.18;
+    }
+    vW = p; vN = normalize(aNorm); vC = aCol; vM = aMeta;
+    vL = uLightMVP * vec4(p, 1.0);
+    gl_Position = uMVP * vec4(p, 1.0);
+  }
+`;
+
+const FS_MAIN = `
+  precision highp float;
+  uniform sampler2D uShadowMap;
+  uniform vec3 uLightDir;
+  uniform vec3 uCamPos;
+  uniform vec3 uSunCol;
+  uniform vec3 uAmbSky;
+  uniform vec3 uAmbGnd;
+  uniform float uGlowBoost;
+  uniform float uTime;
+  varying vec3 vW;
+  varying vec3 vN;
+  varying vec3 vC;
+  varying vec2 vM;
+  varying vec4 vL;
+
+  float unpack(vec4 rgba) { return dot(rgba, vec4(1.0/(256.0*256.0*256.0), 1.0/(256.0*256.0), 1.0/256.0, 1.0)); }
+  float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+
+  float shadowPCF(vec4 lpos, float ndl) {
+    vec3 p = lpos.xyz / lpos.w * 0.5 + 0.5;
+    if (p.x < 0.01 || p.x > 0.99 || p.y < 0.01 || p.y > 0.99 || p.z > 0.99) return 1.0;
+    float bias = max(0.0045 * (1.0 - ndl), 0.0014);
+    float s = 0.0, t = 1.0 / 1024.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+      float d = unpack(texture2D(uShadowMap, p.xy + vec2(float(x), float(y)) * t));
+      s += (p.z - bias > d) ? 0.36 : 1.0;
+    }
+    return s / 9.0;
+  }
+
+  vec3 aces(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+  }
+
+  void main() {
+    vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+    vec3 L = normalize(uLightDir);
+    vec3 V = normalize(uCamPos - vW);
+    vec3 H = normalize(L + V);
+    float mat = vM.x;
+    float ao  = vM.y;
+    vec3 base = vC;
+    float specP = 24.0, specI = 0.12, metal = 0.0;
+
+    if (abs(mat - 1.0) < 0.3) { // WOOD: 深邃胡桃木纹与船板接缝
+      float g = sin(vW.y * 9.0 + sin(vW.x * 3.0 + vW.z * 3.0) * 1.6) * 0.08;
+      float plank = smoothstep(0.91, 0.98, abs(sin((vW.x + vW.z) * 4.5))) * 0.12;
+      base *= (1.0 + g - plank);
+      specI = 0.09;
+    } else if (abs(mat - 2.0) < 0.3) { // STEEL: 鱼鳞札甲/铆钉钢板金属光泽
+      float lam = sin(vW.y * 16.0) * sin((vW.x + vW.z) * 11.0) * 0.07;
+      base *= (1.0 + lam);
+      specP = 64.0; specI = 0.78; metal = 0.65;
+    } else if (abs(mat - 3.0) < 0.3) { // WATER: 碧波涟漪
+      float wv = sin(vW.x * 1.7 + uTime * 2.5) * cos(vW.z * 1.9 - uTime * 2.1);
+      base += vec3(0.03, 0.09, 0.13) * (wv * 0.5 + 0.5);
+      specP = 96.0; specI = 0.70;
+    } else if (abs(mat - 4.0) < 0.3) { // GOLD / BRONZE: 鎏金与古铜金属质感
+      specP = 72.0; specI = 0.95; metal = 0.85;
+    } else if (abs(mat - 5.0) < 0.3) { // GLOW / FIRE: 炽焰与暖金宫灯
+      float pulse = 0.90 + 0.16 * sin(uTime * 6.5 + vW.x * 2.0);
+      gl_FragColor = vec4(base * (1.18 + uGlowBoost * 0.38) * pulse, 1.0);
+      return;
+    } else if (abs(mat - 6.0) < 0.3) { // GROUND: 沙盘微缩草坪
+      vec2 g = floor(vW.xz * 1.25);
+      base *= (0.91 + hash21(g) * 0.16);
+      specI = 0.03;
+    } else if (abs(mat - 7.0) < 0.3) { // CLOTH: 丝绸织锦与战帆纹理
+      float weave = sin(vW.x * 13.0 + vW.y * 11.0) * 0.04;
+      base *= (1.0 + weave);
+      specP = 18.0; specI = 0.14;
+    } else if (abs(mat - 8.0) < 0.3) { // PROP: 旋翼流光
+      base = mix(base, vec3(1.0, 0.94, 0.72), 0.35);
+      specP = 64.0; specI = 0.95; metal = 0.85;
+    }
+
+    // 转换到物理线性空间进行真实 PBR 光照 + ACES 电影级色调映射！
+    vec3 linBase = pow(max(base, 0.001), vec3(2.2));
+    vec3 linSun  = pow(max(uSunCol, 0.001), vec3(2.0));
+    vec3 linSky  = pow(max(uAmbSky, 0.001), vec3(2.0));
+    vec3 linGnd  = pow(max(uAmbGnd, 0.001), vec3(2.0));
+
+    float ndl = max(dot(N, L), 0.0);
+    float sh  = shadowPCF(vL, ndl);
+    vec3 amb  = mix(linGnd * 0.65, linSky * 0.85, N.y * 0.5 + 0.5) * ao;
+    vec3 specCol = mix(vec3(1.0), linBase * 1.4, metal);
+    float spec = pow(max(dot(N, H), 0.0), specP) * specI * sh;
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+    vec3 rim   = mix(linSky, linSun, 0.45) * fres * (0.14 + metal * 0.28) * ao;
+
+    vec3 lit = linBase * (amb + linSun * ndl * sh * 1.42) + linSun * specCol * spec * 1.15 + rim;
+    vec3 mapped = aces(lit * 1.08);
+    gl_FragColor = vec4(pow(mapped, vec3(1.0 / 2.2)), 1.0);
+  }
+`;
+
+const VS_EMBER = `
+  attribute vec3 aOrigin;
+  attribute float aPhase;
+  uniform mat4 uMVP;
+  uniform float uTime;
+  varying float vLife;
+  void main() {
+    float t = fract(uTime * 0.55 + aPhase);
+    vec3 p = aOrigin + vec3(sin(t * 9.0 + aPhase * 22.0) * 0.42, t * 4.4, cos(t * 8.0 + aPhase * 15.0) * 0.42);
+    gl_Position = uMVP * vec4(p, 1.0);
+    gl_PointSize = mix(5.8, 1.5, t);
+    vLife = t;
+  }
+`;
+const FS_EMBER = `
+  precision mediump float;
+  varying float vLife;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    vec3 col = mix(vec3(1.0, 0.88, 0.38), vec3(0.95, 0.34, 0.08), vLife);
+    gl_FragColor = vec4(col, (1.0 - vLife) * smoothstep(0.5, 0.08, d) * 0.88);
+  }
+`;
+
+function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh)); return sh; }
+function link(vs, fs) { const pr = gl.createProgram(); gl.attachShader(pr, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); return pr; }
+const shadowProg = link(VS_SHADOW, FS_SHADOW);
+const mainProg   = link(VS_MAIN, FS_MAIN);
+const emberProg  = link(VS_EMBER, FS_EMBER);
+
+const SHADOW_SZ = 1024;
+const shadowTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW_SZ, SHADOW_SZ, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const shadowFBO = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+const shadowRB = gl.createRenderbuffer();
+gl.bindRenderbuffer(gl.RENDERBUFFER, shadowRB);
+gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW_SZ, SHADOW_SZ);
+gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowRB);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+function mat4Persp(fov, asp, n, f) { const t = 1/Math.tan(fov/2), nf = 1/(n-f); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4Ortho(l, r, b, t, n, f) { return new Float32Array([2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]); }
+function mat4Look(e, t, u) {
+  let zx=e[0]-t[0], zy=e[1]-t[1], zz=e[2]-t[2], zl=Math.hypot(zx,zy,zz); zx/=zl; zy/=zl; zz/=zl;
+  let xx=u[1]*zz-u[2]*zy, xy=u[2]*zx-u[0]*zz, xz=u[0]*zy-u[1]*zx, xl=Math.hypot(xx,xy,xz); xx/=xl; xy/=xl; xz/=xl;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let i=0;i<4;i++) for (let j=0;j<4;j++) o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];
+  return o;
+}
+
+const meshCache = new Map();
+function getUnitBuf(id) {
+  if (meshCache.has(id)) return meshCache.get(id);
+  const mb = buildDetailedUnit(id);
+  const cfg = UNITS_3D.find(u => u.id === id);
+  let maxY = 10.0;
+  for (let i = 1; i < mb.pos.length; i += 3) if (mb.pos[i] > maxY) maxY = mb.pos[i];
+  const eo = [], ep = [];
+  for (const pt of mb.embers) {
+    for (let k = 0; k < 7; k++) { eo.push(pt[0], pt[1], pt[2]); ep.push((k / 7) + Math.random() * 0.14); }
+  }
+  const buf = {
+    p: gl.createBuffer(), n: gl.createBuffer(), c: gl.createBuffer(), m: gl.createBuffer(), cnt: mb.pos.length / 3,
+    eo: gl.createBuffer(), ep: gl.createBuffer(), ecnt: ep.length,
+    hoverAmp: cfg.domain === 'air' ? 0.50 : (cfg.domain === 'sea' ? 0.15 : 0.0),
+    camY: maxY > 15.0 ? 6.8 : 5.2,
+    distScale: maxY > 15.0 ? 1.18 : 1.0
+  };
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.nrm), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.col), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.m); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.meta), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.eo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(eo), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.ep); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ep), gl.STATIC_DRAW);
+  meshCache.set(id, buf);
+  return buf;
+}
+
+const LIGHTS = [
+  { name:'☀️ 白昼暖阳', dir:[-0.55, 0.78, 0.44], sun:[1.06, 0.98, 0.85], sky:[0.54, 0.62, 0.74], gnd:[0.28, 0.31, 0.36], glow:0.85, bg:'radial-gradient(circle at 50% 42%, #24405c 0%, #09131e 100%)' },
+  { name:'🌇 黄昏鎏金', dir:[-0.84, 0.42, 0.36], sun:[1.24, 0.68, 0.34], sky:[0.50, 0.36, 0.42], gnd:[0.22, 0.17, 0.22], glow:1.55, bg:'radial-gradient(circle at 50% 42%, #4c2e33 0%, #10121d 100%)' },
+  { name:'🌙 夜景火光', dir:[ 0.42, 0.72, 0.48], sun:[0.35, 0.50, 0.76], sky:[0.16, 0.22, 0.36], gnd:[0.08, 0.11, 0.19], glow:2.75, bg:'radial-gradient(circle at 50% 42%, #111f36 0%, #04080f 100%)' }
+];
+
+let selectedId = 'song_heavy_inf', lightIdx = 0, autoSpin = true, mapScaleMode = false, viewMode = 'single';
+let yaw = 0.54, pitch = 0.40, dist = 37.5, tyaw = 0.54, tpitch = 0.40, tdist = 37.5, tick = 0;
+let drag = false, lx = 0, ly = 0;
+
+function renderSidebar(cat = 'all') {
+  const list = document.getElementById('unit-list'); list.innerHTML = '';
+  for (const u of UNITS_3D) {
+    if (cat !== 'all' && u.cat !== cat) continue;
+    const el = document.createElement('div');
+    el.className = 'unit-card' + (u.id === selectedId ? ' active' : '');
+    el.dataset.id = u.id;
+    const icon = u.domain === 'sea' ? '⚓' : (u.domain === 'air' ? '🎈' : '⚔️');
+    el.innerHTML = `
+      <div class="row1"><span><span class="dot" style="background:${u.color}"></span>${icon} ${u.name}</span><span style="font-size:10px;color:#a8b8c8;">${u.faction}</span></div>
+      <div class="row2">${u.era} · ${u.role}</div>
+      <div class="tags"><span>⚔️ 攻 ${u.atk}</span><span>🛡️ 防 ${u.def}</span><span>🥾 移 ${u.mp}</span><span>🎯 射 ${u.rng}</span></div>`;
+    el.onclick = () => selectUnit(u.id);
+    list.appendChild(el);
+  }
+}
+
+function selectUnit(id) {
+  selectedId = id;
+  if (viewMode === 'gallery') setViewMode('single');
+  const u = UNITS_3D.find(x => x.id === id);
+  const buf = getUnitBuf(id);
+  const icon = u.domain === 'sea' ? '⚓ 海军' : (u.domain === 'air' ? '🎈 天工空军' : '⚔️ 陆军');
+  document.getElementById('info-overlay').innerHTML = `
+    <h2>${u.name} <span class="badge">${u.faction}</span> <span class="badge era">${u.era}</span></h2>
+    <div class="stat-grid">
+      <span>军种 <b>${icon}</b></span>
+      <span>攻击 <b>${u.atk}</b></span>
+      <span>防御 <b>${u.def}</b></span>
+      <span>机动 <b>${u.mp}</b></span>
+      <span>射程 <b>${u.rng}</b></span>
+      <span>定位 <b>${u.role}</b></span>
+    </div>
+    <p>${u.desc}</p>
+    <div class="mesh-stat">高精雕塑几何：<b>${Math.floor(buf.cnt / 3).toLocaleString()} 三角面</b> · 平滑曲面法线 + 实时 PCF 软阴影 + 金属菲涅尔高光</div>`;
+  document.querySelectorAll('.unit-card').forEach(el => {
+    const isAct = el.dataset.id === id;
+    el.classList.toggle('active', isAct);
+    if (isAct) el.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function filterCat(cat, btn) { document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderSidebar(cat); }
+function toggleSpin() { autoSpin = !autoSpin; document.getElementById('btn-spin').classList.toggle('active', autoSpin); }
+function cycleLighting() {
+  lightIdx = (lightIdx + 1) % LIGHTS.length;
+  const L = LIGHTS[lightIdx];
+  document.getElementById('btn-light').textContent = L.name;
+  document.getElementById('viewport-wrap').style.background = L.bg;
+  if (viewMode === 'gallery') buildGallery();
+}
+function toggleMapScale() {
+  mapScaleMode = !mapScaleMode;
+  document.getElementById('btn-scale').classList.toggle('active', mapScaleMode);
+  document.getElementById('btn-scale').textContent = mapScaleMode ? '🔍 切回特写' : '📐 大地图比例';
+  tdist = mapScaleMode ? 88.0 : 37.5; tpitch = mapScaleMode ? 0.74 : 0.40;
+}
+
+function drawModel(buf, w, h, aYaw, aPitch, aDist) {
+  const L = LIGHTS[lightIdx];
+  const tSec = tick * 0.02;
+  const lEye = [L.dir[0]*54, L.dir[1]*54, L.dir[2]*54];
+  const lightMVP = mat4Mul(mat4Ortho(-22, 22, -22, 22, 8, 125), mat4Look(lEye, [0, 5, 0], [0, 1, 0]));
+
+  // Pass 1: 1024x1024 Shadow Map
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.viewport(0, 0, SHADOW_SZ, SHADOW_SZ);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(shadowProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(shadowProg, 'uLightMVP'), false, lightMVP);
+  gl.uniform1f(gl.getUniformLocation(shadowProg, 'uTime'), tSec);
+  const sPos = gl.getAttribLocation(shadowProg, 'aPos'), sMeta = gl.getAttribLocation(shadowProg, 'aMeta');
+  if (sPos >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.enableVertexAttribArray(sPos); gl.vertexAttribPointer(sPos, 3, gl.FLOAT, false, 0, 0); }
+  if (sMeta >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.m); gl.enableVertexAttribArray(sMeta); gl.vertexAttribPointer(sMeta, 2, gl.FLOAT, false, 0, 0); }
+  gl.drawArrays(gl.TRIANGLES, 0, buf.cnt);
+  if (sPos >= 0) gl.disableVertexAttribArray(sPos);
+  if (sMeta >= 0) gl.disableVertexAttribArray(sMeta);
+
+  // Pass 2: Main PBR Pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(mainProg);
+
+  const effDist = aDist * (buf.distScale || 1.0);
+  const effY = buf.camY || 5.2;
+  const eye = [Math.sin(aYaw)*Math.cos(aPitch)*effDist, Math.sin(aPitch)*effDist + effY, Math.cos(aYaw)*Math.cos(aPitch)*effDist];
+  const mvp = mat4Mul(mat4Persp(33*Math.PI/180, w/h, 1.0, 420.0), mat4Look(eye, [0, effY, 0], [0, 1, 0]));
+
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.uniform1i(gl.getUniformLocation(mainProg, 'uShadowMap'), 0);
+  gl.uniformMatrix4fv(gl.getUniformLocation(mainProg, 'uMVP'), false, mvp);
+  gl.uniformMatrix4fv(gl.getUniformLocation(mainProg, 'uLightMVP'), false, lightMVP);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uLightDir'), L.dir);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uCamPos'), eye);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uSunCol'), L.sun);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uAmbSky'), L.sky);
+  gl.uniform3fv(gl.getUniformLocation(mainProg, 'uAmbGnd'), L.gnd);
+  gl.uniform1f(gl.getUniformLocation(mainProg, 'uGlowBoost'), L.glow);
+  gl.uniform1f(gl.getUniformLocation(mainProg, 'uTime'), tSec);
+  gl.uniform1f(gl.getUniformLocation(mainProg, 'uHoverAmp'), buf.hoverAmp);
+
+  const lp = gl.getAttribLocation(mainProg, 'aPos'), ln = gl.getAttribLocation(mainProg, 'aNorm'), lc = gl.getAttribLocation(mainProg, 'aCol'), lm = gl.getAttribLocation(mainProg, 'aMeta');
+  if (lp >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0); }
+  if (ln >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln, 3, gl.FLOAT, false, 0, 0); }
+  if (lc >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.c); gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 3, gl.FLOAT, false, 0, 0); }
+  if (lm >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.m); gl.enableVertexAttribArray(lm); gl.vertexAttribPointer(lm, 2, gl.FLOAT, false, 0, 0); }
+  gl.drawArrays(gl.TRIANGLES, 0, buf.cnt);
+  if (lp >= 0) gl.disableVertexAttribArray(lp);
+  if (ln >= 0) gl.disableVertexAttribArray(ln);
+  if (lc >= 0) gl.disableVertexAttribArray(lc);
+  if (lm >= 0) gl.disableVertexAttribArray(lm);
+
+  // Pass 3: 烈焰火星微粒
+  if (buf.ecnt > 0) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+    gl.useProgram(emberProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(emberProg, 'uMVP'), false, mvp);
+    gl.uniform1f(gl.getUniformLocation(emberProg, 'uTime'), tSec);
+    const eoL = gl.getAttribLocation(emberProg, 'aOrigin'), epL = gl.getAttribLocation(emberProg, 'aPhase');
+    if (eoL >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.eo); gl.enableVertexAttribArray(eoL); gl.vertexAttribPointer(eoL, 3, gl.FLOAT, false, 0, 0); }
+    if (epL >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.ep); gl.enableVertexAttribArray(epL); gl.vertexAttribPointer(epL, 1, gl.FLOAT, false, 0, 0); }
+    gl.drawArrays(gl.POINTS, 0, buf.ecnt);
+    if (eoL >= 0) gl.disableVertexAttribArray(eoL);
+    if (epL >= 0) gl.disableVertexAttribArray(epL);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+}
+
+function buildGallery() {
+  const grid = document.getElementById('gallery-grid'); grid.innerHTML = '';
+  const sw = 320, sh = 220, oldW = canvas.width, oldH = canvas.height;
+  canvas.width = sw; canvas.height = sh;
+  for (const u of UNITS_3D) {
+    drawModel(getUnitBuf(u.id), sw, sh, 0.58, 0.40, 41.5);
+    const dataUrl = canvas.toDataURL('image/png');
+    const card = document.createElement('div'); card.className = 'gal-tile';
+    card.innerHTML = `<img src="${dataUrl}" /><div class="meta"><b>${u.name}（${u.faction}）</b><span>${u.era} · ${u.role}</span></div>`;
+    card.onclick = () => selectUnit(u.id);
+    grid.appendChild(card);
+  }
+  canvas.width = oldW; canvas.height = oldH;
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('btn-single').classList.toggle('active', mode === 'single');
+  document.getElementById('btn-gallery').classList.toggle('active', mode === 'gallery');
+  const g = document.getElementById('gallery-grid');
+  if (mode === 'gallery') { buildGallery(); g.classList.add('show'); }
+  else { g.classList.remove('show'); resize(); }
+}
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(400, Math.floor(r.width * dpr));
+  canvas.height = Math.max(300, Math.floor(r.height * dpr));
+}
+window.addEventListener('resize', resize);
+
+canvas.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; autoSpin = false; document.getElementById('btn-spin').classList.remove('active'); });
+window.addEventListener('mouseup', () => drag = false);
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  tyaw -= (e.clientX - lx) * 0.008;
+  tpitch = Math.max(0.14, Math.min(1.26, tpitch + (e.clientY - ly) * 0.006));
+  lx = e.clientX; ly = e.clientY;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  tdist = Math.max(18.0, Math.min(110.0, tdist * (1 + e.deltaY * 0.001)));
+}, { passive: false });
+
+renderSidebar('all');
+resize();
+selectUnit('song_heavy_inf');
+
+function loop() {
+  tick++;
+  if (autoSpin && viewMode === 'single') tyaw += 0.0055;
+  yaw += (tyaw - yaw) * 0.14;
+  pitch += (tpitch - pitch) * 0.14;
+  dist += (tdist - dist) * 0.14;
+  if (viewMode === 'single') drawModel(getUnitBuf(selectedId), canvas.width, canvas.height, yaw, pitch, dist);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

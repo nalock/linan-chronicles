@@ -1,8 +1,7 @@
 extends Node
-## 主场景控制器：整合 HD-2D 凤凰山皇宫、临安都城六坊、3D 欧亚非世界大舆图、早朝内政与六角格战棋
+## 主场景控制器：整合无缝 5 倍 HD-2D 凤凰山皇宫与临安二十坊、3D 欧亚非世界大舆图、早朝内政与六角格战棋
 
 var palace_scene: Node3D
-var city_scene: Node3D
 var world_map: Node3D
 var hex_battle: Control
 var hud_layer: CanvasLayer
@@ -16,12 +15,9 @@ var battle_toolbar: HBoxContainer
 var world_toolbar: HBoxContainer
 
 func _ready() -> void:
+	# 凤凰山皇宫与临安二十坊现已无缝融合为 5 倍扩容一体化 HD-2D 都城（穿过和宁门直达十里御街与二十坊）
 	palace_scene = load("res://scenes/palace/PalaceLinan.gd").new()
 	add_child(palace_scene)
-
-	city_scene = load("res://scenes/city/CityLinan.gd").new()
-	city_scene.visible = false
-	add_child(city_scene)
 
 	world_map = load("res://scenes/world_map/WorldMapHex.gd").new()
 	world_map.visible = false
@@ -54,25 +50,28 @@ func _build_hud() -> void:
 		EventBus.state_changed.emit()
 	)
 	_add_btn(hbox, "凤凰山皇宫", func(): _switch_mode("palace"))
-	_add_btn(hbox, "临安都城(6坊)", func(): _switch_mode("city"))
+	_add_btn(hbox, "临安都城(20坊)", func(): _switch_mode("city"))
+	_add_btn(hbox, "全城鸟瞰", func(): _switch_mode("panorama"))
 	_add_btn(hbox, "早朝·科技·后宫", func(): _toggle_court_panel())
 	_add_btn(hbox, "HD-2D 世界舆图", func(): _switch_mode("world"))
 	_add_btn(hbox, "六角格战棋", func(): _switch_mode("battle"))
 	hud_layer.add_child(top_bar)
 
-	# 临安都城专属六坊移驾与政策引导底栏
+	# 临安二十坊沿路巡幸与政策引导底栏（全部走严格道路/石拱桥寻路）
 	city_toolbar = HBoxContainer.new()
 	city_toolbar.position = Vector2(16, 676)
-	city_toolbar.visible = false
-	_add_btn(city_toolbar, "十里御街", func(): city_scene.teleport_district(Vector3(0, 1.2, 14), "十里御街"))
-	_add_btn(city_toolbar, "清河坊夜市", func(): city_scene.teleport_district(Vector3(2, 1.2, -11), "清河坊夜市与樊楼"))
-	_add_btn(city_toolbar, "西湖太学", func(): city_scene.teleport_district(Vector3(-16, 1.2, -2), "西湖断桥与太学"))
-	_add_btn(city_toolbar, "军器监", func(): city_scene.teleport_district(Vector3(17, 1.2, -11), "军器监与天工坊"))
-	_add_btn(city_toolbar, "钱塘船坞", func(): city_scene.teleport_district(Vector3(17, 1.2, 7), "钱塘码头与皇家船坞"))
-	_add_btn(city_toolbar, "禁军大营", func(): city_scene.teleport_district(Vector3(16, 1.2, 20), "殿前司禁军大营"))
-	_add_btn(city_toolbar, "引导·重商", func(): city_scene.set_policy_guidance("trade"))
-	_add_btn(city_toolbar, "引导·重工", func(): city_scene.set_policy_guidance("industry"))
-	_add_btn(city_toolbar, "引导·重文", func(): city_scene.set_policy_guidance("culture"))
+	city_toolbar.visible = true
+	_add_btn(city_toolbar, "大庆殿", func(): palace_scene.route_to_zone("daqing"))
+	_add_btn(city_toolbar, "和宁门", func(): palace_scene.route_to_zone("hening"))
+	_add_btn(city_toolbar, "十里御街", func(): palace_scene.route_to_zone("yujie"))
+	_add_btn(city_toolbar, "清河坊·樊楼", func(): palace_scene.route_to_zone("qinghe"))
+	_add_btn(city_toolbar, "西湖断桥", func(): palace_scene.route_to_zone("westlake"))
+	_add_btn(city_toolbar, "军器监高炉", func(): palace_scene.route_to_zone("arsenal"))
+	_add_btn(city_toolbar, "钱塘船坞", func(): palace_scene.route_to_zone("shipyard"))
+	_add_btn(city_toolbar, "禁军大营", func(): palace_scene.route_to_zone("camp"))
+	_add_btn(city_toolbar, "引导·重商", func(): palace_scene.set_policy_guidance("trade"))
+	_add_btn(city_toolbar, "引导·重工", func(): palace_scene.set_policy_guidance("industry"))
+	_add_btn(city_toolbar, "引导·重文", func(): palace_scene.set_policy_guidance("culture"))
 	hud_layer.add_child(city_toolbar)
 
 	world_toolbar = HBoxContainer.new()
@@ -168,17 +167,21 @@ func _refresh_court_info() -> void:
 	court_info.text = s
 
 func _switch_mode(mode: String) -> void:
-	palace_scene.visible = (mode == "palace")
-	city_scene.visible = (mode == "city")
+	var in_linan := (mode == "palace" or mode == "city" or mode == "panorama")
+	palace_scene.visible = in_linan
 	world_map.visible = (mode == "world")
 	hex_battle.visible = (mode == "battle")
-	city_toolbar.visible = (mode == "city")
+	city_toolbar.visible = in_linan
 	world_toolbar.visible = (mode == "world")
 	battle_toolbar.visible = (mode == "battle")
-	if mode == "palace" and palace_scene.camera:
+	if in_linan and palace_scene.camera:
 		palace_scene.camera.current = true
-	elif mode == "city" and city_scene.camera:
-		city_scene.camera.current = true
+		if mode == "palace":
+			palace_scene.focus_palace()
+		elif mode == "city":
+			palace_scene.focus_city()
+		elif mode == "panorama":
+			palace_scene.focus_panorama()
 	elif mode == "world" and world_map.camera:
 		world_map.camera.current = true
 
