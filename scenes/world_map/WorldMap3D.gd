@@ -33,6 +33,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D watermask_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D pbr_grass_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pbr_rock_alb  : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -58,6 +59,11 @@ void vertex() {
 void fragment() {
 	vec3 macro_alb = texture(albedo_tex, v_uv).rgb;
 	vec3 macro_nrm = texture(normal_tex, v_uv).rgb;
+	vec2 wmask = texture(watermask_tex, v_uv).rg;
+	float is_river = clamp(wmask.r, 0.0, 1.0);
+	float is_lake  = clamp(wmask.g, 0.0, 1.0);
+	float is_inland_water = max(is_river, is_lake);
+
 	float cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
 	float close_w = clamp(1.0 - smoothstep(14.0, 125.0, cam_d), 0.0, 1.0);
 
@@ -66,7 +72,6 @@ void fragment() {
 	float is_sand = smoothstep(0.11, 0.26, macro_alb.r - macro_alb.b) * (1.0 - smoothstep(0.42, 0.70, h_above));
 	float is_rock = clamp(smoothstep(0.24, 0.62, slope) + smoothstep(0.38, 0.74, h_above) * 0.65, 0.0, 1.0);
 	float is_snow = smoothstep(0.68, 0.86, h_above);
-	float is_river = smoothstep(0.14, 0.28, macro_alb.b - macro_alb.r) * step(0.05, v_world_pos.y);
 
 	// 海岸沙滩过渡带（海平面附近自动混入细腻海岸细沙 + 水线湿润压暗，彻底消除断崖与蓝边）
 	float beach_w = smoothstep(0.42, 0.02, v_world_pos.y);
@@ -88,24 +93,39 @@ void fragment() {
 	vec3 splat_nrm = mix(g_nrm, s_nrm, clamp(is_sand + beach_w * 0.85, 0.0, 1.0));
 	splat_nrm = mix(splat_nrm, r_nrm, is_rock * (1.0 - beach_w));
 
-	float detail_blend = (0.28 + close_w * 0.56) * (1.0 - is_river * 0.85);
+	float detail_blend = (0.28 + close_w * 0.56) * (1.0 - is_inland_water * 0.90);
 	vec3 final_alb = mix(macro_alb, macro_alb * (0.55 + splat_alb * 0.92), detail_blend);
-	final_alb = mix(final_alb, splat_alb, close_w * 0.32 * (1.0 - is_river));
+	final_alb = mix(final_alb, splat_alb, close_w * 0.32 * (1.0 - is_inland_water));
 
-	// 海岸水线湿沙微暗 + 浅海海底暖沙底色（透过半透明海水呈现逼真大陆架）
+	// 海岸水线湿沙微暗 + 浅海海底暖沙底色
 	final_alb = mix(final_alb, final_alb * vec3(0.74, 0.72, 0.68), wet_w * 0.45);
 	final_alb = mix(final_alb, vec3(0.32, 0.44, 0.42), sub_w * 0.65);
 
-	NORMAL_MAP = normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48));
+	// 流动大江大河与微澜湖泊（双层顺流光带 + 水面波光高光）
+	if (is_inland_water > 0.06) {
+		float flow1 = sin((v_world_pos.x * 2.4 + v_world_pos.z * 1.7) - TIME * 2.8) * 0.5 + 0.5;
+		float flow2 = sin((v_world_pos.x * 5.8 - v_world_pos.z * 3.6) - TIME * 4.2) * 0.5 + 0.5;
+		float river_glint = smoothstep(0.45, 0.95, flow1 * 0.65 + flow2 * 0.35);
+		vec3 river_col = mix(vec3(0.14, 0.42, 0.55), vec3(0.46, 0.80, 0.90), river_glint * 0.75);
+
+		float lake_rip = sin(v_world_pos.x * 2.8 + TIME * 1.4) * sin(v_world_pos.z * 2.8 - TIME * 1.1) * 0.5 + 0.5;
+		vec3 lake_col = mix(vec3(0.12, 0.38, 0.50), vec3(0.28, 0.62, 0.74), lake_rip * 0.55);
+
+		vec3 water_col = mix(lake_col, river_col, smoothstep(0.1, 0.6, is_river));
+		final_alb = mix(final_alb, water_col, smoothstep(0.08, 0.55, is_inland_water));
+	}
+
+	NORMAL_MAP = mix(normalize(mix(macro_nrm, splat_nrm, 0.22 + close_w * 0.48)), vec3(0.5, 0.5, 1.0), is_inland_water * 0.75);
 	NORMAL_MAP_DEPTH = mix(1.55 + close_w * 0.75, 0.55, beach_w);
 	ALBEDO = final_alb;
 	float base_rough = mix(0.84, 0.54, is_rock + is_snow * 0.4);
-	ROUGHNESS = mix(base_rough, 0.34, wet_w * 0.75);
-	METALLIC = is_river * 0.22;
+	base_rough = mix(base_rough, 0.34, wet_w * 0.75);
+	ROUGHNESS = mix(base_rough, 0.14, is_inland_water);
+	METALLIC = is_inland_water * 0.26;
 }
 """
 
-## 独立半透明水深大洋平面（y = 0.0）：根据真实水深实现浅海透底、滚动拍岸白沫浪花与深海波光
+## 独立半透明水深大洋平面（y = 0.0）：柔和流动海流 + 浅海透底 + 轻柔拍岸白浪
 const OCEAN_WATER_SHADER := """
 shader_type spatial;
 render_mode cull_back, blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
@@ -154,24 +174,26 @@ void fragment() {
 	vec3 water = mix(col_shallow, col_mid, t_mid);
 	water = mix(water, col_deep, t_deep);
 
-	float w1 = vnoise(v_world_pos.xz * 0.50);
-	water *= (0.92 + w1 * 0.15);
+	// 柔和流动海流纹理
+	float w1 = vnoise(v_world_pos.xz * 0.48 + vec2(TIME * 0.22, -TIME * 0.14));
+	float w2 = vnoise(v_world_pos.xz * 1.15 + vec2(-TIME * 0.18, TIME * 0.12));
+	water *= (0.91 + (w1 * 0.65 + w2 * 0.35) * 0.16);
 
 	// 宋代古海图鎏金经纬暗线（仅深水区可见，不干扰近岸沙滩）
 	vec2 g = abs(fract(v_uv * vec2(16.6, 10.0) + 0.5) - 0.5) / vec2(16.6, 10.0);
 	float grid = (1.0 - smoothstep(0.0003, 0.0012, min(g.x, g.y))) * smoothstep(0.03, 0.09, depth);
 	water = mix(water, vec3(0.68, 0.56, 0.32), grid * 0.14);
 
-	// 海岸极浅水带自然白沫浪线（静态高清，不晃动）
-	float surf_phase = sin(depth * 240.0 + w1 * 4.5) * 0.5 + 0.5;
+	// 轻柔拍岸流动白沫浪线（精确贴合 0.001 ~ 0.022 极浅水带）
+	float surf_phase = sin(depth * 240.0 - TIME * 1.5 + w1 * 4.5) * 0.5 + 0.5;
 	float shore_foam = (1.0 - smoothstep(0.001, 0.022, depth)) * smoothstep(0.28, 0.82, surf_phase);
 	float edge_line  = 1.0 - smoothstep(0.0005, 0.0055, depth);
 	float foam = clamp(shore_foam * 0.72 + edge_line * 0.55, 0.0, 1.0);
 	water = mix(water, vec3(0.90, 0.96, 0.98), foam);
 
-	// 静态细腻海面法线纹理
-	vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0).rgb;
-	vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0).rgb;
+	// 双层柔和流动海面法线
+	vec3 wn1 = texture(detail_normal_tex, v_uv * 48.0 + vec2(TIME * 0.008, -TIME * 0.005)).rgb;
+	vec3 wn2 = texture(detail_normal_tex, v_uv * 115.0 + vec2(-TIME * 0.010, TIME * 0.007)).rgb;
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), mix(wn1, wn2, 0.5), 0.36 + close_w * 0.44);
 	NORMAL_MAP_DEPTH = mix(0.25, 0.90, t_mid);
 
@@ -260,6 +282,7 @@ func _build_real_earth_terrain() -> void:
 	smat.set_shader_parameter("height_tex", load("res://assets/maps/eurasia_heightmap.png"))
 	smat.set_shader_parameter("normal_tex", load("res://assets/maps/eurasia_normalmap.png"))
 	smat.set_shader_parameter("albedo_tex", load("res://assets/maps/eurasia_albedo.jpg"))
+	smat.set_shader_parameter("watermask_tex", load("res://assets/maps/eurasia_watermask.png"))
 	smat.set_shader_parameter("pbr_grass_alb", load("res://assets/maps/pbr_grass_albedo.jpg"))
 	smat.set_shader_parameter("pbr_grass_nrm", load("res://assets/maps/pbr_grass_normal.png"))
 	smat.set_shader_parameter("pbr_rock_alb",  load("res://assets/maps/pbr_rock_albedo.jpg"))
@@ -405,22 +428,24 @@ func _build_3d_forests() -> void:
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 
-	for y in range(4, fh - 4, 5):
-		for x in range(4, fw - 4, 5):
+	for y in range(3, fh - 3, 3):
+		for x in range(3, fw - 3, 3):
 			var fv := fimg.get_pixel(x, y).r
-			if fv > 0.14:
-				var u := (float(x) + rng.randf_range(-2.2, 2.2)) / float(fw)
-				var v := (float(y) + rng.randf_range(-2.2, 2.2)) / float(fh)
-				var wp := norm_to_world(u, v)
-				if wp.y < 0.14 or wp.y > 6.2: continue
-				var sc := 0.45 + fv * 0.65 + rng.randf_range(-0.1, 0.12)
-				var xf := Transform3D(Basis().scaled(Vector3(sc, sc * 1.25, sc)), Vector3(wp.x, wp.y + 0.25 * sc, wp.z))
-				transforms.append(xf)
-				# 南方亚热带/热带雨林偏翠绿，北方针叶林偏深松绿
-				if v > 0.42:
-					colors.append(Color(0.11, 0.35 + rng.randf_range(-0.04, 0.05), 0.17))
-				else:
-					colors.append(Color(0.10, 0.25 + rng.randf_range(-0.03, 0.04), 0.15))
+			if fv > 0.16:
+				var cluster := 2 if fv > 0.58 else 1
+				for _k in range(cluster):
+					var u := (float(x) + rng.randf_range(-1.6, 1.6)) / float(fw)
+					var v := (float(y) + rng.randf_range(-1.6, 1.6)) / float(fh)
+					var wp := norm_to_world(u, v)
+					if wp.y < 0.12 or wp.y > 6.4: continue
+					var sc := 0.34 + fv * 0.52 + rng.randf_range(-0.08, 0.12)
+					var xf := Transform3D(Basis().scaled(Vector3(sc, sc * 1.25, sc)), Vector3(wp.x, wp.y + 0.22 * sc, wp.z))
+					transforms.append(xf)
+					# 南方亚热带/热带雨林偏翠绿，北方针叶林偏深松绿
+					if v > 0.42:
+						colors.append(Color(0.09 + rng.randf_range(-0.02, 0.02), 0.34 + rng.randf_range(-0.05, 0.06), 0.15 + rng.randf_range(-0.02, 0.02)))
+					else:
+						colors.append(Color(0.09 + rng.randf_range(-0.02, 0.02), 0.24 + rng.randf_range(-0.04, 0.05), 0.14 + rng.randf_range(-0.02, 0.02)))
 
 	if transforms.is_empty(): return
 	var mm := MultiMesh.new()
