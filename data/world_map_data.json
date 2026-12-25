@@ -1,0 +1,1676 @@
+{
+  "factions": {
+    "song": {
+      "name": "大宋帝国",
+      "color": "#e6b84c",
+      "relation": "self",
+      "leader": "大宋新君·赵昀",
+      "style": "song"
+    },
+    "mongol": {
+      "name": "大蒙古国(窝阔台/忽必烈)",
+      "color": "#c94242",
+      "relation": "war",
+      "leader": "窝阔台汗 / 忽必烈",
+      "style": "steppe"
+    },
+    "chagatai": {
+      "name": "察合台汗国",
+      "color": "#b8563c",
+      "relation": "hostile",
+      "leader": "海都",
+      "style": "steppe"
+    },
+    "ilkhan": {
+      "name": "伊利汗国 / 波斯",
+      "color": "#a84458",
+      "relation": "hostile",
+      "leader": "旭烈兀",
+      "style": "arab"
+    },
+    "golden_horde": {
+      "name": "金帐汗国",
+      "color": "#8f3d4f",
+      "relation": "hostile",
+      "leader": "拔都",
+      "style": "steppe"
+    },
+    "dali": {
+      "name": "大理国",
+      "color": "#58a88d",
+      "relation": "friendly",
+      "leader": "段兴智",
+      "style": "song"
+    },
+    "tibet": {
+      "name": "吐蕃诸部",
+      "color": "#8d7ab5",
+      "relation": "neutral",
+      "leader": "萨迦法王",
+      "style": "song"
+    },
+    "goryeo": {
+      "name": "高丽",
+      "color": "#5b8ec9",
+      "relation": "friendly",
+      "leader": "崔瑀",
+      "style": "song"
+    },
+    "japan": {
+      "name": "日本(镰仓幕府)",
+      "color": "#d46a88",
+      "relation": "neutral",
+      "leader": "北条泰时",
+      "style": "japan"
+    },
+    "ryukyu": {
+      "name": "琉球诸按司",
+      "color": "#4eb8b0",
+      "relation": "friendly",
+      "leader": "中山王",
+      "style": "song"
+    },
+    "dai_viet": {
+      "name": "交趾(越南陈朝)",
+      "color": "#8c9c44",
+      "relation": "hostile",
+      "leader": "陈煚 / 陈国峻",
+      "style": "song"
+    },
+    "champa": {
+      "name": "占城 / 真腊(吴哥)",
+      "color": "#68a858",
+      "relation": "neutral",
+      "leader": "真腊国王",
+      "style": "india"
+    },
+    "srivijaya": {
+      "name": "三佛齐(马六甲)",
+      "color": "#d48b3b",
+      "relation": "hostile",
+      "leader": "拉贾·苏里亚",
+      "style": "india"
+    },
+    "java": {
+      "name": "爪哇(满者伯夷)",
+      "color": "#bf6c34",
+      "relation": "neutral",
+      "leader": "克塔纳加拉",
+      "style": "india"
+    },
+    "burma": {
+      "name": "蒲甘王朝(缅甸)",
+      "color": "#7b9e54",
+      "relation": "neutral",
+      "leader": "蒲甘国王",
+      "style": "india"
+    },
+    "india": {
+      "name": "印度诸邦(德里/注辇)",
+      "color": "#d99c38",
+      "relation": "neutral",
+      "leader": "拉齐娅女苏丹 / 巴尔班",
+      "style": "india"
+    },
+    "arab": {
+      "name": "阿拉伯(巴格达/马穆鲁克)",
+      "color": "#3ca374",
+      "relation": "neutral",
+      "leader": "拜巴尔 / 穆斯塔辛",
+      "style": "arab"
+    },
+    "rum": {
+      "name": "鲁姆苏丹国",
+      "color": "#548c78",
+      "relation": "neutral",
+      "leader": "塞尔柱苏丹",
+      "style": "arab"
+    },
+    "africa": {
+      "name": "东非城邦(基尔瓦/埃塞)",
+      "color": "#c9a43c",
+      "relation": "friendly",
+      "leader": "基尔瓦苏丹·阿里",
+      "style": "arab"
+    },
+    "byzantium": {
+      "name": "拜占庭 / 十字军诸国",
+      "color": "#7b52ab",
+      "relation": "neutral",
+      "leader": "尼西亚皇帝 / 纪尧姆",
+      "style": "euro"
+    },
+    "venice": {
+      "name": "威尼斯 / 热那亚共和国",
+      "color": "#4287c9",
+      "relation": "neutral",
+      "leader": "雅各布·提埃波罗",
+      "style": "euro"
+    },
+    "europe": {
+      "name": "神圣罗马 / 西欧王国",
+      "color": "#4d67b8",
+      "relation": "neutral",
+      "leader": "腓特烈二世 / 路易九世",
+      "style": "euro"
+    }
+  },
+  "cities": [
+    {
+      "id": "linan",
+      "name": "临安(杭州)",
+      "tier": "T4",
+      "role": "政治·经济·文化",
+      "faction": "song",
+      "x": 0.768,
+      "y": 0.488,
+      "trait": "丝瓷茶都 / 格物圣地",
+      "res": "丝绸·青瓷·龙井茶",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "suzhou",
+      "name": "苏州(平江)",
+      "tier": "T2",
+      "role": "丝绸纺织重镇",
+      "faction": "song",
+      "x": 0.774,
+      "y": 0.468,
+      "trait": "丝瓷茶都",
+      "res": "苏绣·云锦·稻米",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "jiankang",
+      "name": "建康(南京)",
+      "tier": "T3",
+      "role": "政治·战略留都",
+      "faction": "song",
+      "x": 0.752,
+      "y": 0.468,
+      "trait": "长江防线中枢",
+      "res": "稻米·铁器",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "yangzhou",
+      "name": "扬州",
+      "tier": "T3",
+      "role": "战略·盐税经济",
+      "faction": "song",
+      "x": 0.76,
+      "y": 0.448,
+      "trait": "两淮防线中枢",
+      "res": "淮盐·漕运",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "ezhou",
+      "name": "鄂州(武昌)",
+      "tier": "T3",
+      "role": "长江水师基地",
+      "faction": "song",
+      "x": 0.722,
+      "y": 0.494,
+      "trait": "长江中游枢纽",
+      "res": "内河车船·粮仓",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "xiangyang",
+      "name": "襄阳(含樊城)",
+      "tier": "T3",
+      "role": "顶级战略生死门",
+      "faction": "song",
+      "x": 0.708,
+      "y": 0.47,
+      "trait": "绝壁兵城要塞",
+      "res": "汉水咽喉",
+      "explored": true,
+      "chokepoint": true
+    },
+    {
+      "id": "tanzhou",
+      "name": "潭州(长沙)",
+      "tier": "T2",
+      "role": "湘江粮道重镇",
+      "faction": "song",
+      "x": 0.715,
+      "y": 0.532,
+      "trait": "天府粮仓",
+      "res": "江南稻米",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "chengdu",
+      "name": "成都",
+      "tier": "T3",
+      "role": "政治·经济粮仓",
+      "faction": "song",
+      "x": 0.658,
+      "y": 0.498,
+      "trait": "天府粮仓",
+      "res": "稻米·蜀锦·铁矿",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "diaoyucheng",
+      "name": "钓鱼城(合州)",
+      "tier": "T2",
+      "role": "川蜀山城要塞",
+      "faction": "song",
+      "x": 0.678,
+      "y": 0.514,
+      "trait": "绝壁兵城要塞",
+      "res": "山城防御体系",
+      "explored": true,
+      "chokepoint": true
+    },
+    {
+      "id": "mingzhou",
+      "name": "明州(宁波)",
+      "tier": "T2",
+      "role": "东海贸易港",
+      "faction": "song",
+      "x": 0.782,
+      "y": 0.498,
+      "trait": "对日高丽商港",
+      "res": "船坞·青瓷",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "fuzhou",
+      "name": "福州",
+      "tier": "T2",
+      "role": "福船造船重镇",
+      "faction": "song",
+      "x": 0.768,
+      "y": 0.542,
+      "trait": "远洋造船母港",
+      "res": "大型福船·珍木",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "quanzhou",
+      "name": "泉州(刺桐港)",
+      "tier": "T3",
+      "role": "世界第一海运母港",
+      "faction": "song",
+      "x": 0.758,
+      "y": 0.566,
+      "trait": "远洋造船母港",
+      "res": "福船·外销瓷·市舶总司",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "guangzhou",
+      "name": "广州",
+      "tier": "T3",
+      "role": "经济·南海母港",
+      "faction": "song",
+      "x": 0.722,
+      "y": 0.598,
+      "trait": "远洋造船母港",
+      "res": "南海市舶·丝绸",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "taiwan",
+      "name": "大员(台湾锚地)",
+      "tier": "T2",
+      "role": "东海南海水道站",
+      "faction": "song",
+      "x": 0.788,
+      "y": 0.578,
+      "trait": "远洋淡水锚地",
+      "res": "蔗糖·海峡哨站",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "bianjing",
+      "name": "汴京(开封)",
+      "tier": "T4",
+      "role": "北宋故都·可还都",
+      "faction": "mongol",
+      "x": 0.724,
+      "y": 0.422,
+      "trait": "天府粮仓 / 故都",
+      "res": "中原麦粮·可建新大内",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "luoyang",
+      "name": "洛阳(西京)",
+      "tier": "T3",
+      "role": "政治·战略古都",
+      "faction": "mongol",
+      "x": 0.704,
+      "y": 0.428,
+      "trait": "中原腹心",
+      "res": "粮草·官道枢纽",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "tongguan",
+      "name": "潼关",
+      "tier": "T2",
+      "role": "关中东门雄关",
+      "faction": "mongol",
+      "x": 0.688,
+      "y": 0.432,
+      "trait": "绝壁兵城要塞",
+      "res": "黄河锁钥",
+      "explored": true,
+      "chokepoint": true
+    },
+    {
+      "id": "changan",
+      "name": "长安(西安)",
+      "tier": "T3",
+      "role": "战略·丝路起点",
+      "faction": "mongol",
+      "x": 0.672,
+      "y": 0.438,
+      "trait": "丝路商贸中转",
+      "res": "关中粮·丝路起点",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "xuzhou",
+      "name": "徐州(彭城)",
+      "tier": "T2",
+      "role": "淮北兵家必争",
+      "faction": "mongol",
+      "x": 0.746,
+      "y": 0.43,
+      "trait": "中原门户",
+      "res": "漕运·铁矿",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "jinan",
+      "name": "济南",
+      "tier": "T2",
+      "role": "山东粮仓",
+      "faction": "mongol",
+      "x": 0.748,
+      "y": 0.394,
+      "trait": "天府粮仓",
+      "res": "麦粮·海盐",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "taiyuan",
+      "name": "太原",
+      "tier": "T3",
+      "role": "战略·煤铁工业",
+      "faction": "mongol",
+      "x": 0.704,
+      "y": 0.376,
+      "trait": "煤铁工业城",
+      "res": "优质煤矿·铁矿(工业核心!)",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "datong",
+      "name": "大同(西京)",
+      "tier": "T2",
+      "role": "北方马政重镇",
+      "faction": "mongol",
+      "x": 0.708,
+      "y": 0.338,
+      "trait": "天下马场",
+      "res": "北方良马·煤矿",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "yanjing",
+      "name": "燕京(大都)",
+      "tier": "T4",
+      "role": "北方政治·煤铁",
+      "faction": "mongol",
+      "x": 0.74,
+      "y": 0.342,
+      "trait": "煤铁工业城",
+      "res": "河北煤铁·北伐标杆",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "shangdu",
+      "name": "上都(开平)",
+      "tier": "T3",
+      "role": "漠南枢纽",
+      "faction": "mongol",
+      "x": 0.726,
+      "y": 0.285,
+      "trait": "天下马场",
+      "res": "草原战马",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "karakorum",
+      "name": "哈拉和林",
+      "tier": "T4",
+      "role": "大蒙古国首都",
+      "faction": "mongol",
+      "x": 0.635,
+      "y": 0.232,
+      "trait": "草原帝国心脏",
+      "res": "草原骏马·毛皮",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "liaoyang",
+      "name": "辽阳",
+      "tier": "T3",
+      "role": "辽东铁矿中心",
+      "faction": "mongol",
+      "x": 0.782,
+      "y": 0.315,
+      "trait": "煤铁工业城",
+      "res": "辽东铁矿",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "kaesong",
+      "name": "开京(高丽)",
+      "tier": "T4",
+      "role": "高丽抗蒙首都",
+      "faction": "goryeo",
+      "x": 0.808,
+      "y": 0.382,
+      "trait": "东北亚盟友港",
+      "res": "高丽水师·铜铁",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "dali",
+      "name": "大理(羊苴咩城)",
+      "tier": "T4",
+      "role": "西南生死门",
+      "faction": "dali",
+      "x": 0.63,
+      "y": 0.575,
+      "trait": "天下马场",
+      "res": "滇马·银矿",
+      "explored": true,
+      "chokepoint": true
+    },
+    {
+      "id": "lhasa",
+      "name": "拉萨 / 萨迦",
+      "tier": "T4",
+      "role": "吐蕃高原中枢",
+      "faction": "tibet",
+      "x": 0.558,
+      "y": 0.502,
+      "trait": "茶马古道中枢",
+      "res": "高原良马·牦牛",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "hanoi",
+      "name": "升龙(河内)",
+      "tier": "T4",
+      "role": "交趾首都",
+      "faction": "dai_viet",
+      "x": 0.68,
+      "y": 0.642,
+      "trait": "雨林水战要塞",
+      "res": "珍木·战象·铜矿",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "bagan",
+      "name": "蒲甘(缅甸)",
+      "tier": "T4",
+      "role": "西南出海通道",
+      "faction": "burma",
+      "x": 0.606,
+      "y": 0.65,
+      "trait": "孟加拉湾门户",
+      "res": "柚木·宝石",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "angkor",
+      "name": "吴哥(真腊)",
+      "tier": "T4",
+      "role": "中南半岛巨城",
+      "faction": "champa",
+      "x": 0.658,
+      "y": 0.728,
+      "trait": "雨林粮仓",
+      "res": "占城早熟稻·象牙",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "vijaya",
+      "name": "占城(归仁)",
+      "tier": "T2",
+      "role": "南海稻香商港",
+      "faction": "champa",
+      "x": 0.696,
+      "y": 0.716,
+      "trait": "南海补给商港",
+      "res": "占城早熟稻·沉香",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "xingqing",
+      "name": "兴庆府(银川)",
+      "tier": "T3",
+      "role": "西夏故都",
+      "faction": "mongol",
+      "x": 0.65,
+      "y": 0.378,
+      "trait": "天下马场",
+      "res": "河套良马·铁鹞子遗民",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "liangzhou",
+      "name": "凉州(武威)",
+      "tier": "T2",
+      "role": "河西东端门户",
+      "faction": "mongol",
+      "x": 0.62,
+      "y": 0.386,
+      "trait": "丝路商贸中转",
+      "res": "河西军粮·牧场",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "dunhuang",
+      "name": "敦煌(河西走廊)",
+      "tier": "T3",
+      "role": "丝路唯一粮道",
+      "faction": "mongol",
+      "x": 0.568,
+      "y": 0.365,
+      "trait": "丝路商贸中转",
+      "res": "大漠绿洲补给",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "gaochan",
+      "name": "高昌(吐鲁番)",
+      "tier": "T2",
+      "role": "西域绿洲枢纽",
+      "faction": "chagatai",
+      "x": 0.524,
+      "y": 0.34,
+      "trait": "丝路商贸中转",
+      "res": "绿洲粮水·葡萄",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "kashgar",
+      "name": "喀什噶尔",
+      "tier": "T3",
+      "role": "葱岭山口集结地",
+      "faction": "chagatai",
+      "x": 0.462,
+      "y": 0.37,
+      "trait": "丝路商贸中转",
+      "res": "和田玉·西域骏马",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "almaliq",
+      "name": "阿力麻里",
+      "tier": "T4",
+      "role": "察合台汗国首都",
+      "faction": "chagatai",
+      "x": 0.486,
+      "y": 0.292,
+      "trait": "伊犁草原中枢",
+      "res": "草原战马",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "samarkand",
+      "name": "撒马尔罕",
+      "tier": "T3",
+      "role": "中亚第一商都",
+      "faction": "chagatai",
+      "x": 0.402,
+      "y": 0.362,
+      "trait": "丝路商贸中转 / 马场",
+      "res": "丝路巨税·中亚良马",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "bukhara",
+      "name": "布哈拉",
+      "tier": "T2",
+      "role": "河中手工业重镇",
+      "faction": "chagatai",
+      "x": 0.376,
+      "y": 0.374,
+      "trait": "丝路商贸中转",
+      "res": "地毯·商税",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "alamut",
+      "name": "阿拉穆特山堡",
+      "tier": "T2",
+      "role": "阿萨辛暗影总部",
+      "faction": "ilkhan",
+      "x": 0.324,
+      "y": 0.384,
+      "trait": "绝壁兵城要塞",
+      "res": "暗杀谍报交易",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "isfahan",
+      "name": "伊斯法罕",
+      "tier": "T3",
+      "role": "波斯高原工商核",
+      "faction": "ilkhan",
+      "x": 0.328,
+      "y": 0.448,
+      "trait": "波斯工商业中心",
+      "res": "波斯钢·挂毯",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "tabriz",
+      "name": "大不里士",
+      "tier": "T4",
+      "role": "波斯/伊利汗国都",
+      "faction": "ilkhan",
+      "x": 0.29,
+      "y": 0.38,
+      "trait": "波斯商贸战略核",
+      "res": "宝石·商道税",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "baghdad",
+      "name": "巴格达",
+      "tier": "T4",
+      "role": "阿拉伯首都·陆海会师",
+      "faction": "arab",
+      "x": 0.286,
+      "y": 0.452,
+      "trait": "格物圣地 / 陆海会师",
+      "res": "智慧宫医学·纯血战马",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "damascus",
+      "name": "大马士革",
+      "tier": "T3",
+      "role": "叙利亚名城",
+      "faction": "arab",
+      "x": 0.238,
+      "y": 0.446,
+      "trait": "绝壁兵城 / 精钢",
+      "res": "大马士革钢",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "jerusalem",
+      "name": "耶路撒冷 / 阿卡",
+      "tier": "T3",
+      "role": "东地中海要塞",
+      "faction": "byzantium",
+      "x": 0.226,
+      "y": 0.474,
+      "trait": "绝壁兵城要塞",
+      "res": "十字军骑士团要塞",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "cairo",
+      "name": "开罗",
+      "tier": "T4",
+      "role": "马穆鲁克首都",
+      "faction": "arab",
+      "x": 0.194,
+      "y": 0.508,
+      "trait": "顶级政治经济",
+      "res": "尼罗河粮·马穆鲁克重骑",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "alexandria",
+      "name": "亚历山大港",
+      "tier": "T3",
+      "role": "埃及地中海军港",
+      "faction": "arab",
+      "x": 0.18,
+      "y": 0.48,
+      "trait": "远洋造船母港",
+      "res": "地中海香料转口",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "mecca",
+      "name": "麦加 / 吉达",
+      "tier": "T2",
+      "role": "红海商道圣城",
+      "faction": "arab",
+      "x": 0.244,
+      "y": 0.578,
+      "trait": "红海商贸枢纽",
+      "res": "乳香·红海补给",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "hormuz",
+      "name": "忽鲁谟斯(霍尔木兹)",
+      "tier": "T3",
+      "role": "波斯湾咽喉",
+      "faction": "arab",
+      "x": 0.352,
+      "y": 0.538,
+      "trait": "海峡关税咽喉",
+      "res": "波斯湾关税·珍珠",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "aden",
+      "name": "亚丁(曼德海峡)",
+      "tier": "T3",
+      "role": "红海黄金咽喉",
+      "faction": "arab",
+      "x": 0.28,
+      "y": 0.662,
+      "trait": "海峡关税咽喉",
+      "res": "乳香·红海通道",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "konya",
+      "name": "科尼亚(鲁姆)",
+      "tier": "T4",
+      "role": "小亚细亚中枢",
+      "faction": "rum",
+      "x": 0.214,
+      "y": 0.382,
+      "trait": "欧亚陆桥",
+      "res": "安纳托利亚铁矿",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "kamakura",
+      "name": "镰仓 / 京都",
+      "tier": "T4",
+      "role": "日本幕府首都",
+      "faction": "japan",
+      "x": 0.902,
+      "y": 0.402,
+      "trait": "东海武家强权",
+      "res": "白银·刀剑·和纸",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "hakata",
+      "name": "博多(福冈)",
+      "tier": "T3",
+      "role": "日本对宋商港",
+      "faction": "japan",
+      "x": 0.862,
+      "y": 0.442,
+      "trait": "香料金银宝库",
+      "res": "硫磺(黑火药!)·白银",
+      "explored": true,
+      "chokepoint": false
+    },
+    {
+      "id": "ryukyu",
+      "name": "首里(琉球)",
+      "tier": "T3",
+      "role": "东海第一跳板",
+      "faction": "ryukyu",
+      "x": 0.822,
+      "y": 0.535,
+      "trait": "远洋淡水锚地",
+      "res": "转口贸易·补给港",
+      "explored": true,
+      "chokepoint": true
+    },
+    {
+      "id": "manila",
+      "name": "吕宋(马尼拉湾)",
+      "tier": "T3",
+      "role": "菲律宾前哨",
+      "faction": "champa",
+      "x": 0.79,
+      "y": 0.688,
+      "trait": "远洋造船木材港",
+      "res": "珍木(宝船龙骨)·黄金",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "brunei",
+      "name": "勃泥(文莱)",
+      "tier": "T2",
+      "role": "南海远洋补给港",
+      "faction": "srivijaya",
+      "x": 0.738,
+      "y": 0.808,
+      "trait": "南海补给锚地",
+      "res": "樟脑·珍木",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "malacca",
+      "name": "马六甲 / 巨港",
+      "tier": "T4",
+      "role": "东西航运第一咽喉",
+      "faction": "srivijaya",
+      "x": 0.66,
+      "y": 0.842,
+      "trait": "海峡关税咽喉",
+      "res": "香料·硝石·巨额海税",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "aceh",
+      "name": "亚齐(苏门答腊)",
+      "tier": "T2",
+      "role": "马六甲西口门户",
+      "faction": "srivijaya",
+      "x": 0.618,
+      "y": 0.802,
+      "trait": "海峡门户港",
+      "res": "胡椒·锡矿",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "majapahit",
+      "name": "满者伯夷(爪哇)",
+      "tier": "T4",
+      "role": "南洋海洋霸主",
+      "faction": "java",
+      "x": 0.716,
+      "y": 0.92,
+      "trait": "香料宝库",
+      "res": "爪哇巨舰·香料",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "ternate",
+      "name": "特尔纳特(香料群岛)",
+      "tier": "T2",
+      "role": "顶级丁香肉豆蔻岛",
+      "faction": "java",
+      "x": 0.824,
+      "y": 0.866,
+      "trait": "香料金银宝库",
+      "res": "绝世丁香·肉豆蔻",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "chittagong",
+      "name": "吉大港(孟加拉)",
+      "tier": "T3",
+      "role": "孟加拉湾棉布港",
+      "faction": "india",
+      "x": 0.558,
+      "y": 0.608,
+      "trait": "天府粮仓 / 棉纺",
+      "res": "棉布·稻米",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "delhi",
+      "name": "德里",
+      "tier": "T4",
+      "role": "印度德里苏丹首都",
+      "faction": "india",
+      "x": 0.486,
+      "y": 0.552,
+      "trait": "北印战象强权",
+      "res": "棉布·硝石·战象",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "calicut",
+      "name": "古里(卡利卡特)",
+      "tier": "T3",
+      "role": "印度西岸香料港",
+      "faction": "india",
+      "x": 0.474,
+      "y": 0.715,
+      "trait": "香料金银宝库",
+      "res": "顶级胡椒·硝石·宝石",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "ceylon",
+      "name": "锡兰(斯里兰卡)",
+      "tier": "T3",
+      "role": "印度洋中心总港",
+      "faction": "india",
+      "x": 0.508,
+      "y": 0.778,
+      "trait": "远洋母港 / 咽喉",
+      "res": "肉桂·蓝宝石·分兵枢纽",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "malindi",
+      "name": "马林迪 / 摩加迪沙",
+      "tier": "T3",
+      "role": "东非瓷器商港",
+      "faction": "africa",
+      "x": 0.272,
+      "y": 0.808,
+      "trait": "香料金银宝库",
+      "res": "象牙·长颈鹿奇珍",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "kilwa",
+      "name": "基尔瓦",
+      "tier": "T4",
+      "role": "东非黄金商邦",
+      "faction": "africa",
+      "x": 0.252,
+      "y": 0.885,
+      "trait": "香料金银宝库",
+      "res": "东非黄金·象牙",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "sofala",
+      "name": "索法拉",
+      "tier": "T2",
+      "role": "南非黄金出口港",
+      "faction": "africa",
+      "x": 0.234,
+      "y": 0.928,
+      "trait": "香料金银宝库",
+      "res": "黄金矿脉",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "cape",
+      "name": "好望角补给站",
+      "tier": "T1",
+      "role": "绕非抵欧新前哨",
+      "faction": "africa",
+      "x": 0.188,
+      "y": 0.942,
+      "trait": "远洋狂风咽喉",
+      "res": "大宋可新建深水军港!",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "sarai",
+      "name": "萨莱(金帐汗国)",
+      "tier": "T4",
+      "role": "伏尔加草原首都",
+      "faction": "golden_horde",
+      "x": 0.296,
+      "y": 0.248,
+      "trait": "东欧草原霸权",
+      "res": "草原马·毛皮",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "kiev",
+      "name": "基辅 / 诺夫哥罗德",
+      "tier": "T3",
+      "role": "东欧罗斯商贸城",
+      "faction": "golden_horde",
+      "x": 0.216,
+      "y": 0.238,
+      "trait": "东欧商贸中心",
+      "res": "毛皮·琥珀·铁矿",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "constantinople",
+      "name": "君士坦丁堡",
+      "tier": "T4",
+      "role": "博斯普鲁斯世界之都",
+      "faction": "byzantium",
+      "x": 0.184,
+      "y": 0.352,
+      "trait": "海峡关税咽喉",
+      "res": "希腊火·黑海枢纽",
+      "explored": false,
+      "chokepoint": true
+    },
+    {
+      "id": "venice",
+      "name": "威尼斯",
+      "tier": "T4",
+      "role": "亚得里亚海商业海权",
+      "faction": "venice",
+      "x": 0.1,
+      "y": 0.326,
+      "trait": "格物圣地 / 造船母港",
+      "res": "白银·精密钟表·复式记账",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "genoa",
+      "name": "热那亚",
+      "tier": "T3",
+      "role": "西地中海海权",
+      "faction": "venice",
+      "x": 0.072,
+      "y": 0.34,
+      "trait": "远洋造船母港",
+      "res": "重弩·地中海航运",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "palermo",
+      "name": "巴勒莫(西西里)",
+      "tier": "T4",
+      "role": "神圣罗马腓特烈二世",
+      "faction": "europe",
+      "x": 0.106,
+      "y": 0.408,
+      "trait": "格物圣地",
+      "res": "光学仪器·西西里港",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "paris",
+      "name": "巴黎",
+      "tier": "T4",
+      "role": "法兰西骑士强权",
+      "faction": "europe",
+      "x": 0.048,
+      "y": 0.295,
+      "trait": "重装骑士强权",
+      "res": "欧洲白银·板甲",
+      "explored": false,
+      "chokepoint": false
+    },
+    {
+      "id": "lisbon",
+      "name": "里斯本 / 塞维利亚",
+      "tier": "T3",
+      "role": "伊比利亚大西洋门户",
+      "faction": "europe",
+      "x": 0.036,
+      "y": 0.392,
+      "trait": "绕非抵欧第一港",
+      "res": "大西洋帆船·白银",
+      "explored": false,
+      "chokepoint": false
+    }
+  ],
+  "routes": [
+    [
+      "linan",
+      "suzhou",
+      "land"
+    ],
+    [
+      "suzhou",
+      "jiankang",
+      "land"
+    ],
+    [
+      "jiankang",
+      "yangzhou",
+      "land"
+    ],
+    [
+      "linan",
+      "mingzhou",
+      "sea"
+    ],
+    [
+      "linan",
+      "fuzhou",
+      "land"
+    ],
+    [
+      "fuzhou",
+      "quanzhou",
+      "land"
+    ],
+    [
+      "quanzhou",
+      "guangzhou",
+      "sea"
+    ],
+    [
+      "quanzhou",
+      "taiwan",
+      "sea"
+    ],
+    [
+      "jiankang",
+      "ezhou",
+      "land"
+    ],
+    [
+      "ezhou",
+      "xiangyang",
+      "land"
+    ],
+    [
+      "ezhou",
+      "tanzhou",
+      "land"
+    ],
+    [
+      "tanzhou",
+      "guangzhou",
+      "land"
+    ],
+    [
+      "xiangyang",
+      "diaoyucheng",
+      "land"
+    ],
+    [
+      "diaoyucheng",
+      "chengdu",
+      "land"
+    ],
+    [
+      "chengdu",
+      "dali",
+      "land"
+    ],
+    [
+      "dali",
+      "lhasa",
+      "land"
+    ],
+    [
+      "dali",
+      "bagan",
+      "land"
+    ],
+    [
+      "guangzhou",
+      "hanoi",
+      "land"
+    ],
+    [
+      "hanoi",
+      "vijaya",
+      "land"
+    ],
+    [
+      "vijaya",
+      "angkor",
+      "land"
+    ],
+    [
+      "yangzhou",
+      "xuzhou",
+      "land"
+    ],
+    [
+      "xuzhou",
+      "bianjing",
+      "land"
+    ],
+    [
+      "xuzhou",
+      "jinan",
+      "land"
+    ],
+    [
+      "xiangyang",
+      "bianjing",
+      "land"
+    ],
+    [
+      "bianjing",
+      "luoyang",
+      "land"
+    ],
+    [
+      "luoyang",
+      "tongguan",
+      "land"
+    ],
+    [
+      "tongguan",
+      "changan",
+      "land"
+    ],
+    [
+      "jinan",
+      "yanjing",
+      "land"
+    ],
+    [
+      "luoyang",
+      "taiyuan",
+      "land"
+    ],
+    [
+      "taiyuan",
+      "datong",
+      "land"
+    ],
+    [
+      "datong",
+      "yanjing",
+      "land"
+    ],
+    [
+      "yanjing",
+      "liaoyang",
+      "land"
+    ],
+    [
+      "liaoyang",
+      "kaesong",
+      "land"
+    ],
+    [
+      "yanjing",
+      "shangdu",
+      "land"
+    ],
+    [
+      "shangdu",
+      "karakorum",
+      "land"
+    ],
+    [
+      "changan",
+      "xingqing",
+      "land"
+    ],
+    [
+      "changan",
+      "liangzhou",
+      "land"
+    ],
+    [
+      "xingqing",
+      "liangzhou",
+      "land"
+    ],
+    [
+      "liangzhou",
+      "dunhuang",
+      "land"
+    ],
+    [
+      "dunhuang",
+      "gaochan",
+      "land"
+    ],
+    [
+      "gaochan",
+      "almaliq",
+      "land"
+    ],
+    [
+      "gaochan",
+      "kashgar",
+      "land"
+    ],
+    [
+      "kashgar",
+      "samarkand",
+      "land"
+    ],
+    [
+      "samarkand",
+      "bukhara",
+      "land"
+    ],
+    [
+      "almaliq",
+      "karakorum",
+      "land"
+    ],
+    [
+      "almaliq",
+      "sarai",
+      "land"
+    ],
+    [
+      "sarai",
+      "kiev",
+      "land"
+    ],
+    [
+      "kiev",
+      "constantinople",
+      "land"
+    ],
+    [
+      "bukhara",
+      "alamut",
+      "land"
+    ],
+    [
+      "alamut",
+      "tabriz",
+      "land"
+    ],
+    [
+      "alamut",
+      "isfahan",
+      "land"
+    ],
+    [
+      "isfahan",
+      "hormuz",
+      "land"
+    ],
+    [
+      "isfahan",
+      "baghdad",
+      "land"
+    ],
+    [
+      "tabriz",
+      "baghdad",
+      "land"
+    ],
+    [
+      "baghdad",
+      "damascus",
+      "land"
+    ],
+    [
+      "damascus",
+      "jerusalem",
+      "land"
+    ],
+    [
+      "jerusalem",
+      "cairo",
+      "land"
+    ],
+    [
+      "cairo",
+      "alexandria",
+      "land"
+    ],
+    [
+      "tabriz",
+      "konya",
+      "land"
+    ],
+    [
+      "konya",
+      "constantinople",
+      "land"
+    ],
+    [
+      "constantinople",
+      "venice",
+      "land"
+    ],
+    [
+      "venice",
+      "genoa",
+      "land"
+    ],
+    [
+      "genoa",
+      "paris",
+      "land"
+    ],
+    [
+      "paris",
+      "lisbon",
+      "land"
+    ],
+    [
+      "mingzhou",
+      "hakata",
+      "sea"
+    ],
+    [
+      "hakata",
+      "kamakura",
+      "sea"
+    ],
+    [
+      "hakata",
+      "kaesong",
+      "sea"
+    ],
+    [
+      "taiwan",
+      "ryukyu",
+      "sea"
+    ],
+    [
+      "ryukyu",
+      "hakata",
+      "sea"
+    ],
+    [
+      "taiwan",
+      "manila",
+      "sea"
+    ],
+    [
+      "guangzhou",
+      "vijaya",
+      "sea"
+    ],
+    [
+      "vijaya",
+      "malacca",
+      "sea"
+    ],
+    [
+      "manila",
+      "brunei",
+      "sea"
+    ],
+    [
+      "brunei",
+      "malacca",
+      "sea"
+    ],
+    [
+      "brunei",
+      "ternate",
+      "sea"
+    ],
+    [
+      "malacca",
+      "majapahit",
+      "sea"
+    ],
+    [
+      "majapahit",
+      "ternate",
+      "sea"
+    ],
+    [
+      "malacca",
+      "aceh",
+      "sea"
+    ],
+    [
+      "aceh",
+      "ceylon",
+      "sea"
+    ],
+    [
+      "aceh",
+      "chittagong",
+      "sea"
+    ],
+    [
+      "bagan",
+      "chittagong",
+      "sea"
+    ],
+    [
+      "chittagong",
+      "delhi",
+      "land"
+    ],
+    [
+      "ceylon",
+      "calicut",
+      "sea"
+    ],
+    [
+      "calicut",
+      "delhi",
+      "land"
+    ],
+    [
+      "calicut",
+      "hormuz",
+      "sea"
+    ],
+    [
+      "hormuz",
+      "baghdad",
+      "sea"
+    ],
+    [
+      "calicut",
+      "aden",
+      "sea"
+    ],
+    [
+      "aden",
+      "mecca",
+      "sea"
+    ],
+    [
+      "mecca",
+      "cairo",
+      "sea"
+    ],
+    [
+      "alexandria",
+      "palermo",
+      "sea"
+    ],
+    [
+      "alexandria",
+      "constantinople",
+      "sea"
+    ],
+    [
+      "palermo",
+      "venice",
+      "sea"
+    ],
+    [
+      "palermo",
+      "genoa",
+      "sea"
+    ],
+    [
+      "genoa",
+      "lisbon",
+      "sea"
+    ],
+    [
+      "ceylon",
+      "malindi",
+      "sea"
+    ],
+    [
+      "aden",
+      "malindi",
+      "sea"
+    ],
+    [
+      "malindi",
+      "kilwa",
+      "sea"
+    ],
+    [
+      "kilwa",
+      "sofala",
+      "sea"
+    ],
+    [
+      "sofala",
+      "cape",
+      "sea"
+    ],
+    [
+      "cape",
+      "lisbon",
+      "sea"
+    ]
+  ]
+}

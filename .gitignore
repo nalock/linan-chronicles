@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+*.translation
+*.import
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

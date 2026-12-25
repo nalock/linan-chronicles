@@ -1,0 +1,241 @@
+{
+  "era_names": [
+    "时代Ⅰ·抗蒙守成",
+    "时代Ⅱ·中原复兴",
+    "时代Ⅲ·格物启蒙",
+    "时代Ⅳ·大宋工业革命"
+  ],
+  "units": {
+    "song_heavy_inf": {
+      "name": "重装步人甲",
+      "faction": "song",
+      "domain": "land",
+      "era": 1,
+      "hp": 100,
+      "atk": 38,
+      "def": 42,
+      "mp": 3,
+      "rng": 1,
+      "food": 8,
+      "ammo": 8,
+      "can_build_fort": true,
+      "upgrade_to": "song_line_inf",
+      "desc": "正面抗线铁壁，克制重骑兵冲锋，可修筑山城堡寨"
+    },
+    "song_shenbi_bow": {
+      "name": "神臂弓火器营",
+      "faction": "song",
+      "domain": "land",
+      "era": 1,
+      "hp": 100,
+      "atk": 46,
+      "def": 24,
+      "mp": 3,
+      "rng": 2,
+      "food": 8,
+      "ammo": 6,
+      "upgrade_to": "song_line_inf",
+      "desc": "远程破甲穿重骑，搭配震天雷震慑敌军士气"
+    },
+    "song_supply_cart": {
+      "name": "大宋辎重补给车",
+      "faction": "song",
+      "domain": "land",
+      "era": 1,
+      "hp": 80,
+      "atk": 8,
+      "def": 18,
+      "mp": 4,
+      "rng": 1,
+      "food": 12,
+      "ammo": 0,
+      "is_supply": true,
+      "desc": "前线移动粮道枢纽，为周围六格友军补充粮草弹药"
+    },
+    "song_fuchuan": {
+      "name": "水密隔舱福船",
+      "faction": "song",
+      "domain": "sea",
+      "era": 1,
+      "hp": 100,
+      "atk": 50,
+      "def": 38,
+      "mp": 4,
+      "rng": 2,
+      "food": 10,
+      "ammo": 6,
+      "upgrade_to": "song_ironclad",
+      "desc": "可航深海主力炮舰，装备拍竿与霹雳火炮"
+    },
+    "song_air_balloon": {
+      "name": "天工热气球掷弹营",
+      "faction": "song",
+      "domain": "air",
+      "era": 2,
+      "hp": 80,
+      "atk": 44,
+      "def": 20,
+      "mp": 5,
+      "rng": 1,
+      "food": 6,
+      "ammo": 4,
+      "desc": "无视山脉大河与ZOC，飞越城墙投掷震天雷！"
+    },
+    "song_line_inf": {
+      "name": "大宋近代线列步枪师",
+      "faction": "song",
+      "domain": "land",
+      "era": 4,
+      "hp": 100,
+      "atk": 68,
+      "def": 52,
+      "mp": 4,
+      "rng": 2,
+      "food": 9,
+      "ammo": 8,
+      "desc": "大宋工业革命陆军主力，排枪齐射横扫欧亚"
+    },
+    "song_ironclad": {
+      "name": "蒸汽明轮铁甲战列舰",
+      "faction": "song",
+      "domain": "sea",
+      "era": 4,
+      "hp": 100,
+      "atk": 78,
+      "def": 68,
+      "mp": 5,
+      "rng": 3,
+      "food": 12,
+      "ammo": 8,
+      "desc": "无视逆风季风，后膛重炮降维打击木质战舰！"
+    },
+    "mongol_keshig": {
+      "name": "蒙古怯薛重骑",
+      "faction": "mongol",
+      "domain": "land",
+      "era": 1,
+      "hp": 100,
+      "atk": 52,
+      "def": 34,
+      "mp": 5,
+      "rng": 1,
+      "food": 7,
+      "ammo": 8,
+      "desc": "平原冲锋毁灭性极强，擅长绕后截断宋军粮道"
+    },
+    "mongol_horse_archer": {
+      "name": "草原弓骑兵",
+      "faction": "mongol",
+      "domain": "land",
+      "era": 1,
+      "hp": 100,
+      "atk": 40,
+      "def": 22,
+      "mp": 6,
+      "rng": 2,
+      "food": 8,
+      "ammo": 6,
+      "desc": "超高机动游击兵种，专抄补给车与孤军"
+    },
+    "mongol_trebuchet": {
+      "name": "回回炮攻城队",
+      "faction": "mongol",
+      "domain": "land",
+      "era": 1,
+      "hp": 90,
+      "atk": 60,
+      "def": 16,
+      "mp": 2,
+      "rng": 3,
+      "food": 6,
+      "ammo": 5,
+      "desc": "射程3重型攻城炮，击破可触发大宋火炮尤里卡！"
+    },
+    "pirate_ship": {
+      "name": "倭寇/南洋突袭关船",
+      "faction": "enemy_sea",
+      "domain": "sea",
+      "era": 1,
+      "hp": 90,
+      "atk": 38,
+      "def": 24,
+      "mp": 5,
+      "rng": 1,
+      "food": 8,
+      "ammo": 5,
+      "desc": "东海与马六甲海盗快船，袭扰商路"
+    }
+  },
+  "techs": [
+    {
+      "id": "tech_thunder_bomb",
+      "name": "震天雷与突火枪",
+      "branch": "陆军火器",
+      "era": 1,
+      "cost": 30,
+      "effect": "解锁神臂弓火器营，火器攻击+10%"
+    },
+    {
+      "id": "tech_fuchuan_ship",
+      "name": "水密隔舱福船",
+      "branch": "造船航海",
+      "era": 1,
+      "cost": 30,
+      "effect": "可航行深海远洋，解锁福船"
+    },
+    {
+      "id": "tech_coke_iron",
+      "name": "焦炭炼铁高炉",
+      "branch": "农工工业",
+      "era": 2,
+      "cost": 65,
+      "effect": "铁矿/煤矿转化精钢效率+50%，开启工业基石"
+    },
+    {
+      "id": "tech_balloon",
+      "name": "天工热气球掷弹营",
+      "branch": "天工空军",
+      "era": 2,
+      "cost": 70,
+      "effect": "解锁飞越山河城墙的天工热气球掷弹营"
+    },
+    {
+      "id": "tech_steam_engine",
+      "name": "初代蒸汽机与铁路",
+      "branch": "农工工业",
+      "era": 4,
+      "cost": 140,
+      "effect": "迈入时代Ⅳ大宋工业革命，解锁蒸汽铁甲舰与近代线列步枪！"
+    }
+  ],
+  "policies": [
+    {
+      "id": "pol_cut_redundant",
+      "name": "裁汰冗兵",
+      "branch": "强军尚武",
+      "cost": 25,
+      "effect": "陆军月维持费永久 -15%"
+    },
+    {
+      "id": "pol_mountain_fort",
+      "name": "四川山城防御体系",
+      "branch": "强军尚武",
+      "cost": 40,
+      "effect": "己方堡寨/城池防御永久 +15%"
+    },
+    {
+      "id": "pol_central_bank",
+      "name": "大宋中央银号",
+      "branch": "中兴内政",
+      "cost": 50,
+      "effect": "会子信用自动回升，民间资本增速 +25%"
+    },
+    {
+      "id": "pol_maritime_hub",
+      "name": "海外市舶司网络",
+      "branch": "沧溟海权",
+      "cost": 55,
+      "effect": "海上贸易收益永久 +35%，远洋耗粮减半"
+    }
+  ]
+}
