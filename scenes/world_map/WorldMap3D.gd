@@ -396,7 +396,7 @@ func _build_flowing_rivers() -> void:
 			else: tangent = tangent.normalized()
 			var perp := Vector3(-tangent.y, 0.0, tangent.x)
 			var t_prog := float(i) / float(n - 1)
-			var half_w := base_w * (0.35 + t_prog * 0.80)
+			var half_w := base_w * (0.60 + t_prog * 0.50)
 			lefts.append(wpts[i] - perp * half_w)
 			rights.append(wpts[i] + perp * half_w)
 			u_arcs.append(arc_len)
