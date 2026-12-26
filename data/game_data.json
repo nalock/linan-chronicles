@@ -2,240 +2,211 @@
   "era_names": [
     "时代Ⅰ·抗蒙守成",
     "时代Ⅱ·中原复兴",
-    "时代Ⅲ·格物启蒙",
+    "时代Ⅲ·远洋大航海",
     "时代Ⅳ·大宋工业革命"
   ],
   "units": {
     "song_heavy_inf": {
-      "name": "重装步人甲",
-      "faction": "song",
-      "domain": "land",
-      "era": 1,
-      "hp": 100,
-      "atk": 38,
-      "def": 42,
-      "mp": 3,
-      "rng": 1,
-      "food": 8,
-      "ammo": 8,
-      "can_build_fort": true,
-      "upgrade_to": "song_line_inf",
-      "desc": "正面抗线铁壁，克制重骑兵冲锋，可修筑山城堡寨"
+      "name": "重装步人甲", "faction": "song", "domain": "land", "era": 1,
+      "hp": 100, "atk": 40, "def": 46, "mp": 3, "rng": 1, "food": 8, "ammo": 8,
+      "cost_silver": 140, "cost_iron": 25, "cost_coal": 0, "cost_timber": 0, "cost_horses": 0, "upkeep": 18,
+      "req_tech": "", "upgrade_to": "song_line_inf",
+      "desc": "正面抗线铁壁，克制重骑冲锋，可驻守要塞"
     },
-    "song_shenbi_bow": {
-      "name": "神臂弓火器营",
-      "faction": "song",
-      "domain": "land",
-      "era": 1,
-      "hp": 100,
-      "atk": 46,
-      "def": 24,
-      "mp": 3,
-      "rng": 2,
-      "food": 8,
-      "ammo": 6,
-      "upgrade_to": "song_line_inf",
-      "desc": "远程破甲穿重骑，搭配震天雷震慑敌军士气"
+    "song_crossbow": {
+      "name": "神臂弓突火枪营", "faction": "song", "domain": "land", "era": 1,
+      "hp": 100, "atk": 48, "def": 26, "mp": 3, "rng": 2, "food": 8, "ammo": 6,
+      "cost_silver": 160, "cost_iron": 20, "cost_coal": 0, "cost_timber": 10, "cost_horses": 0, "upkeep": 20,
+      "req_tech": "tech_thunder_bomb", "upgrade_to": "song_line_inf",
+      "desc": "远程破甲火器营，克制重步与骑兵"
     },
-    "song_supply_cart": {
-      "name": "大宋辎重补给车",
-      "faction": "song",
-      "domain": "land",
-      "era": 1,
-      "hp": 80,
-      "atk": 8,
-      "def": 18,
-      "mp": 4,
-      "rng": 1,
-      "food": 12,
-      "ammo": 0,
-      "is_supply": true,
-      "desc": "前线移动粮道枢纽，为周围六格友军补充粮草弹药"
+    "song_beiwei": {
+      "name": "复建背嵬重骑", "faction": "song", "domain": "land", "era": 2,
+      "hp": 100, "atk": 56, "def": 38, "mp": 5, "rng": 1, "food": 8, "ammo": 8,
+      "cost_silver": 220, "cost_iron": 35, "cost_coal": 0, "cost_timber": 0, "cost_horses": 25, "upkeep": 28,
+      "req_tech": "tech_beiwei_revival", "upgrade_to": "song_steam_car",
+      "desc": "精锐重甲铁骑，平原突击与穿插敌后利刃"
     },
-    "song_fuchuan": {
-      "name": "水密隔舱福船",
-      "faction": "song",
-      "domain": "sea",
-      "era": 1,
-      "hp": 100,
-      "atk": 50,
-      "def": 38,
-      "mp": 4,
-      "rng": 2,
-      "food": 10,
-      "ammo": 6,
-      "upgrade_to": "song_ironclad",
-      "desc": "可航深海主力炮舰，装备拍竿与霹雳火炮"
-    },
-    "song_air_balloon": {
-      "name": "天工热气球掷弹营",
-      "faction": "song",
-      "domain": "air",
-      "era": 2,
-      "hp": 80,
-      "atk": 44,
-      "def": 20,
-      "mp": 5,
-      "rng": 1,
-      "food": 6,
-      "ammo": 4,
-      "desc": "无视山脉大河与ZOC，飞越城墙投掷震天雷！"
+    "song_cannon": {
+      "name": "大宋铜炮攻城阵", "faction": "song", "domain": "land", "era": 2,
+      "hp": 90, "atk": 64, "def": 20, "mp": 2, "rng": 3, "food": 7, "ammo": 6,
+      "cost_silver": 260, "cost_iron": 45, "cost_coal": 15, "cost_timber": 15, "cost_horses": 0, "upkeep": 30,
+      "req_tech": "tech_bronze_cannon", "upgrade_to": "", "siege_bonus": 1.6,
+      "desc": "射程3重型攻城铜炮，对城防造成 1.6 倍毁灭伤害"
     },
     "song_line_inf": {
-      "name": "大宋近代线列步枪师",
-      "faction": "song",
-      "domain": "land",
-      "era": 4,
-      "hp": 100,
-      "atk": 68,
-      "def": 52,
-      "mp": 4,
-      "rng": 2,
-      "food": 9,
-      "ammo": 8,
-      "desc": "大宋工业革命陆军主力，排枪齐射横扫欧亚"
+      "name": "近代线列步枪师", "faction": "song", "domain": "land", "era": 4,
+      "hp": 100, "atk": 72, "def": 56, "mp": 4, "rng": 2, "food": 9, "ammo": 8,
+      "cost_silver": 320, "cost_iron": 50, "cost_coal": 25, "cost_timber": 0, "cost_horses": 0, "upkeep": 36,
+      "req_tech": "tech_steam_engine", "upgrade_to": "",
+      "desc": "工业革命近代陆军主力，排枪齐射横扫欧亚"
+    },
+    "song_steam_car": {
+      "name": "蒸汽装甲侦察营", "faction": "song", "domain": "land", "era": 4,
+      "hp": 100, "atk": 76, "def": 64, "mp": 6, "rng": 2, "food": 10, "ammo": 8,
+      "cost_silver": 380, "cost_iron": 65, "cost_coal": 35, "cost_timber": 0, "cost_horses": 0, "upkeep": 42,
+      "req_tech": "tech_steam_armor", "upgrade_to": "",
+      "desc": "陆地钢铁巨兽，碾压冷兵器骑阵"
+    },
+    "song_supply": {
+      "name": "北伐辎重补给队", "faction": "song", "domain": "land", "era": 1,
+      "hp": 80, "atk": 12, "def": 22, "mp": 4, "rng": 1, "food": 12, "ammo": 0,
+      "cost_silver": 110, "cost_iron": 0, "cost_coal": 0, "cost_timber": 20, "cost_horses": 10, "upkeep": 12,
+      "req_tech": "", "upgrade_to": "", "is_supply": true,
+      "desc": "前线移动粮道，为周围 2 格内宋军每回合恢复士气与兵力"
+    },
+    "song_fuship": {
+      "name": "水密隔舱福船", "faction": "song", "domain": "sea", "era": 1,
+      "hp": 100, "atk": 50, "def": 40, "mp": 5, "rng": 2, "food": 10, "ammo": 6,
+      "cost_silver": 200, "cost_iron": 20, "cost_coal": 0, "cost_timber": 45, "cost_horses": 0, "upkeep": 24,
+      "req_tech": "tech_fuchuan_ship", "upgrade_to": "song_ironclad",
+      "desc": "远洋主力战舰，装备水密隔舱与霹雳火炮"
+    },
+    "song_rocket_boat": {
+      "name": "火龙出水炮艇", "faction": "song", "domain": "sea", "era": 2,
+      "hp": 90, "atk": 58, "def": 30, "mp": 6, "rng": 2, "food": 9, "ammo": 6,
+      "cost_silver": 230, "cost_iron": 30, "cost_coal": 10, "cost_timber": 35, "cost_horses": 0, "upkeep": 26,
+      "req_tech": "tech_fire_dragon", "upgrade_to": "song_ironclad",
+      "desc": "高速火箭炮艇，擅长近海破袭与两栖炮火支援"
     },
     "song_ironclad": {
-      "name": "蒸汽明轮铁甲战列舰",
-      "faction": "song",
-      "domain": "sea",
-      "era": 4,
-      "hp": 100,
-      "atk": 78,
-      "def": 68,
-      "mp": 5,
-      "rng": 3,
-      "food": 12,
-      "ammo": 8,
-      "desc": "无视逆风季风，后膛重炮降维打击木质战舰！"
+      "name": "蒸汽铁甲战列舰", "faction": "song", "domain": "sea", "era": 4,
+      "hp": 100, "atk": 82, "def": 72, "mp": 6, "rng": 3, "food": 12, "ammo": 8,
+      "cost_silver": 420, "cost_iron": 80, "cost_coal": 40, "cost_timber": 30, "cost_horses": 0, "upkeep": 48,
+      "req_tech": "tech_steam_engine", "upgrade_to": "song_carrier", "siege_bonus": 1.5,
+      "desc": "后膛重炮钢铁巨舰，降维打击所有木质帆船！"
     },
-    "mongol_keshig": {
-      "name": "蒙古怯薛重骑",
-      "faction": "mongol",
-      "domain": "land",
-      "era": 1,
-      "hp": 100,
-      "atk": 52,
-      "def": 34,
-      "mp": 5,
-      "rng": 1,
-      "food": 7,
-      "ammo": 8,
-      "desc": "平原冲锋毁灭性极强，擅长绕后截断宋军粮道"
+    "song_submarine": {
+      "name": "沧龙蒸汽潜艇", "faction": "song", "domain": "sea", "era": 4,
+      "hp": 85, "atk": 86, "def": 46, "mp": 6, "rng": 2, "food": 10, "ammo": 6,
+      "cost_silver": 400, "cost_iron": 70, "cost_coal": 35, "cost_timber": 0, "cost_horses": 0, "upkeep": 44,
+      "req_tech": "tech_submarine", "upgrade_to": "",
+      "desc": "水下奇袭杀手，专克敌方主力舰队"
     },
-    "mongol_horse_archer": {
-      "name": "草原弓骑兵",
-      "faction": "mongol",
-      "domain": "land",
-      "era": 1,
-      "hp": 100,
-      "atk": 40,
-      "def": 22,
-      "mp": 6,
-      "rng": 2,
-      "food": 8,
-      "ammo": 6,
-      "desc": "超高机动游击兵种，专抄补给车与孤军"
+    "song_carrier": {
+      "name": "鲲鹏载机母舰", "faction": "song", "domain": "sea", "era": 4,
+      "hp": 100, "atk": 92, "def": 68, "mp": 6, "rng": 4, "food": 14, "ammo": 10,
+      "cost_silver": 560, "cost_iron": 100, "cost_coal": 50, "cost_timber": 40, "cost_horses": 0, "upkeep": 60,
+      "req_tech": "tech_aviation", "upgrade_to": "", "siege_bonus": 1.4,
+      "desc": "大宋沧溟海上霸主，舰载飞鸢远程打击 4 格目标"
+    },
+    "song_kite": {
+      "name": "载人飞鸦纸鸢营", "faction": "song", "domain": "air", "era": 1,
+      "hp": 70, "atk": 34, "def": 18, "mp": 6, "rng": 1, "food": 6, "ammo": 4,
+      "cost_silver": 130, "cost_iron": 5, "cost_coal": 0, "cost_timber": 20, "cost_horses": 0, "upkeep": 16,
+      "req_tech": "tech_kite_scout", "upgrade_to": "song_balloon",
+      "desc": "无视地形侦察与轻型轰炸，早期制空利器"
+    },
+    "song_balloon": {
+      "name": "天灯热气球营", "faction": "song", "domain": "air", "era": 2,
+      "hp": 85, "atk": 50, "def": 24, "mp": 6, "rng": 2, "food": 7, "ammo": 5,
+      "cost_silver": 220, "cost_iron": 15, "cost_coal": 10, "cost_timber": 25, "cost_horses": 0, "upkeep": 25,
+      "req_tech": "tech_balloon", "upgrade_to": "song_airship",
+      "desc": "飞越山川城墙投掷震天雷，无视陆地地形阻挡"
+    },
+    "song_airship": {
+      "name": "镇海蒸汽飞艇", "faction": "song", "domain": "air", "era": 3,
+      "hp": 100, "atk": 68, "def": 42, "mp": 7, "rng": 2, "food": 10, "ammo": 8,
+      "cost_silver": 360, "cost_iron": 45, "cost_coal": 30, "cost_timber": 30, "cost_horses": 0, "upkeep": 42,
+      "req_tech": "tech_airship", "upgrade_to": "song_biplane", "siege_bonus": 1.4,
+      "desc": "大宋空中战列舰，跨越万里直抵欧亚腹地"
+    },
+    "song_biplane": {
+      "name": "飞鸢双翼机队", "faction": "song", "domain": "air", "era": 4,
+      "hp": 95, "atk": 88, "def": 48, "mp": 9, "rng": 2, "food": 8, "ammo": 8,
+      "cost_silver": 460, "cost_iron": 60, "cost_coal": 35, "cost_timber": 25, "cost_horses": 0, "upkeep": 52,
+      "req_tech": "tech_aviation", "upgrade_to": "",
+      "desc": "天工终极制空机队，9 格极速机动制霸苍穹！"
+    },
+    "mongol_kheshig": {
+      "name": "蒙古怯薛重骑", "faction": "mongol", "domain": "land", "era": 1,
+      "hp": 100, "atk": 54, "def": 36, "mp": 5, "rng": 1, "food": 8, "ammo": 8,
+      "upkeep": 20, "desc": "草原精锐重骑，平原突击极强"
     },
     "mongol_trebuchet": {
-      "name": "回回炮攻城队",
-      "faction": "mongol",
-      "domain": "land",
-      "era": 1,
-      "hp": 90,
-      "atk": 60,
-      "def": 16,
-      "mp": 2,
-      "rng": 3,
-      "food": 6,
-      "ammo": 5,
-      "desc": "射程3重型攻城炮，击破可触发大宋火炮尤里卡！"
+      "name": "蒙古回回炮营", "faction": "mongol", "domain": "land", "era": 1,
+      "hp": 90, "atk": 62, "def": 18, "mp": 2, "rng": 3, "food": 6, "ammo": 5,
+      "siege_bonus": 1.6, "upkeep": 22, "desc": "重型攻城抛石机，击破可触发铜炮尤里卡！"
     },
-    "pirate_ship": {
-      "name": "倭寇/南洋突袭关船",
-      "faction": "enemy_sea",
-      "domain": "sea",
-      "era": 1,
-      "hp": 90,
-      "atk": 38,
-      "def": 24,
-      "mp": 5,
-      "rng": 1,
-      "food": 8,
-      "ammo": 5,
-      "desc": "东海与马六甲海盗快船，袭扰商路"
+    "japan_samurai": {
+      "name": "镰仓大铠武士", "faction": "japan", "domain": "land", "era": 1,
+      "hp": 95, "atk": 48, "def": 38, "mp": 3, "rng": 1, "food": 8, "ammo": 6,
+      "upkeep": 18, "desc": "东瀛武士劲旅"
+    },
+    "korea_turtle": {
+      "name": "高丽龟甲战舰", "faction": "goryeo", "domain": "sea", "era": 2,
+      "hp": 100, "atk": 54, "def": 52, "mp": 5, "rng": 2, "food": 9, "ammo": 6,
+      "upkeep": 22, "desc": "铁甲覆盖的东亚近海战舰"
+    },
+    "arab_mamluk": {
+      "name": "马穆鲁克重骑", "faction": "arab", "domain": "land", "era": 2,
+      "hp": 100, "atk": 56, "def": 40, "mp": 5, "rng": 1, "food": 8, "ammo": 8,
+      "upkeep": 24, "desc": "西域精锐重装骑兵"
+    },
+    "india_elephant": {
+      "name": "德里火炮战象", "faction": "india", "domain": "land", "era": 2,
+      "hp": 110, "atk": 60, "def": 46, "mp": 3, "rng": 1, "food": 8, "ammo": 6,
+      "upkeep": 26, "desc": "天竺重装战象，攻防兼备"
+    },
+    "euro_knight": {
+      "name": "圣殿板甲骑士", "faction": "europe", "domain": "land", "era": 2,
+      "hp": 100, "atk": 58, "def": 48, "mp": 4, "rng": 1, "food": 8, "ammo": 8,
+      "upkeep": 26, "desc": "西欧重甲骑兵团"
+    },
+    "venice_galley": {
+      "name": "威尼斯加莱舰队", "faction": "venice", "domain": "sea", "era": 2,
+      "hp": 95, "atk": 52, "def": 36, "mp": 6, "rng": 2, "food": 9, "ammo": 6,
+      "upkeep": 22, "desc": "地中海远洋桨帆战舰"
     }
   },
   "techs": [
-    {
-      "id": "tech_thunder_bomb",
-      "name": "震天雷与突火枪",
-      "branch": "陆军火器",
-      "era": 1,
-      "cost": 30,
-      "effect": "解锁神臂弓火器营，火器攻击+10%"
-    },
-    {
-      "id": "tech_fuchuan_ship",
-      "name": "水密隔舱福船",
-      "branch": "造船航海",
-      "era": 1,
-      "cost": 30,
-      "effect": "可航行深海远洋，解锁福船"
-    },
-    {
-      "id": "tech_coke_iron",
-      "name": "焦炭炼铁高炉",
-      "branch": "农工工业",
-      "era": 2,
-      "cost": 65,
-      "effect": "铁矿/煤矿转化精钢效率+50%，开启工业基石"
-    },
-    {
-      "id": "tech_balloon",
-      "name": "天工热气球掷弹营",
-      "branch": "天工空军",
-      "era": 2,
-      "cost": 70,
-      "effect": "解锁飞越山河城墙的天工热气球掷弹营"
-    },
-    {
-      "id": "tech_steam_engine",
-      "name": "初代蒸汽机与铁路",
-      "branch": "农工工业",
-      "era": 4,
-      "cost": 140,
-      "effect": "迈入时代Ⅳ大宋工业革命，解锁蒸汽铁甲舰与近代线列步枪！"
-    }
+    {"id": "tech_thunder_bomb", "name": "震天雷与突火枪", "branch": "陆军火器", "era": 1, "cost": 30, "prereq": [], "effect": "解锁神臂弓突火枪营，全军火器攻击 +10%"},
+    {"id": "tech_fuchuan_ship", "name": "水密隔舱福船", "branch": "造船航海", "era": 1, "cost": 30, "prereq": [], "effect": "解锁远洋福船，海路贸易收益 +15%"},
+    {"id": "tech_kite_scout", "name": "载人飞鸦纸鸢", "branch": "天工空军", "era": 1, "cost": 30, "prereq": [], "effect": "解锁载人飞鸦纸鸢营，开启早期侦察制空"},
+    {"id": "tech_beiwei_revival", "name": "复建背嵬重骑", "branch": "陆军火器", "era": 2, "cost": 55, "prereq": ["tech_thunder_bomb"], "effect": "解锁背嵬重骑，骑兵攻击 +15%"},
+    {"id": "tech_bronze_cannon", "name": "铜模铸炮与弹道学", "branch": "陆军火器", "era": 2, "cost": 65, "prereq": ["tech_thunder_bomb"], "effect": "解锁铜炮攻城阵（射程3），攻城伤害 +25%"},
+    {"id": "tech_coke_iron", "name": "焦炭炼铁高炉", "branch": "农工工业", "era": 2, "cost": 65, "prereq": ["tech_thunder_bomb"], "effect": "煤铁产出 +50%，临安繁荣度上限提升，迈入时代Ⅱ"},
+    {"id": "tech_fire_dragon", "name": "火龙出水火箭艇", "branch": "造船航海", "era": 2, "cost": 60, "prereq": ["tech_fuchuan_ship"], "effect": "解锁火龙出水炮艇，水师攻击 +15%"},
+    {"id": "tech_balloon", "name": "天灯热气球掷弹", "branch": "天工空军", "era": 2, "cost": 70, "prereq": ["tech_kite_scout"], "effect": "解锁天灯热气球营，空军轰炸 +20%"},
+    {"id": "tech_compass_chart", "name": "牵星过洋与全球海图", "branch": "造船航海", "era": 3, "cost": 95, "prereq": ["tech_fire_dragon"], "effect": "迈入时代Ⅲ远洋大航海，海外市舶收益 +35%"},
+    {"id": "tech_airship", "name": "镇海蒸汽飞艇", "branch": "天工空军", "era": 3, "cost": 105, "prereq": ["tech_balloon", "tech_coke_iron"], "effect": "解锁镇海蒸汽飞艇，皇城飞艇塔可起降巡航"},
+    {"id": "tech_steam_engine", "name": "初代蒸汽机与工业革命", "branch": "农工工业", "era": 4, "cost": 140, "prereq": ["tech_coke_iron", "tech_compass_chart"], "effect": "迈入时代Ⅳ大宋工业革命！解锁线列步枪师与蒸汽铁甲舰"},
+    {"id": "tech_steam_armor", "name": "蒸汽装甲战车", "branch": "陆军火器", "era": 4, "cost": 150, "prereq": ["tech_steam_engine", "tech_beiwei_revival"], "effect": "解锁蒸汽装甲侦察营，陆军防御 +20%"},
+    {"id": "tech_submarine", "name": "沧龙水下潜艇", "branch": "造船航海", "era": 4, "cost": 155, "prereq": ["tech_steam_engine"], "effect": "解锁沧龙蒸汽潜艇，海军奇袭 +25%"},
+    {"id": "tech_aviation", "name": "天工航空与载机母舰", "branch": "天工空军", "era": 4, "cost": 180, "prereq": ["tech_steam_engine", "tech_airship"], "effect": "解锁飞鸢双翼机队与鲲鹏载机母舰，海空制霸！"}
   ],
   "policies": [
-    {
-      "id": "pol_cut_redundant",
-      "name": "裁汰冗兵",
-      "branch": "强军尚武",
-      "cost": 25,
-      "effect": "陆军月维持费永久 -15%"
-    },
-    {
-      "id": "pol_mountain_fort",
-      "name": "四川山城防御体系",
-      "branch": "强军尚武",
-      "cost": 40,
-      "effect": "己方堡寨/城池防御永久 +15%"
-    },
-    {
-      "id": "pol_central_bank",
-      "name": "大宋中央银号",
-      "branch": "中兴内政",
-      "cost": 50,
-      "effect": "会子信用自动回升，民间资本增速 +25%"
-    },
-    {
-      "id": "pol_maritime_hub",
-      "name": "海外市舶司网络",
-      "branch": "沧溟海权",
-      "cost": 55,
-      "effect": "海上贸易收益永久 +35%，远洋耗粮减半"
-    }
-  ]
+    {"id": "pol_cut_redundant", "name": "裁汰冗兵", "branch": "强军尚武", "cost": 25, "prereq": [], "effect": "全军月维持费永久 -15%"},
+    {"id": "pol_mountain_fort", "name": "四川山城防御体系", "branch": "强军尚武", "cost": 40, "prereq": ["pol_cut_redundant"], "effect": "己方城池与堡寨防御永久 +20%"},
+    {"id": "pol_central_bank", "name": "大宋中央银号", "branch": "中兴内政", "cost": 45, "prereq": [], "effect": "会子信用每月自动回升 +3，民间繁荣增速 +25%"},
+    {"id": "pol_clean_bureau", "name": "皇城司肃贪法", "branch": "中兴内政", "cost": 50, "prereq": ["pol_central_bank"], "effect": "贪腐自然增长减半，抄家追赃收益 +40%"},
+    {"id": "pol_maritime_hub", "name": "海外市舶司网络", "branch": "沧溟海权", "cost": 55, "prereq": [], "effect": "海上商路收益永久 +35%，港口征船费用 -20%"},
+    {"id": "pol_geology_academy", "name": "天下格物院分馆", "branch": "文治格物", "cost": 55, "prereq": [], "effect": "每月科研点产出 +35%，名臣任太傅效果 +25%"},
+    {"id": "pol_northern_migration", "name": "实边移民垦荒", "branch": "中兴内政", "cost": 65, "prereq": ["pol_central_bank"], "effect": "北方收复名城复苏速度翻倍，粮草月产出 +30%"},
+    {"id": "pol_imperial_guard", "name": "殿前司新军编制", "branch": "强军尚武", "cost": 75, "prereq": ["pol_mountain_fort"], "effect": "新招募部队初始攻防 +12%，军势积累 +25%"},
+    {"id": "pol_open_ocean", "name": "万邦来朝大航海令", "branch": "沧溟海权", "cost": 80, "prereq": ["pol_maritime_hub"], "effect": "外交好感提升，可收服远洋诸国朝贡并获稀有香料银"},
+    {"id": "pol_return_bianjing", "name": "克复神州·还都汴京大典", "branch": "帝国伟业", "cost": 100, "prereq": ["pol_northern_migration"], "effect": "需收复汴京：重建北方新大内皇宫，威望直达顶峰，全帝国税收 +25%！"}
+  ],
+  "city_goods": {
+    "linan": {"good": "江南丝绸·官窑瓷", "value": 95},
+    "quanzhou": {"good": "德化白瓷·海丝香料", "value": 85},
+    "guangzhou": {"good": "岭南番舶奇珍", "value": 80},
+    "xiangyang": {"good": "荆襄战马粮仓", "value": 65},
+    "chengdu": {"good": "蜀锦·井盐", "value": 75},
+    "bianjing": {"good": "中原漕粮·大宋古都", "value": 110},
+    "luoyang": {"good": "河洛精铁·牡丹绢", "value": 85},
+    "taiyuan": {"good": "并州焦煤·精钢矿", "value": 105},
+    "changan": {"good": "关中良马·丝路首站", "value": 90},
+    "dadu": {"good": "燕云煤矿·北疆铁骑", "value": 100},
+    "karakoram": {"good": "漠北战马·毛皮", "value": 80},
+    "samarkand": {"good": "西域琉璃·天马", "value": 90},
+    "baghdad": {"good": "大食星盘·秘银炼金", "value": 100},
+    "cairo": {"good": "尼罗河粮棉·红海香料", "value": 95},
+    "constantinople": {"good": "拜占庭希腊火·紫绸", "value": 105},
+    "venice": {"good": "威尼斯玻璃·银行票据", "value": 95},
+    "paris": {"good": "法兰西铁甲·葡萄酿", "value": 90},
+    "delhi": {"good": "天竺乌兹钢·战象香料", "value": 95},
+    "malacca": {"good": "南洋丁香·黄金航道", "value": 95},
+    "kyoto": {"good": "东瀛精钢刀·白银", "value": 80}
+  }
 }
