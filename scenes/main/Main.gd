@@ -124,7 +124,8 @@ func _build_hud() -> void:
 	# ========================================================================
 	action_menu_panel = PanelContainer.new()
 	action_menu_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	action_menu_panel.offset_left = -410
+	action_menu_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	action_menu_panel.offset_left = -500
 	action_menu_panel.offset_right = -14
 	action_menu_panel.offset_top = 12
 	action_menu_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.07, 0.09, 0.13, 0.90), Color(0.84, 0.68, 0.30), 2, 8))
@@ -248,6 +249,7 @@ func _build_hud() -> void:
 	city_toolbar.offset_top = -46
 	city_toolbar.offset_bottom = -14
 	city_toolbar.visible = true
+	_add_btn(city_toolbar, "🌍 世界战棋(M)", func(): _switch_mode("world"))
 	_add_btn(city_toolbar, "大庆殿", func(): palace_scene.route_to_zone("daqing"))
 	_add_btn(city_toolbar, "和宁门", func(): palace_scene.route_to_zone("hening"))
 	_add_btn(city_toolbar, "御街", func(): palace_scene.route_to_zone("yujie"))
@@ -267,6 +269,7 @@ func _build_hud() -> void:
 	world_toolbar.offset_top = -46
 	world_toolbar.offset_bottom = -14
 	world_toolbar.visible = false
+	_add_btn(world_toolbar, "🏛️ 返回临安(M)", func(): _switch_mode("palace"))
 	_add_btn(world_toolbar, "🎯 下一部队(Tab)", func(): world_map.select_next_ready_unit())
 	_add_btn(world_toolbar, "➕ 放大", func(): world_map.zoom_in())
 	_add_btn(world_toolbar, "➖ 缩小", func(): world_map.zoom_out())
@@ -437,7 +440,7 @@ func _switch_mode(mode: String) -> void:
 	world_battle_hud.visible = (mode == "world")
 	battle_toolbar.visible = (mode == "battle")
 	if in_linan and palace_scene.camera:
-		palace_scene.camera.current = true
+		palace_scene.camera.make_current()
 		if mode == "palace":
 			palace_scene.focus_palace()
 			AudioManager.set_bgm_mode("palace")
@@ -448,9 +451,10 @@ func _switch_mode(mode: String) -> void:
 			palace_scene.focus_panorama()
 			AudioManager.set_bgm_mode("city")
 	elif mode == "world" and world_map.camera:
-		world_map.camera.current = true
+		world_map.camera.make_current()
 		world_map._update_camera()
 		AudioManager.set_bgm_mode("world")
+		EventBus.toast_message.emit("🌍 已切换至【世界战略大地图】— 点击宋军行军攻城，按 Tab 轮切部队，按 M 返回临安")
 	elif mode == "battle":
 		AudioManager.set_bgm_mode("battle")
 	_refresh_hud()
@@ -460,13 +464,17 @@ func _show_dialogue(speaker: String, title: String, text: String, choices: Array
 	dialogue_box.open_conversation(speaker, title, text, choices)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if dialogue_box.visible:
-			dialogue_box.close_dialogue()
-		elif tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible:
-			_close_all_modals()
-		else:
-			if main_menu.visible:
-				main_menu.visible = false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if dialogue_box.visible:
+				dialogue_box.close_dialogue()
+			elif tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible:
+				_close_all_modals()
 			else:
-				main_menu.open_menu(true)
+				if main_menu.visible:
+					main_menu.visible = false
+				else:
+					main_menu.open_menu(true)
+		elif event.keycode == KEY_M:
+			if not dialogue_box.visible and not main_menu.visible:
+				_switch_mode("palace" if current_mode == "world" else "world")
