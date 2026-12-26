@@ -12,9 +12,7 @@ var world_map: Node3D
 var hex_battle: Control
 var hud_layer: CanvasLayer
 var top_label: Label
-var dialog_panel: PanelContainer
-var dialog_portrait: TextureRect
-var dialog_text: Label
+var dialogue_box: Control
 
 var tech_panel: PanelContainer
 var economy_panel: PanelContainer
@@ -127,26 +125,9 @@ func _build_hud() -> void:
 	_add_btn(battle_toolbar, "重置示范战役", func(): hex_battle.setup_xiangyang_campaign())
 	hud_layer.add_child(battle_toolbar)
 
-	# 带 32x32 宋韵像素立绘的底部对话框
-	dialog_panel = PanelContainer.new()
-	dialog_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	dialog_panel.offset_top = -150
-	dialog_panel.visible = false
-	var dh := HBoxContainer.new()
-	dialog_panel.add_child(dh)
-	dialog_portrait = TextureRect.new()
-	dialog_portrait.custom_minimum_size = Vector2(96, 96)
-	dialog_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	dialog_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	dh.add_child(dialog_portrait)
-	var dv := VBoxContainer.new()
-	dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dh.add_child(dv)
-	dialog_text = Label.new()
-	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dv.add_child(dialog_text)
-	_add_btn(dv, "知道了", func(): dialog_panel.visible = false)
-	hud_layer.add_child(dialog_panel)
+	# 宋韵双人立绘对话页面（皇帝 ↔ 名臣/妃嫔/百姓往复对话 + 选项）
+	dialogue_box = load("res://scenes/ui/DialogueBox.gd").new()
+	hud_layer.add_child(dialogue_box)
 
 func _build_modals() -> void:
 	tech_panel = load("res://scenes/ui/TechPolicyPanel.gd").new()
@@ -239,27 +220,16 @@ func _switch_mode(mode: String) -> void:
 	elif mode == "battle":
 		AudioManager.set_bgm_mode("battle")
 
-func _portrait_key_for_speaker(speaker: String) -> String:
-	if "孟珙" in speaker: return "meng"
-	if "秦九韶" in speaker: return "qin"
-	if "文天祥" in speaker: return "wen"
-	if "谢" in speaker: return "xie"
-	if "柳如眉" in speaker: return "liu"
-	if "林挽澜" in speaker: return "lin"
-	if "苏婉儿" in speaker: return "su"
-	if "贾" in speaker: return "jia"
-	return "incognito" if GameState.is_incognito else "emperor"
-
-func _show_dialogue(speaker: String, title: String, text: String, _choices: Array) -> void:
-	dialog_portrait.texture = PixelArtFactory.make_portrait_texture(_portrait_key_for_speaker(speaker))
-	dialog_text.text = "【%s · %s】：\n%s" % [speaker, title, text]
-	dialog_panel.visible = true
+func _show_dialogue(speaker: String, title: String, text: String, choices: Array) -> void:
+	_close_all_modals()
+	dialogue_box.open_conversation(speaker, title, text, choices)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible or dialog_panel.visible:
+		if dialogue_box.visible:
+			dialogue_box.close_dialogue()
+		elif tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible:
 			_close_all_modals()
-			dialog_panel.visible = false
 		else:
 			if main_menu.visible:
 				main_menu.visible = false

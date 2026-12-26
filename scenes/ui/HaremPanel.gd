@@ -81,8 +81,13 @@ func _rebuild_harem() -> void:
 		]
 		row.add_child(info)
 
-		var b_vis := Button.new(); b_vis.text = "临幸雅叙 (+好感/+健康)"
-		b_vis.pressed.connect(func(): GameState.interact_consort(key, "visit"); refresh())
+		var b_vis := Button.new(); b_vis.text = "💬 临幸雅叙 (+好感/+健康)"
+		b_vis.pressed.connect(func():
+			GameState.interact_consort(key, "visit")
+			visible = false
+			var line := "臣妾参见陛下！今日%s清风拂面，特备好龙井与琴瑟，愿为陛下解忧。" % str(c["palace"])
+			EventBus.dialogue_requested.emit(str(c["name"]), "%s · %s" % [str(c["rank"]), str(c["palace"])], line, [])
+		)
 		var b_gift := Button.new(); b_gift.text = "赏赐珍宝 (-100银)"
 		b_gift.pressed.connect(func(): GameState.interact_consort(key, "gift"); refresh())
 		var b_pro := Button.new(); b_pro.text = "晋封位份"

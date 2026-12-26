@@ -601,6 +601,14 @@ func _handle_ground_click(screen_pos: Vector2) -> void:
 	if t <= 0.0:
 		return
 	var hit := orig + dir * t
+	# 直接点击任意历史人物（半径 6.5 内）即可弹出双人立绘对话页面！
+	for item in interactables:
+		var ipos: Vector3 = item["pos"]
+		if Vector2(hit.x - ipos.x, hit.z - ipos.z).length() <= 6.5:
+			var txt: String = item["incog"] if GameState.is_incognito else item["royal"]
+			EventBus.dialogue_requested.emit(item["name"], item["title"], txt, [])
+			route_emperor_to(ipos.x, ipos.z)
+			return
 	route_emperor_to(hit.x, hit.z)
 
 # ============================================================================

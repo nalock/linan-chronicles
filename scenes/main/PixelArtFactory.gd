@@ -1,10 +1,10 @@
 class_name PixelArtFactory
-## 程序化像素精灵与 32×32 宋韵人物半身像生成器（零外部图片依赖，带缓存）
+## 程序化像素精灵与 64×64 宋韵人物半身立绘生成器（零外部图片依赖，带缓存）
 
 static var _portrait_cache: Dictionary = {}
 
 static func make_character_texture(primary: Color, accent: Color, skin: Color = Color(0.95, 0.82, 0.7), hat_color: Color = Color(0.15, 0.12, 0.12)) -> ImageTexture:
-	var img := Image.create(16, 24, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(16, 24, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y in range(2, 6):
 		for x in range(5, 11):
@@ -30,7 +30,7 @@ static func make_character_texture(primary: Color, accent: Color, skin: Color = 
 	return ImageTexture.create_from_image(img)
 
 static func make_tile_texture(base_col: Color, detail_col: Color) -> ImageTexture:
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
 	for y in range(16):
 		for x in range(16):
 			var c := base_col
@@ -41,67 +41,117 @@ static func make_tile_texture(base_col: Color, detail_col: Color) -> ImageTextur
 			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
 
+static func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color) -> void:
+	for y in range(maxi(0, y0), mini(img.get_height(), y0 + h)):
+		for x in range(maxi(0, x0), mini(img.get_width(), x0 + w)):
+			img.set_pixel(x, y, col)
+
 static func make_portrait_texture(key: String) -> ImageTexture:
 	if _portrait_cache.has(key):
 		return _portrait_cache[key]
 
 	var presets: Dictionary = {
-		"emperor": {"bg": Color(0.28, 0.12, 0.10), "robe": Color(0.92, 0.72, 0.16), "acc": Color(0.78, 0.18, 0.16), "hat": Color(0.14, 0.12, 0.12), "style": "crown", "beard": true},
-		"incognito": {"bg": Color(0.12, 0.24, 0.28), "robe": Color(0.24, 0.48, 0.54), "acc": Color(0.90, 0.88, 0.82), "hat": Color(0.18, 0.20, 0.24), "style": "scholar", "beard": false},
-		"meng": {"bg": Color(0.16, 0.22, 0.30), "robe": Color(0.62, 0.68, 0.74), "acc": Color(0.92, 0.74, 0.24), "hat": Color(0.38, 0.42, 0.48), "style": "helm", "beard": true},
-		"qin": {"bg": Color(0.12, 0.26, 0.26), "robe": Color(0.18, 0.38, 0.56), "acc": Color(0.90, 0.86, 0.70), "hat": Color(0.14, 0.14, 0.18), "style": "winged", "beard": true},
-		"wen": {"bg": Color(0.16, 0.24, 0.20), "robe": Color(0.86, 0.86, 0.82), "acc": Color(0.20, 0.42, 0.46), "hat": Color(0.14, 0.14, 0.18), "style": "winged", "beard": false},
-		"xie": {"bg": Color(0.32, 0.12, 0.18), "robe": Color(0.76, 0.18, 0.22), "acc": Color(0.96, 0.78, 0.26), "hat": Color(0.14, 0.12, 0.14), "style": "phoenix", "beard": false},
-		"jia": {"bg": Color(0.30, 0.14, 0.24), "robe": Color(0.82, 0.32, 0.46), "acc": Color(0.96, 0.82, 0.34), "hat": Color(0.16, 0.12, 0.16), "style": "hairpin", "beard": false},
-		"su": {"bg": Color(0.14, 0.26, 0.22), "robe": Color(0.42, 0.72, 0.62), "acc": Color(0.94, 0.86, 0.70), "hat": Color(0.16, 0.14, 0.16), "style": "hairpin", "beard": false},
-		"lin": {"bg": Color(0.10, 0.24, 0.34), "robe": Color(0.20, 0.52, 0.64), "acc": Color(0.88, 0.78, 0.46), "hat": Color(0.14, 0.14, 0.18), "style": "hairpin", "beard": false},
-		"liu": {"bg": Color(0.32, 0.16, 0.22), "robe": Color(0.88, 0.48, 0.60), "acc": Color(0.96, 0.82, 0.32), "hat": Color(0.16, 0.12, 0.16), "style": "hairpin", "beard": false},
-		"foreign": {"bg": Color(0.22, 0.14, 0.32), "robe": Color(0.46, 0.24, 0.64), "acc": Color(0.96, 0.80, 0.28), "hat": Color(0.88, 0.72, 0.24), "style": "phoenix", "beard": false},
+		"emperor": {"bg": Color(0.32, 0.13, 0.11), "bg2": Color(0.20, 0.08, 0.08), "robe": Color(0.92, 0.72, 0.18), "acc": Color(0.76, 0.16, 0.14), "hat": Color(0.14, 0.12, 0.12), "style": "crown", "beard": true, "female": false},
+		"incognito": {"bg": Color(0.12, 0.25, 0.30), "bg2": Color(0.08, 0.16, 0.21), "robe": Color(0.24, 0.48, 0.54), "acc": Color(0.92, 0.90, 0.84), "hat": Color(0.18, 0.20, 0.24), "style": "scholar", "beard": false, "female": false},
+		"meng": {"bg": Color(0.16, 0.22, 0.32), "bg2": Color(0.10, 0.14, 0.22), "robe": Color(0.58, 0.64, 0.72), "acc": Color(0.92, 0.74, 0.24), "hat": Color(0.34, 0.39, 0.46), "style": "helm", "beard": true, "female": false},
+		"qin": {"bg": Color(0.12, 0.26, 0.26), "bg2": Color(0.08, 0.17, 0.18), "robe": Color(0.18, 0.38, 0.56), "acc": Color(0.92, 0.86, 0.68), "hat": Color(0.14, 0.14, 0.18), "style": "winged", "beard": true, "female": false},
+		"wen": {"bg": Color(0.15, 0.24, 0.20), "bg2": Color(0.09, 0.16, 0.14), "robe": Color(0.86, 0.86, 0.82), "acc": Color(0.20, 0.44, 0.48), "hat": Color(0.14, 0.14, 0.18), "style": "winged", "beard": false, "female": false},
+		"xie": {"bg": Color(0.36, 0.13, 0.19), "bg2": Color(0.22, 0.08, 0.12), "robe": Color(0.78, 0.18, 0.22), "acc": Color(0.96, 0.80, 0.28), "hat": Color(0.14, 0.12, 0.14), "style": "phoenix", "beard": false, "female": true},
+		"jia": {"bg": Color(0.32, 0.14, 0.26), "bg2": Color(0.20, 0.09, 0.18), "robe": Color(0.82, 0.32, 0.46), "acc": Color(0.96, 0.82, 0.34), "hat": Color(0.15, 0.12, 0.16), "style": "hairpin", "beard": false, "female": true},
+		"su": {"bg": Color(0.13, 0.28, 0.24), "bg2": Color(0.08, 0.18, 0.16), "robe": Color(0.40, 0.72, 0.62), "acc": Color(0.95, 0.88, 0.72), "hat": Color(0.15, 0.13, 0.15), "style": "hairpin", "beard": false, "female": true},
+		"lin": {"bg": Color(0.10, 0.24, 0.36), "bg2": Color(0.06, 0.15, 0.24), "robe": Color(0.20, 0.52, 0.66), "acc": Color(0.90, 0.78, 0.44), "hat": Color(0.14, 0.14, 0.18), "style": "hairpin", "beard": false, "female": true},
+		"liu": {"bg": Color(0.34, 0.16, 0.22), "bg2": Color(0.22, 0.10, 0.15), "robe": Color(0.88, 0.46, 0.58), "acc": Color(0.96, 0.82, 0.32), "hat": Color(0.16, 0.12, 0.16), "style": "hairpin", "beard": false, "female": true},
+		"foreign": {"bg": Color(0.24, 0.14, 0.34), "bg2": Color(0.15, 0.09, 0.24), "robe": Color(0.48, 0.24, 0.66), "acc": Color(0.96, 0.80, 0.28), "hat": Color(0.88, 0.72, 0.24), "style": "phoenix", "beard": false, "female": true},
 	}
 	var p: Dictionary = presets.get(key, presets["qin"])
-	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
 	var bg: Color = p["bg"]
+	var bg2: Color = p["bg2"]
 	var robe: Color = p["robe"]
+	var robe_d: Color = robe.darkened(0.24)
 	var acc: Color = p["acc"]
 	var hat: Color = p["hat"]
-	var skin := Color(0.94, 0.80, 0.68)
+	var skin := Color(0.95, 0.82, 0.70)
+	var skin_s := Color(0.84, 0.68, 0.56)
 	var style := str(p["style"])
+	var is_fem := bool(p["female"])
+	var gold_frame := Color(0.86, 0.70, 0.32)
 
-	for y in 32:
-		for x in 32:
-			var is_border := (x == 0 or y == 0 or x == 31 or y == 31)
-			img.set_pixel(x, y, Color(0.86, 0.70, 0.30) if is_border else bg)
-	# 袍服肩部与胸襟
-	for y in range(21, 31):
-		for x in range(6, 26):
-			var c := acc if (x == 15 or x == 16 or y == 22) else robe
-			img.set_pixel(x, y, c)
-	# 头部脸庞
-	for y in range(10, 21):
-		for x in range(11, 21):
-			img.set_pixel(x, y, skin)
-	# 眉眼与唇
-	img.set_pixel(13, 14, Color(0.12, 0.12, 0.16)); img.set_pixel(18, 14, Color(0.12, 0.12, 0.16))
-	img.set_pixel(15, 18, Color(0.76, 0.36, 0.34)); img.set_pixel(16, 18, Color(0.76, 0.36, 0.34))
+	# 渐变宋韵底色 + 暗纹回字金框
+	for y in 64:
+		var t := float(y) / 63.0
+		var row_c := bg.lerp(bg2, t)
+		for x in 64:
+			var border := (x <= 1 or y <= 1 or x >= 62 or y >= 62)
+			var inner_b := (x == 3 or y == 3 or x == 60 or y == 60)
+			if border:
+				img.set_pixel(x, y, gold_frame)
+			elif inner_b:
+				img.set_pixel(x, y, gold_frame.darkened(0.35))
+			else:
+				img.set_pixel(x, y, row_c)
+
+	# 颈部与袍服双肩（带交领镶边与胸前纹饰）
+	_fill_rect(img, 27, 38, 10, 6, skin_s)
+	_fill_rect(img, 10, 42, 44, 20, robe)
+	_fill_rect(img, 10, 42, 7, 20, robe_d)
+	_fill_rect(img, 47, 42, 7, 20, robe_d)
+	# 宋式交领与金襟
+	for i in 12:
+		_fill_rect(img, 20 + i, 42 + i, 3, 2, acc)
+		_fill_rect(img, 41 - i, 42 + i, 3, 2, acc)
+	_fill_rect(img, 28, 52, 8, 8, acc)
+
+	# 脸庞与侧影立体明暗
+	_fill_rect(img, 21, 18, 22, 22, skin)
+	_fill_rect(img, 21, 18, 3, 22, skin_s)
+	_fill_rect(img, 40, 20, 3, 20, skin_s)
+	_fill_rect(img, 23, 38, 18, 3, skin_s)
+	# 耳朵
+	_fill_rect(img, 19, 26, 2, 6, skin_s)
+	_fill_rect(img, 43, 26, 2, 6, skin_s)
+
+	# 眉、眼（带高光）、腮红、唇
+	_fill_rect(img, 24, 24, 5, 1, Color(0.16, 0.14, 0.15))
+	_fill_rect(img, 35, 24, 5, 1, Color(0.16, 0.14, 0.15))
+	_fill_rect(img, 25, 27, 4, 3, Color(0.10, 0.10, 0.14))
+	_fill_rect(img, 35, 27, 4, 3, Color(0.10, 0.10, 0.14))
+	img.set_pixel(26, 27, Color(0.95, 0.96, 1.0))
+	img.set_pixel(36, 27, Color(0.95, 0.96, 1.0))
+	if is_fem:
+		_fill_rect(img, 23, 31, 4, 2, Color(0.94, 0.64, 0.64))
+		_fill_rect(img, 37, 31, 4, 2, Color(0.94, 0.64, 0.64))
+		_fill_rect(img, 29, 34, 6, 2, Color(0.84, 0.24, 0.28))
+	else:
+		_fill_rect(img, 29, 34, 6, 2, Color(0.72, 0.42, 0.38))
 	if bool(p["beard"]):
-		for x in range(13, 19):
-			img.set_pixel(x, 19, Color(0.18, 0.16, 0.16))
-			img.set_pixel(x, 20, Color(0.18, 0.16, 0.16))
-	# 冠帽与发髻
-	for y in range(5, 11):
-		for x in range(10, 22):
-			img.set_pixel(x, y, hat)
+		_fill_rect(img, 26, 36, 12, 3, Color(0.18, 0.16, 0.16))
+		_fill_rect(img, 28, 39, 8, 4, Color(0.16, 0.14, 0.14))
+
+	# 冠帽 / 发髻 / 展脚幞头 / 凤冠 / 战盔
+	_fill_rect(img, 20, 10, 24, 10, hat)
+	_fill_rect(img, 19, 16, 3, 10, hat)
+	_fill_rect(img, 42, 16, 3, 10, hat)
 	if style == "crown" or style == "winged":
-		for x in range(3, 29):
-			img.set_pixel(x, 7, acc if style == "crown" else hat)
-	if style == "crown" or style == "phoenix":
-		for x in range(12, 20):
-			img.set_pixel(x, 5, acc)
-		img.set_pixel(15, 4, acc); img.set_pixel(16, 4, acc)
-	if style == "hairpin" or style == "phoenix":
-		for y in range(11, 18):
-			img.set_pixel(10, y, hat); img.set_pixel(21, y, hat)
-		img.set_pixel(9, 7, acc); img.set_pixel(22, 7, acc)
+		_fill_rect(img, 5, 13, 54, 3, acc if style == "crown" else hat)
+		_fill_rect(img, 24, 7, 16, 4, acc if style == "crown" else hat)
+	if style == "helm":
+		_fill_rect(img, 18, 12, 28, 8, hat)
+		_fill_rect(img, 29, 5, 6, 8, acc)
+		_fill_rect(img, 17, 18, 4, 14, hat.darkened(0.2))
+		_fill_rect(img, 43, 18, 4, 14, hat.darkened(0.2))
+	if style == "phoenix":
+		_fill_rect(img, 22, 6, 20, 5, acc)
+		_fill_rect(img, 28, 4, 8, 3, Color(0.95, 0.24, 0.24))
+		_fill_rect(img, 17, 18, 4, 22, hat)
+		_fill_rect(img, 43, 18, 4, 22, hat)
+		_fill_rect(img, 16, 15, 3, 3, acc)
+		_fill_rect(img, 45, 15, 3, 3, acc)
+	elif style == "hairpin":
+		_fill_rect(img, 24, 7, 16, 4, hat)
+		_fill_rect(img, 17, 18, 4, 22, hat)
+		_fill_rect(img, 43, 18, 4, 22, hat)
+		_fill_rect(img, 15, 12, 34, 2, acc)
 
 	var tex := ImageTexture.create_from_image(img)
 	_portrait_cache[key] = tex
