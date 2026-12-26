@@ -21,7 +21,7 @@ var _smoke_items: Array = []   # [{origin: Vector3, phase, speed, is_beacon}]
 var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
-func setup(hex_grid: Array, cities: Array, routes: Array, hex_to_world_cb: Callable) -> void:
+func setup(hex_grid: Array, cities: Array, routes: Array, hex_to_world_cb: Callable, computed_paths: Array = []) -> void:
 	_rng.seed = 12340520
 	var city_set := {}
 	var by_id := {}
@@ -87,21 +87,48 @@ func setup(hex_grid: Array, cities: Array, routes: Array, hex_to_world_cb: Calla
 		var p: Vector2i = plain_hexes[_rng.randi() % plain_hexes.size()]
 		try_spawn.call(p.x, p.y, "buffalo", 2 + (_rng.randi() % 2))
 
-	# 2. 丝路骆驼商队 & 海丝远洋福船
-	for rt in routes:
-		if not by_id.has(rt[0]) or not by_id.has(rt[1]): continue
-		var ca = by_id[rt[0]]; var cb = by_id[rt[1]]
-		var pa: Vector3 = hex_to_world_cb.call(int(ca["q"]), int(ca["r"]))
-		var pb: Vector3 = hex_to_world_cb.call(int(cb["q"]), int(cb["r"]))
-		var d := pa.distance_to(pb)
-		if d < 2.2: continue
-		if rt[2] == "sea":
-			_ship_items.append({ "a": pa, "b": pb, "dist": d, "speed": _rng.randf_range(0.65, 1.05), "phase": _rng.randf() * 2.0, "scale": 1.15 if ca["tier"] == "T4" else 0.90 })
-		elif d > 3.2:
-			var c_phase := _rng.randf() * 2.0
-			var c_spd := _rng.randf_range(0.32, 0.52)
-			for k in range(3):
-				_camel_items.append({ "a": pa, "b": pb, "dist": d, "speed": c_spd, "phase": c_phase, "offset": float(k) * 0.28 })
+	# 2. 丝路骆驼商队 & 海丝远洋福船（严格沿 A* 平滑官道与海上航道运动，绝不穿陆直行）
+	if not computed_paths.is_empty():
+		for cp_entry in computed_paths:
+			var pts: Array = cp_entry.get("pts", [])
+			if pts.size() < 2:
+				continue
+			var meta: Dictionary = _build_polyline_meta(pts)
+			var total_d: float = float(meta["total_len"])
+			if total_d < 2.0:
+				continue
+			var is_sea: bool = bool(cp_entry.get("is_sea", false))
+			if is_sea:
+				var sc_ship: float = 1.15 if str(cp_entry.get("tier", "")) == "T4" else 0.90
+				_ship_items.append({
+					"pts": pts, "cum": meta["cum"], "dist": total_d,
+					"speed": _rng.randf_range(0.65, 1.05), "phase": _rng.randf() * 2.0, "scale": sc_ship
+				})
+			elif total_d > 3.2:
+				var c_phase: float = _rng.randf() * 2.0
+				var c_spd: float = _rng.randf_range(0.32, 0.52)
+				for k in range(3):
+					_camel_items.append({
+						"pts": pts, "cum": meta["cum"], "dist": total_d,
+						"speed": c_spd, "phase": c_phase, "offset": float(k) * 0.28
+					})
+	else:
+		for rt in routes:
+			if not by_id.has(rt[0]) or not by_id.has(rt[1]): continue
+			var ca = by_id[rt[0]]; var cb = by_id[rt[1]]
+			var pa: Vector3 = hex_to_world_cb.call(int(ca["q"]), int(ca["r"]))
+			var pb: Vector3 = hex_to_world_cb.call(int(cb["q"]), int(cb["r"]))
+			var d := pa.distance_to(pb)
+			if d < 2.2: continue
+			var pts_fb: Array = [pa, pb]
+			var meta_fb: Dictionary = _build_polyline_meta(pts_fb)
+			if rt[2] == "sea":
+				_ship_items.append({ "pts": pts_fb, "cum": meta_fb["cum"], "dist": d, "speed": _rng.randf_range(0.65, 1.05), "phase": _rng.randf() * 2.0, "scale": 1.15 if ca["tier"] == "T4" else 0.90 })
+			elif d > 3.2:
+				var c_phase := _rng.randf() * 2.0
+				var c_spd := _rng.randf_range(0.32, 0.52)
+				for k in range(3):
+					_camel_items.append({ "pts": pts_fb, "cum": meta_fb["cum"], "dist": d, "speed": c_spd, "phase": c_phase, "offset": float(k) * 0.28 })
 
 	# 3. 高空盘旋飞鸟（白鹤 / 漠北苍鹰 / 海鸥）
 	var bird_spots := [
@@ -261,6 +288,36 @@ func _build_smoke_mesh() -> Mesh:
 	sp.rings = 4
 	return sp
 
+func _build_polyline_meta(pts: Array) -> Dictionary:
+	var cum: Array[float] = [0.0]
+	var total: float = 0.0
+	for i: int in range(1, pts.size()):
+		var p0: Vector3 = pts[i - 1]
+		var p1: Vector3 = pts[i]
+		total += p0.distance_to(p1)
+		cum.append(total)
+	return {"cum": cum, "total_len": total}
+
+func _sample_polyline(pts: Array, cum: Array, total_len: float, dist_along: float) -> Dictionary:
+	var target: float = clampf(dist_along, 0.0, total_len)
+	var n: int = pts.size()
+	if n < 2:
+		return {"pos": Vector3.ZERO, "dir": Vector3.RIGHT}
+	for i: int in range(n - 1):
+		var d0: float = float(cum[i])
+		var d1: float = float(cum[i + 1])
+		if target <= d1 or i == n - 2:
+			var seg_len: float = maxf(0.0001, d1 - d0)
+			var frac: float = clampf((target - d0) / seg_len, 0.0, 1.0)
+			var p0: Vector3 = pts[i]
+			var p1: Vector3 = pts[i + 1]
+			var dv: Vector3 = p1 - p0
+			if dv.length_squared() < 1e-6:
+				dv = Vector3.RIGHT
+			return {"pos": p0.lerp(p1, frac), "dir": dv}
+	var last_p: Vector3 = pts[n - 1]
+	return {"pos": last_p, "dir": Vector3.RIGHT}
+
 func _process(delta: float) -> void:
 	if not visible: return
 	_time += delta
@@ -269,31 +326,35 @@ func _process(delta: float) -> void:
 	_update_herd_mm(_horses_mm, _horse_items, true)
 	_update_herd_mm(_cattle_mm, _cattle_items, false)
 
-	# 更新丝路骆驼商队
+	# 更新丝路骆驼商队（沿弯曲官道行进）
 	if _camels_mm:
 		for i in range(_camel_items.size()):
-			var it = _camel_items[i]
-			var cyc: float = fposmod(_time * float(it["speed"]) / maxf(1.0, float(it["dist"])) + float(it["phase"]) - float(it["offset"]) / maxf(1.0, float(it["dist"])), 2.0)
-			var f := cyc if cyc <= 1.0 else (2.0 - cyc)
-			var dir := 1.0 if cyc <= 1.0 else -1.0
-			var pos: Vector3 = it["a"].lerp(it["b"], f)
+			var it: Dictionary = _camel_items[i]
+			var dist_tot: float = maxf(1.0, float(it["dist"]))
+			var cyc: float = fposmod(_time * float(it["speed"]) / dist_tot + float(it["phase"]) - float(it["offset"]) / dist_tot, 2.0)
+			var f: float = cyc if cyc <= 1.0 else (2.0 - cyc)
+			var dir_sign: float = 1.0 if cyc <= 1.0 else -1.0
+			var sample: Dictionary = _sample_polyline(it["pts"], it["cum"], dist_tot, f * dist_tot)
+			var pos: Vector3 = sample["pos"]
 			pos.y += absf(sin(_time * 6.0 + float(i))) * 0.025
-			var dv: Vector3 = (it["b"] - it["a"]) * dir
-			var yaw := atan2(-dv.z, dv.x)
+			var dv: Vector3 = (sample["dir"] as Vector3) * dir_sign
+			var yaw: float = atan2(-dv.z, dv.x)
 			_camels_mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw), pos))
 
-	# 更新海丝远洋福船（含波浪轻摇）
+	# 更新海丝远洋福船（严格沿海上航道蜿蜒航行，含波浪轻摇）
 	if _ships_mm:
 		for i in range(_ship_items.size()):
-			var sp = _ship_items[i]
-			var cyc: float = fposmod(_time * float(sp["speed"]) / maxf(1.0, float(sp["dist"])) + float(sp["phase"]), 2.0)
-			var f := cyc if cyc <= 1.0 else (2.0 - cyc)
-			var dir := 1.0 if cyc <= 1.0 else -1.0
-			var pos: Vector3 = sp["a"].lerp(sp["b"], f)
+			var sp: Dictionary = _ship_items[i]
+			var dist_tot: float = maxf(1.0, float(sp["dist"]))
+			var cyc: float = fposmod(_time * float(sp["speed"]) / dist_tot + float(sp["phase"]), 2.0)
+			var f: float = cyc if cyc <= 1.0 else (2.0 - cyc)
+			var dir_sign: float = 1.0 if cyc <= 1.0 else -1.0
+			var sample: Dictionary = _sample_polyline(sp["pts"], sp["cum"], dist_tot, f * dist_tot)
+			var pos: Vector3 = sample["pos"]
 			pos.y += sin(_time * 3.0 + float(i) * 1.7) * 0.03
-			var dv: Vector3 = (sp["b"] - sp["a"]) * dir
-			var yaw := atan2(-dv.z, dv.x)
-			var sc: float = sp["scale"]
+			var dv: Vector3 = (sample["dir"] as Vector3) * dir_sign
+			var yaw: float = atan2(-dv.z, dv.x)
+			var sc: float = float(sp["scale"])
 			_ships_mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), pos))
 
 	# 更新高空盘旋飞鸟（V 编队 + 上下振翅律动）

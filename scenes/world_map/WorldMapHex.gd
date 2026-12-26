@@ -27,6 +27,7 @@ var cities: Array = []
 var city_by_id: Dictionary = {}
 var city_by_hex: Dictionary = {}
 var routes: Array = []
+var computed_route_paths: Array[Dictionary] = []
 var geo_features: Array = []
 var city_nodes: Dictionary = {}
 var city_labels: Dictionary = {}
@@ -136,7 +137,7 @@ func _load_data() -> void:
 func _build_living_world() -> void:
 	living_world = LivingWorld3D.new()
 	add_child(living_world)
-	living_world.setup(hex_grid, cities, routes, hex_to_world)
+	living_world.setup(hex_grid, cities, routes, hex_to_world, computed_route_paths)
 
 func _setup_lighting_and_camera() -> void:
 	var env := Environment.new()
@@ -537,6 +538,7 @@ func _append_ribbon(st: SurfaceTool, pts: Array[Vector3], half_w: float, y_off: 
 		st.add_vertex(v0); st.add_vertex(v3); st.add_vertex(v2)
 
 func _build_3d_routes() -> void:
+	computed_route_paths.clear()
 	var st_land := SurfaceTool.new()
 	st_land.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var st_sea := SurfaceTool.new()
@@ -559,6 +561,11 @@ func _build_3d_routes() -> void:
 		for hp in hpath:
 			wpts.append(hex_to_world(hp.x, hp.y))
 		var smooth: Array[Vector3] = _smooth_road_points(wpts)
+		computed_route_paths.append({
+			"is_sea": is_sea,
+			"pts": smooth,
+			"tier": str(ca.get("tier", "T2")),
+		})
 		if not is_sea:
 			# 宋代官道：深褐石砌路基 + 暖石黄土主路面（顺应地形山谷蜿蜒）
 			_append_ribbon(st_land, smooth, 0.115, 0.044, curb_col, false)
