@@ -1,12 +1,15 @@
 extends Node3D
-## 《临安风云：山河与沧溟》HD-2D 3D 大舆图 × 陆海空六角格战略战棋核心引擎（Godot 4 完整可玩版）
-## 模块 A1-A5 全实装：
-## - 78 座精雕 3D 历史名城 + 48 块 PBR 地形沙盘 + 活态生态 + 24 大高精雕塑 3D 兵模
-## - A1: 选中宋军 3D 军团高亮 BFS 可行军六角格（陆/海/空通行与地形消耗）与射程内敌标
-## - A2: 陆海空战斗结算（射程、反击、地形防御、补给线回血、攻城耐久与破城换旗）
-## - A3: 点击宋城征兵（直接生成 3D 军团）、老兵跨时代一键换装升级 3D 兵模
-## - A4: 敌方势力战略 AI（蒙古南下/异域巡防）与多国外交（宣战/议和/结盟/纳贡）
-## - A5: 攻克汴京/太原/海外都城触发北方收复、尤里卡与战后异域后宫事件
+## 《临安风云：山河与沧溟》HD-2D 3D 大舆图 × 陆海空六角格战略战棋核心引擎（Godot 4.8 深度战棋版）
+## 完整实装：
+## - A1: 选中宋军 3D 军团 BFS 高亮可行军格与射程敌标，支持【先移动后攻击】、平滑沿路行军动画与撤回行军
+## - A2: 完整兵种克制（步克骑/骑克远/炮克城/潜克舰/空制陆）、地形防御加成、补给线断粮判定、3D 弹道炮火爆炸与飘字伤害
+## - A3: 城池征兵、老兵跨时代 3D 换装升级、就地休整补员
+## - A4: 敌方多格 BFS 战略 AI（蒙古南下围攻襄阳/两淮、多国外交、敌都增援）与 Tab 快速轮切未行动部队
+## - A5: 破城换旗与北方光复/尤里卡/异域后宫战后事件触发
+
+signal unit_selected(unit_info: Dictionary)
+signal unit_deselected()
+signal combat_logged(entry: String)
 
 const BOARD_W := 325.2
 const BOARD_D := 117.25
@@ -19,7 +22,7 @@ var rows: int = 100
 var factions: Dictionary = {}
 var cities: Array = []
 var city_by_id: Dictionary = {}
-var city_by_hex: Dictionary = {} # "q,r" -> city dict
+var city_by_hex: Dictionary = {}
 var routes: Array = []
 var geo_features: Array = []
 var city_nodes: Dictionary = {}
@@ -57,17 +60,34 @@ var hex_grid: Array = []
 var living_world: LivingWorld3D
 var units_root: Node3D
 var unit_mesh_cache: Dictionary = {}
-var unit_records: Array[Dictionary] = [] # 动态战棋单位数组
+var unit_records: Array[Dictionary] = []
 var _unit_time: float = 0.0
 
-# 战棋选中与高亮状态
+# 战棋选中、BFS 路径、撤回状态与 3D 特效池
 var selected_unit_idx: int = -1
-var reachable_hexes: Dictionary = {} # "q,r" -> Vector2i(q, r)
-var attackable_hexes: Dictionary = {} # "q,r" -> Vector2i(q, r)
+var reachable_hexes: Dictionary = {} # "q,r" -> Vector2i
+var reachable_parent: Dictionary = {} # "q,r" -> parent "q,r"
+var attackable_hexes: Dictionary = {} # "q,r" -> Vector2i
+var _undo_origin: Vector2i = Vector2i(-1, -1)
+var _can_undo_move: bool = false
+
 var highlight_root: Node3D
+var vfx_root: Node3D
 var _move_mat: StandardMaterial3D
 var _atk_mat: StandardMaterial3D
 var _sel_mat: StandardMaterial3D
+var _proj_mat: StandardMaterial3D
+var _boom_mat: StandardMaterial3D
+
+var _march_anims: Array[Dictionary] = []
+var _projectiles: Array[Dictionary] = []
+var _explosions: Array[Dictionary] = []
+var _float_texts: Array[Dictionary] = []
+
+const TERRAIN_NAMES := {
+	0: "深海", 1: "近海/大江", 2: "荒漠", 3: "平原", 4: "草原",
+	5: "丘陵", 6: "密林", 7: "峻岭", 8: "雪峰", 9: "湿地", 10: "农田", 11: "城池"
+}
 
 func _ready() -> void:
 	_load_data()
@@ -75,7 +95,7 @@ func _ready() -> void:
 	_setup_lighting_and_camera()
 	_build_crisp_pixel_hex_board()
 	_build_all_3d_cities()
-	_init_highlight_materials()
+	_init_highlight_and_vfx()
 	_build_all_3d_units()
 	_build_3d_routes()
 	_build_geo_labels()
@@ -100,7 +120,6 @@ func _load_data() -> void:
 		if typeof(gp) == TYPE_DICTIONARY:
 			geo_features = gp.get("features", [])
 
-	# 初始化城市归属与城防血量
 	for c in cities:
 		var cid := str(c.get("id", ""))
 		var city_owner := str(GameState.city_owners.get(cid, str(c.get("faction", "song"))))
@@ -129,7 +148,7 @@ func _setup_lighting_and_camera() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	world_env = WorldEnvironment.new()
 	_cached_env = env
-	world_env.environment = null # 默认隐藏，切入世界舆图时由 Main.gd 激活
+	world_env.environment = null
 	add_child(world_env)
 
 	sun_light = DirectionalLight3D.new()
@@ -141,7 +160,7 @@ func _setup_lighting_and_camera() -> void:
 	add_child(sun_light)
 
 	cam_pivot = Node3D.new()
-	cam_pivot.position = hex_to_world(133, 33) # 默认聚焦临安
+	cam_pivot.position = hex_to_world(128, 32) # 默认聚焦襄阳—临安中原前线
 	add_child(cam_pivot)
 
 	camera = Camera3D.new()
@@ -172,21 +191,44 @@ func focus_world_overview() -> void:
 	cam_dist = 155.0
 	_update_camera()
 
-func _init_highlight_materials() -> void:
+func focus_on_hex(q: int, r: int) -> void:
+	cam_pivot.position = hex_to_world(q, r)
+	cam_dist = clampf(cam_dist, 18.0, 42.0)
+	_update_camera()
+
+func _init_highlight_and_vfx() -> void:
 	highlight_root = Node3D.new()
 	add_child(highlight_root)
+	vfx_root = Node3D.new()
+	add_child(vfx_root)
+
 	_move_mat = StandardMaterial3D.new()
-	_move_mat.albedo_color = Color(0.25, 0.88, 0.95, 0.52)
+	_move_mat.albedo_color = Color(0.24, 0.90, 0.96, 0.54)
 	_move_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_move_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
 	_atk_mat = StandardMaterial3D.new()
-	_atk_mat.albedo_color = Color(0.98, 0.24, 0.22, 0.64)
+	_atk_mat.albedo_color = Color(0.98, 0.24, 0.20, 0.68)
 	_atk_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_atk_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
 	_sel_mat = StandardMaterial3D.new()
-	_sel_mat.albedo_color = Color(1.0, 0.86, 0.22, 0.78)
+	_sel_mat.albedo_color = Color(1.0, 0.86, 0.22, 0.82)
 	_sel_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_sel_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_proj_mat = StandardMaterial3D.new()
+	_proj_mat.albedo_color = Color(1.0, 0.82, 0.24)
+	_proj_mat.emission_enabled = true
+	_proj_mat.emission = Color(1.0, 0.52, 0.12)
+	_proj_mat.emission_energy_multiplier = 2.8
+
+	_boom_mat = StandardMaterial3D.new()
+	_boom_mat.albedo_color = Color(1.0, 0.45, 0.14, 0.85)
+	_boom_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_boom_mat.emission_enabled = true
+	_boom_mat.emission = Color(1.0, 0.62, 0.18)
+	_boom_mat.emission_energy_multiplier = 3.2
 
 func cycle_lighting() -> void:
 	light_mode = (light_mode + 1) % 3
@@ -195,7 +237,7 @@ func cycle_lighting() -> void:
 		return
 	var glow_mat: StandardMaterial3D = shared_mats[CityLandmarkBuilder.BUCKET_GLOW]
 	if light_mode == 0:
-		sun_light.rotation_degrees = Vector3(-48, 34, 0)
+		sun_light.rotation_degrees = Vector3(-52, 30, 0)
 		sun_light.light_color = Color(1.0, 0.94, 0.82)
 		sun_light.light_energy = 1.45
 		env.ambient_light_color = Color(0.78, 0.84, 0.92)
@@ -269,11 +311,20 @@ func get_terrain_id(q: int, r: int) -> int:
 		var s := str(row_v)
 		if q < 0 or q >= s.length():
 			return 0
-		var ch := s[q]
+		var ch: String = s[q]
 		return int(ch.hex_to_int())
 	if typeof(row_v) == TYPE_ARRAY and q >= 0 and q < row_v.size():
 		return int(row_v[q])
 	return 0
+
+func get_terrain_name(q: int, r: int) -> String:
+	if city_by_hex.has("%d,%d" % [q, r]):
+		return "城池（防+25%）"
+	var tid := get_terrain_id(q, r)
+	var base := str(TERRAIN_NAMES.get(tid, "平原"))
+	if tid == 7 or tid == 8: return base + "（防+30%）"
+	if tid == 5 or tid == 6: return base + "（防+15%）"
+	return base
 
 func _is_water_tid(tid: int) -> bool:
 	return tid == 0 or tid == 1
@@ -287,10 +338,9 @@ func _move_cost(domain: String, q: int, r: int) -> int:
 		if is_w or city_by_hex.has("%d,%d" % [q, r]):
 			return 1
 		return 99
-	# land
 	if is_w:
 		return 99
-	if tid == 7 or tid == 8: # 山脉/雪峰
+	if tid == 7 or tid == 8:
 		return 2
 	return 1
 
@@ -396,7 +446,7 @@ func _build_geo_labels() -> void:
 		geo_root.add_child(lbl)
 
 # ============================================================================
-# 3D 战棋军团生成、招募、跨时代升级与状态同步
+# 3D 战棋军团生成、补给判定、招募与换装升级
 # ============================================================================
 func _get_unit_mesh(uid: String, dom: String, col_hex: String) -> ArrayMesh:
 	var key := uid + "_" + col_hex
@@ -443,7 +493,9 @@ func _spawn_unit_record(u_data: Dictionary) -> Dictionary:
 		"atk": int(udef.get("atk", 42)), "def": int(udef.get("def", 30)),
 		"mp": int(udef.get("mp", 4)), "rng": int(udef.get("rng", 1)),
 		"siege_bonus": float(udef.get("siege_bonus", 1.0)),
+		"moved": bool(u_data.get("acted", false)),
 		"acted": bool(u_data.get("acted", false)),
+		"supplied": true,
 		"root": root, "mi": mi, "lbl": lbl,
 		"phase": float(unit_records.size()) * 0.9,
 	}
@@ -456,12 +508,33 @@ func _refresh_unit_label(rec: Dictionary) -> void:
 	var dom := str(rec["domain"])
 	var icon := "⚓" if dom == "sea" else ("🎈" if dom == "air" else "⚔️")
 	var short_name := str(rec["name"]).split("·")[0]
-	var act_mark := "✓" if bool(rec["acted"]) else ""
-	lbl.text = "%s%s(%d)%s" % [icon, short_name, int(rec["hp"]), act_mark]
+	var sup_mark := "" if bool(rec.get("supplied", true)) else "⚠️"
+	var act_mark := "✓" if bool(rec["acted"]) else ("·" if bool(rec.get("moved", false)) else "")
+	lbl.text = "%s%s%s(%d)%s" % [icon, sup_mark, short_name, int(rec["hp"]), act_mark]
 	if str(rec["faction"]) == "song":
-		lbl.modulate = Color(0.65, 0.65, 0.65) if bool(rec["acted"]) else Color(1.0, 0.95, 0.62)
+		lbl.modulate = Color(0.62, 0.62, 0.65) if bool(rec["acted"]) else Color(1.0, 0.95, 0.58)
 	else:
-		lbl.modulate = Color(1.0, 0.68, 0.62)
+		lbl.modulate = Color(1.0, 0.66, 0.60)
+
+func _recompute_supply() -> void:
+	var supply_hexes: Array[Vector2i] = []
+	for c in cities:
+		if str(c["owner"]) == "song":
+			supply_hexes.append(Vector2i(int(c["q"]), int(c["r"])))
+	for u in unit_records:
+		if str(u["faction"]) == "song" and str(u["id"]) == "song_supply":
+			supply_hexes.append(Vector2i(int(u["q"]), int(u["r"])))
+	for u in unit_records:
+		if str(u["faction"]) != "song":
+			u["supplied"] = true
+			continue
+		var ok := false
+		for sh in supply_hexes:
+			if hex_distance(int(u["q"]), int(u["r"]), sh.x, sh.y) <= 5:
+				ok = true
+				break
+		u["supplied"] = ok
+		_refresh_unit_label(u)
 
 func _build_all_3d_units() -> void:
 	if units_root != null:
@@ -481,6 +554,7 @@ func _build_all_3d_units() -> void:
 			var copy: Dictionary = u.duplicate()
 			copy["faction"] = fac
 			_spawn_unit_record(copy)
+	_recompute_supply()
 	_sync_units_to_gamestate()
 
 func _sync_units_to_gamestate() -> void:
@@ -502,8 +576,7 @@ func recruit_unit_at_city(city_id: String, unit_id: String) -> bool:
 	var udef: Dictionary = GameState.game_data.get("units", {}).get(unit_id, {})
 	if udef.is_empty():
 		return false
-	var req_tech := str(udef.get("req_tech", ""))
-	if not GameState.has_tech(req_tech):
+	if not GameState.has_tech(str(udef.get("req_tech", ""))):
 		EventBus.toast_message.emit("尚未研发前置科技，无法招募【%s】！" % udef["name"])
 		return false
 	var cost_s := int(udef.get("cost_silver", 150))
@@ -517,7 +590,6 @@ func recruit_unit_at_city(city_id: String, unit_id: String) -> bool:
 		EventBus.toast_message.emit("资源不足（需银%d 铁%d 煤%d 木%d 马%d）！" % [cost_s, cost_i, cost_c, cost_t, cost_h])
 		return false
 
-	# 寻找城池或相邻合法空六角格放置新军团
 	var dom := str(udef.get("domain", "land"))
 	var cq := int(c["q"]); var cr := int(c["r"])
 	var spawn_hex := Vector2i(-1, -1)
@@ -548,11 +620,17 @@ func recruit_unit_at_city(city_id: String, unit_id: String) -> bool:
 	if GameState.has_policy("pol_imperial_guard"):
 		rec["atk"] = int(float(rec["atk"]) * 1.12)
 		rec["def"] = int(float(rec["def"]) * 1.12)
+	_recompute_supply()
 	_sync_units_to_gamestate()
 	EventBus.sound_requested.emit("drum")
-	EventBus.toast_message.emit("⚔️ 【%s】已成功招募新军：%s！" % [c["name"], udef["name"]])
+	var log_msg := "⚔️ 【%s】新募军团：%s 部署就绪！" % [c["name"], udef["name"]]
+	combat_logged.emit(log_msg)
+	EventBus.toast_message.emit(log_msg)
 	EventBus.state_changed.emit()
 	return true
+
+func upgrade_selected_unit() -> bool:
+	return upgrade_unit_at_index(selected_unit_idx)
 
 func upgrade_unit_at_index(idx: int) -> bool:
 	if idx < 0 or idx >= unit_records.size():
@@ -567,7 +645,7 @@ func upgrade_unit_at_index(idx: int) -> bool:
 		return false
 	var ndef: Dictionary = GameState.game_data.get("units", {}).get(target_id, {})
 	if not GameState.has_tech(str(ndef.get("req_tech", ""))):
-		EventBus.toast_message.emit("需先在科技树解锁【%s】对应的前置科技！" % ndef.get("name", target_id))
+		EventBus.toast_message.emit("需先在双树科技解锁【%s】对应的前置科技！" % ndef.get("name", target_id))
 		return false
 	if GameState.silver < 180:
 		EventBus.toast_message.emit("换装升级需要实银 180 贯！")
@@ -586,12 +664,77 @@ func upgrade_unit_at_index(idx: int) -> bool:
 	_refresh_unit_label(rec)
 	_sync_units_to_gamestate()
 	EventBus.sound_requested.emit("fanfare")
+	_spawn_float_text(hex_to_world(int(rec["q"]), int(rec["r"])), "⬆️ 换装升级！", Color(1.0, 0.90, 0.35))
+	combat_logged.emit("⬆️ 【%s】完成跨时代换装！" % ndef["name"])
 	EventBus.toast_message.emit("⬆️ 换装成功！已升级为新时代 3D 兵模【%s】！" % ndef["name"])
 	EventBus.state_changed.emit()
+	_emit_selected_info()
 	return true
 
+func resupply_selected_unit() -> void:
+	if selected_unit_idx < 0 or selected_unit_idx >= unit_records.size():
+		return
+	var rec: Dictionary = unit_records[selected_unit_idx]
+	if bool(rec["acted"]):
+		EventBus.toast_message.emit("该部队本回合已行动完毕！")
+		return
+	if int(rec["hp"]) >= int(rec["max_hp"]):
+		EventBus.toast_message.emit("该部队兵力已满编！")
+		return
+	if GameState.silver < 60:
+		EventBus.toast_message.emit("实银不足 60 贯，无法就地补员！")
+		return
+	GameState.silver -= 60
+	var heal := mini(30, int(rec["max_hp"]) - int(rec["hp"]))
+	rec["hp"] = int(rec["hp"]) + heal
+	rec["moved"] = true
+	rec["acted"] = true
+	_refresh_unit_label(rec)
+	_sync_units_to_gamestate()
+	_spawn_float_text(hex_to_world(int(rec["q"]), int(rec["r"])), "+%d 补员" % heal, Color(0.45, 0.98, 0.58))
+	combat_logged.emit("🏥 【%s】就地休整补员 +%d 兵力" % [rec["name"], heal])
+	EventBus.sound_requested.emit("coin")
+	EventBus.state_changed.emit()
+	_clear_highlights()
+
+func undo_selected_move() -> void:
+	if not _can_undo_move or selected_unit_idx < 0 or selected_unit_idx >= unit_records.size():
+		return
+	var u: Dictionary = unit_records[selected_unit_idx]
+	u["q"] = _undo_origin.x
+	u["r"] = _undo_origin.y
+	u["moved"] = false
+	(u["root"] as Node3D).position = hex_to_world(_undo_origin.x, _undo_origin.y)
+	_can_undo_move = false
+	_recompute_supply()
+	_sync_units_to_gamestate()
+	_select_unit(selected_unit_idx)
+	EventBus.toast_message.emit("↩️ 已撤回【%s】行军" % u["name"])
+
+func wait_selected_unit() -> void:
+	if selected_unit_idx < 0 or selected_unit_idx >= unit_records.size():
+		return
+	var u: Dictionary = unit_records[selected_unit_idx]
+	u["moved"] = true
+	u["acted"] = true
+	_refresh_unit_label(u)
+	_sync_units_to_gamestate()
+	_clear_highlights()
+
+func select_next_ready_unit() -> void:
+	var start := selected_unit_idx + 1
+	var total := unit_records.size()
+	for offset in total:
+		var i := (start + offset) % total
+		var u: Dictionary = unit_records[i]
+		if str(u["faction"]) == "song" and not bool(u["acted"]):
+			_select_unit(i)
+			focus_on_hex(int(u["q"]), int(u["r"]))
+			return
+	EventBus.toast_message.emit("✅ 所有大宋军团本回合均已行动完毕，可点击右下角【结束战略回合】！")
+
 # ============================================================================
-# A1 / A2: 选中、BFS 寻路范围、战斗与攻城占领
+# A1 / A2: 选中、BFS 路径、先移后攻、兵种克制与 3D 战斗特效
 # ============================================================================
 func _unit_index_at(q: int, r: int) -> int:
 	for i in unit_records.size():
@@ -610,25 +753,55 @@ func _is_hostile(fac_a: String, fac_b: String) -> bool:
 
 func _clear_highlights() -> void:
 	selected_unit_idx = -1
+	_can_undo_move = false
 	reachable_hexes.clear()
+	reachable_parent.clear()
 	attackable_hexes.clear()
 	for ch in highlight_root.get_children():
 		ch.queue_free()
+	unit_deselected.emit()
+
+func _emit_selected_info() -> void:
+	if selected_unit_idx < 0 or selected_unit_idx >= unit_records.size():
+		unit_deselected.emit()
+		return
+	var u: Dictionary = unit_records[selected_unit_idx]
+	var udef: Dictionary = GameState.game_data.get("units", {}).get(str(u["id"]), {})
+	var upg_id := str(udef.get("upgrade_to", ""))
+	var upg_name := ""
+	if upg_id != "":
+		var ndef: Dictionary = GameState.game_data.get("units", {}).get(upg_id, {})
+		upg_name = str(ndef.get("name", upg_id))
+	unit_selected.emit({
+		"name": u["name"], "domain": u["domain"],
+		"hp": u["hp"], "max_hp": u["max_hp"],
+		"atk": u["atk"], "def": u["def"], "mp": u["mp"], "rng": u["rng"],
+		"supplied": u["supplied"], "moved": u["moved"], "acted": u["acted"],
+		"can_undo": _can_undo_move, "upgrade_name": upg_name,
+		"terrain": get_terrain_name(int(u["q"]), int(u["r"])),
+		"enemies_in_range": attackable_hexes.size(),
+	})
 
 func _select_unit(idx: int) -> void:
-	_clear_highlights()
+	for ch in highlight_root.get_children():
+		ch.queue_free()
+	reachable_hexes.clear()
+	reachable_parent.clear()
+	attackable_hexes.clear()
 	selected_unit_idx = idx
 	var u: Dictionary = unit_records[idx]
 	var sq := int(u["q"]); var sr := int(u["r"])
 	var mp := int(u["mp"]); var rng := int(u["rng"])
 	var dom := str(u["domain"])
 
-	# BFS 计算可行军六角格
-	if not bool(u["acted"]):
-		var best_cost := {"%d,%d" % [sq, sr]: 0}
+	# 1. 未移动则计算 BFS 可行军六角格（保存父节点以支持平滑沿路行军）
+	if not bool(u["moved"]) and not bool(u["acted"]):
+		var start_k := "%d,%d" % [sq, sr]
+		var best_cost := {start_k: 0}
 		var queue: Array[Vector3i] = [Vector3i(sq, sr, 0)]
 		while not queue.is_empty():
 			var cur: Vector3i = queue.pop_front()
+			var cur_k := "%d,%d" % [cur.x, cur.y]
 			for nb in hex_neighbors(cur.x, cur.y):
 				var step_c := _move_cost(dom, nb.x, nb.y)
 				var nc := cur.z + step_c
@@ -637,11 +810,13 @@ func _select_unit(idx: int) -> void:
 				var k := "%d,%d" % [nb.x, nb.y]
 				if not best_cost.has(k) or nc < int(best_cost[k]):
 					best_cost[k] = nc
+					reachable_parent[k] = cur_k
 					if _unit_index_at(nb.x, nb.y) == -1:
 						reachable_hexes[k] = nb
 					queue.append(Vector3i(nb.x, nb.y, nc))
 
-		# 计算射程内可攻击的敌军与敌城
+	# 2. 只要未攻击（acted == false），就高亮当前射程内的敌军与敌城（支持先移动后攻击！）
+	if not bool(u["acted"]):
 		for other in unit_records:
 			if int(other["hp"]) <= 0:
 				continue
@@ -653,17 +828,15 @@ func _select_unit(idx: int) -> void:
 				if hex_distance(sq, sr, int(c["q"]), int(c["r"])) <= rng:
 					attackable_hexes["%d,%d" % [int(c["q"]), int(c["r"])]] = Vector2i(int(c["q"]), int(c["r"]))
 
-	_spawn_hex_ring(sq, sr, _sel_mat, 0.82)
+	_spawn_hex_ring(sq, sr, _sel_mat, 0.84)
 	for k in reachable_hexes:
 		var h: Vector2i = reachable_hexes[k]
 		_spawn_hex_ring(h.x, h.y, _move_mat, 0.72)
 	for k in attackable_hexes:
 		var h: Vector2i = attackable_hexes[k]
-		_spawn_hex_ring(h.x, h.y, _atk_mat, 0.86)
+		_spawn_hex_ring(h.x, h.y, _atk_mat, 0.88)
 
-	var udef: Dictionary = GameState.game_data.get("units", {}).get(str(u["id"]), {})
-	var upg_hint := "（按 G 可换装升级！）" if str(udef.get("upgrade_to", "")) != "" else ""
-	EventBus.toast_message.emit("已选中【%s】血量:%d 攻:%d 防:%d 移:%d 射:%d %s" % [u["name"], int(u["hp"]), int(u["atk"]), int(u["def"]), mp, rng, upg_hint])
+	_emit_selected_info()
 
 func _spawn_hex_ring(q: int, r: int, mat: StandardMaterial3D, radius: float) -> void:
 	var mi := MeshInstance3D.new()
@@ -677,24 +850,86 @@ func _spawn_hex_ring(q: int, r: int, mat: StandardMaterial3D, radius: float) -> 
 	mi.position = hex_to_world(q, r) + Vector3(0.0, 0.08, 0.0)
 	highlight_root.add_child(mi)
 
+func _get_counter_bonus(a: Dictionary, d: Dictionary) -> Dictionary:
+	var aid := str(a["id"])
+	var did := str(d["id"])
+	var is_a_inf := ("heavy_inf" in aid or "line_inf" in aid or "samurai" in aid)
+	var is_d_cav := ("kheshig" in did or "beiwei" in did or "mamluk" in did or "knight" in did)
+	var is_a_cav := ("kheshig" in aid or "beiwei" in aid or "mamluk" in aid or "knight" in aid)
+	var is_d_rng := ("crossbow" in did or "cannon" in did or "trebuchet" in did)
+	if is_a_inf and is_d_cav:
+		return {"mult": 1.25, "tag": "枪阵克骑+25%"}
+	if is_a_cav and is_d_rng:
+		return {"mult": 1.25, "tag": "铁骑破远+25%"}
+	if "submarine" in aid and str(d["domain"]) == "sea":
+		return {"mult": 1.35, "tag": "水下奇袭+35%"}
+	if str(a["domain"]) == "air" and str(d["domain"]) != "air":
+		return {"mult": 1.18, "tag": "制空轰炸+18%"}
+	return {"mult": 1.0, "tag": ""}
+
+func _spawn_projectile(from_w: Vector3, to_w: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.16; sm.height = 0.32
+	mi.mesh = sm
+	mi.material_override = _proj_mat
+	mi.position = from_w + Vector3(0.0, 0.55, 0.0)
+	vfx_root.add_child(mi)
+	_projectiles.append({"node": mi, "from": from_w + Vector3(0.0, 0.55, 0.0), "to": to_w + Vector3(0.0, 0.35, 0.0), "t": 0.0, "dur": 0.34})
+
+func _spawn_explosion(pos_w: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.45; sm.height = 0.90
+	mi.mesh = sm
+	mi.material_override = _boom_mat
+	mi.position = pos_w + Vector3(0.0, 0.35, 0.0)
+	vfx_root.add_child(mi)
+	_explosions.append({"node": mi, "t": 0.0, "dur": 0.38})
+
+func _spawn_float_text(pos_w: Vector3, txt: String, col: Color) -> void:
+	var lbl := Label3D.new()
+	lbl.text = txt
+	lbl.position = pos_w + Vector3(0.0, 1.25, 0.0)
+	lbl.font_size = 34
+	lbl.outline_size = 8
+	lbl.modulate = col
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	vfx_root.add_child(lbl)
+	_float_texts.append({"node": lbl, "t": 0.0, "dur": 1.15})
+
 func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 	var a: Dictionary = unit_records[atk_idx]
 	var d: Dictionary = unit_records[def_idx]
+	var pos_a := hex_to_world(int(a["q"]), int(a["r"]))
+	var pos_d := hex_to_world(int(d["q"]), int(d["r"]))
+	_spawn_projectile(pos_a, pos_d)
+
 	var tid := get_terrain_id(int(d["q"]), int(d["r"]))
-	var terr_def := 1.25 if (tid == 7 or tid == 8) else (1.15 if city_by_hex.has("%d,%d" % [int(d["q"]), int(d["r"])]) else 1.0)
+	var terr_def := 1.30 if (tid == 7 or tid == 8) else (1.25 if city_by_hex.has("%d,%d" % [int(d["q"]), int(d["r"])]) else (1.15 if (tid == 5 or tid == 6) else 1.0))
 	var tech_mult := 1.15 if (str(a["faction"]) == "song" and GameState.has_tech("tech_thunder_bomb")) else 1.0
-	var raw_dmg := float(a["atk"]) * tech_mult * 0.88 - float(d["def"]) * terr_def * 0.34
-	var dmg := maxi(12, int(round(raw_dmg)))
+	var sup_mult := 1.0 if bool(a.get("supplied", true)) else 0.80
+	var ctr := _get_counter_bonus(a, d)
+	var raw_dmg := float(a["atk"]) * tech_mult * sup_mult * float(ctr["mult"]) * 0.90 - float(d["def"]) * terr_def * 0.32
+	var dmg := maxi(14, int(round(raw_dmg)))
 	d["hp"] = maxi(0, int(d["hp"]) - dmg)
+	a["moved"] = true
 	a["acted"] = true
 	EventBus.sound_requested.emit("cannon" if int(a["rng"]) >= 2 else "drum")
+	_spawn_float_text(pos_d, "-%d%s" % [dmg, " 💥" if float(ctr["mult"]) > 1.0 else ""], Color(1.0, 0.36, 0.28))
 
-	var msg := "⚔️ 【%s】重创【%s】-%d 兵力！" % [a["name"], d["name"], dmg]
-	# 近战反击
-	if int(d["hp"]) > 0 and hex_distance(int(a["q"]), int(a["r"]), int(d["q"]), int(d["r"])) <= int(d["rng"]):
+	var ctr_txt := ("【%s】" % str(ctr["tag"])) if str(ctr["tag"]) != "" else ""
+	var msg := "⚔️ %s%s 击中 %s (-%d)" % [a["name"], ctr_txt, d["name"], dmg]
+
+	# 反击判定（空军对无防空陆海军免反击！）
+	var can_counter := int(d["hp"]) > 0 and hex_distance(int(a["q"]), int(a["r"]), int(d["q"]), int(d["r"])) <= int(d["rng"])
+	if str(a["domain"]) == "air" and str(d["domain"]) != "air" and int(d["rng"]) < 2:
+		can_counter = false
+	if can_counter:
 		var counter := maxi(6, int(round(float(d["atk"]) * 0.45 - float(a["def"]) * 0.28)))
 		a["hp"] = maxi(0, int(a["hp"]) - counter)
-		msg += "（敌反击 -%d）" % counter
+		_spawn_float_text(pos_a, "-%d" % counter, Color(1.0, 0.72, 0.36))
+		msg += "，反击-%d" % counter
 
 	if int(d["hp"]) <= 0:
 		msg += " 💥 敌军全歼！"
@@ -715,18 +950,26 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 			_refresh_unit_label(a)
 
 	_sync_units_to_gamestate()
+	combat_logged.emit(msg)
 	EventBus.toast_message.emit(msg)
 
 func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 	var a: Dictionary = unit_records[atk_idx]
+	var pos_a := hex_to_world(int(a["q"]), int(a["r"]))
+	var pos_c := hex_to_world(int(c["q"]), int(c["r"]))
+	_spawn_projectile(pos_a, pos_c)
+
 	var siege_mult := float(a.get("siege_bonus", 1.0))
 	if str(a["faction"]) == "song" and GameState.has_tech("tech_bronze_cannon"):
 		siege_mult += 0.25
-	var dmg := maxi(18, int(round(float(a["atk"]) * 0.95 * siege_mult)))
+	var def_mod := 0.80 if (str(c["owner"]) == "song" and GameState.has_policy("pol_mountain_fort")) else 1.0
+	var dmg := maxi(20, int(round(float(a["atk"]) * 0.96 * siege_mult * def_mod)))
 	c["hp"] = maxi(0, int(c["hp"]) - dmg)
+	a["moved"] = true
 	a["acted"] = true
 	_refresh_unit_label(a)
 	EventBus.sound_requested.emit("cannon")
+	_spawn_float_text(pos_c, "城防 -%d 🔥" % dmg, Color(1.0, 0.56, 0.18))
 
 	if int(c["hp"]) <= 0:
 		var old_fac := str(c["owner"])
@@ -734,42 +977,42 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 		c["hp"] = int(float(c["max_hp"]) * 0.6)
 		_refresh_city_label(c)
 		if str(a["faction"]) == "song":
+			_spawn_float_text(pos_c + Vector3(0.0, 0.8, 0.0), "👑 光复 %s！" % c["name"], Color(1.0, 0.94, 0.36))
 			GameState.on_city_conquered_by_song(str(c["id"]), str(c["name"]), old_fac)
+			combat_logged.emit("👑 王师攻克名城【%s】！" % c["name"])
 		else:
 			GameState.city_owners[str(c["id"])] = str(a["faction"])
+			combat_logged.emit("⚠️ 急报！【%s】被敌军攻陷！" % c["name"])
 			EventBus.toast_message.emit("⚠️ 急报！【%s】被敌军攻陷！" % c["name"])
 	else:
 		_refresh_city_label(c)
-		EventBus.toast_message.emit("🔥 【%s】猛攻城池【%s】，城防 -%d（剩余 %d/%d）！" % [a["name"], c["name"], dmg, int(c["hp"]), int(c["max_hp"])])
+		var msg := "🔥 %s 猛攻【%s】，城防 -%d（余 %d/%d）" % [a["name"], c["name"], dmg, int(c["hp"]), int(c["max_hp"])]
+		combat_logged.emit(msg)
+		EventBus.toast_message.emit(msg)
+	_recompute_supply()
 	_sync_units_to_gamestate()
 
 # ============================================================================
-# A4: 结束战略回合 & 敌军 AI 推进
+# A4: 结束战略回合 & 敌军多格 BFS 推进与攻城 AI
 # ============================================================================
 func end_strategic_turn() -> void:
 	_clear_highlights()
-	# 1. 宋军补给回血 & 重置行动
-	var supply_hexes: Array[Vector2i] = []
-	for c in cities:
-		if str(c["owner"]) == "song":
-			supply_hexes.append(Vector2i(int(c["q"]), int(c["r"])))
-	for u in unit_records:
-		if str(u["faction"]) == "song" and str(u["id"]) == "song_supply":
-			supply_hexes.append(Vector2i(int(u["q"]), int(u["r"])))
+	_recompute_supply()
 
+	# 1. 宋军补给回血 / 断粮损耗 & 重置行动
 	for u in unit_records:
+		u["moved"] = false
 		u["acted"] = false
 		if str(u["faction"]) == "song":
-			var supplied := false
-			for sh in supply_hexes:
-				if hex_distance(int(u["q"]), int(u["r"]), sh.x, sh.y) <= 4:
-					supplied = true
-					break
-			if supplied and int(u["hp"]) < int(u["max_hp"]):
-				u["hp"] = mini(int(u["max_hp"]), int(u["hp"]) + 15)
+			if bool(u["supplied"]):
+				if int(u["hp"]) < int(u["max_hp"]):
+					u["hp"] = mini(int(u["max_hp"]), int(u["hp"]) + 15)
+			else:
+				u["hp"] = maxi(10, int(u["hp"]) - 8)
+				_spawn_float_text(hex_to_world(int(u["q"]), int(u["r"])), "⚠️ 断粮 -8", Color(0.95, 0.55, 0.25))
 		_refresh_unit_label(u)
 
-	# 2. 敌军 AI 行动（交战中的敌军向最近宋军或宋城推进并进攻）
+	# 2. 敌军多格推进 AI：寻最近宋军或宋城，推进最多 2 格并攻击/攻城
 	var ai_actions := 0
 	var idx := 0
 	while idx < unit_records.size():
@@ -784,39 +1027,70 @@ func end_strategic_turn() -> void:
 				var d := hex_distance(eq, er, int(unit_records[si]["q"]), int(unit_records[si]["r"]))
 				if d < best_d:
 					best_d = d; best_song_i = si
-		if best_song_i != -1 and best_d <= int(e["rng"]):
-			_resolve_unit_attack(idx, best_song_i)
-			ai_actions += 1
-		elif best_song_i != -1 and best_d <= 12:
-			# 朝目标宋军前进一步
+		# 若射程外且在 16 格战区内，最多连续推进 2 步
+		if best_song_i != -1 and best_d > int(e["rng"]) and best_d <= 16:
 			var tq := int(unit_records[best_song_i]["q"])
 			var target_r := int(unit_records[best_song_i]["r"])
-			var best_nb := Vector2i(eq, er)
-			var best_nd := best_d
-			for nb in hex_neighbors(eq, er):
-				if _unit_index_at(nb.x, nb.y) != -1:
-					continue
-				if _move_cost(str(e["domain"]), nb.x, nb.y) < 99:
-					var nd := hex_distance(nb.x, nb.y, tq, target_r)
-					if nd < best_nd:
-						best_nd = nd
-						best_nb = nb
-			if best_nb.x != eq or best_nb.y != er:
-				e["q"] = best_nb.x; e["r"] = best_nb.y
-				(e["root"] as Node3D).position = hex_to_world(best_nb.x, best_nb.y)
-				ai_actions += 1
+			var steps_left := mini(2, int(e["mp"]))
+			for _st in steps_left:
+				var best_nb := Vector2i(eq, er)
+				var best_nd := hex_distance(eq, er, tq, target_r)
+				for nb in hex_neighbors(eq, er):
+					if _unit_index_at(nb.x, nb.y) != -1:
+						continue
+					if _move_cost(str(e["domain"]), nb.x, nb.y) < 99:
+						var nd := hex_distance(nb.x, nb.y, tq, target_r)
+						if nd < best_nd:
+							best_nd = nd
+							best_nb = nb
+				if best_nb.x != eq or best_nb.y != er:
+					eq = best_nb.x; er = best_nb.y
+					e["q"] = eq; e["r"] = er
+					(e["root"] as Node3D).position = hex_to_world(eq, er)
+					ai_actions += 1
+					if best_nd <= int(e["rng"]):
+						break
+				else:
+					break
+			best_d = hex_distance(eq, er, tq, target_r)
+
+		if best_song_i != -1 and best_song_i < unit_records.size() and best_d <= int(e["rng"]):
+			_resolve_unit_attack(idx, best_song_i)
+			ai_actions += 1
+		else:
+			# 射程内若有大宋城池则攻城！
+			for c in cities:
+				if str(c["owner"]) == "song" and hex_distance(eq, er, int(c["q"]), int(c["r"])) <= int(e["rng"]):
+					_resolve_city_siege(idx, c)
+					ai_actions += 1
+					break
 		idx += 1
 
 	_sync_units_to_gamestate()
-	# 战略回合直接推进 1 个月（走完整月度财政/复苏/奏折结算）
 	GameState.time_slot = 3
 	GameState.advance_time()
 	EventBus.sound_requested.emit("drum")
-	EventBus.toast_message.emit("🗓️ 战略回合推进至 %s（敌军行动 %d 次，宋军已重整完毕）！" % [GameState.get_date_string(), ai_actions])
+	var msg := "🗓️ 战略回合推进至 %s（敌军行动 %d 次，宋军全员重整完毕）" % [GameState.get_date_string(), ai_actions]
+	combat_logged.emit(msg)
+	EventBus.toast_message.emit(msg)
 
 # ============================================================================
-# 鼠标点击/拖拽与键盘交互
+# 鼠标点击（先移动后攻击 + 平滑沿路行军动画 + 城池征兵/外交）
 # ============================================================================
+func _reconstruct_world_path(from_h: Vector2i, to_h: Vector2i) -> Array[Vector3]:
+	var rev: Array[Vector3] = []
+	var cur_k := "%d,%d" % [to_h.x, to_h.y]
+	var start_k := "%d,%d" % [from_h.x, from_h.y]
+	var guard := 0
+	while cur_k != start_k and reachable_parent.has(cur_k) and guard < 24:
+		var parts := cur_k.split(",")
+		rev.append(hex_to_world(int(parts[0]), int(parts[1])))
+		cur_k = str(reachable_parent[cur_k])
+		guard += 1
+	rev.append(hex_to_world(from_h.x, from_h.y))
+	rev.reverse()
+	return rev
+
 func _handle_map_click(screen_pos: Vector2) -> void:
 	var orig := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
@@ -830,7 +1104,7 @@ func _handle_map_click(screen_pos: Vector2) -> void:
 	var hk := "%d,%d" % [h.x, h.y]
 	var clicked_u := _unit_index_at(h.x, h.y)
 
-	# 1. 若已有选中宋军，优先处理攻击与行军
+	# 1. 若已有选中宋军，优先处理攻击与【先移动后攻击】
 	if selected_unit_idx != -1 and selected_unit_idx < unit_records.size():
 		if attackable_hexes.has(hk):
 			if clicked_u != -1 and _is_hostile("song", str(unit_records[clicked_u]["faction"])):
@@ -843,22 +1117,31 @@ func _handle_map_click(screen_pos: Vector2) -> void:
 				return
 		if reachable_hexes.has(hk) and clicked_u == -1:
 			var u: Dictionary = unit_records[selected_unit_idx]
+			var old_h := Vector2i(int(u["q"]), int(u["r"]))
+			var wpath := _reconstruct_world_path(old_h, h)
+			_undo_origin = old_h
+			_can_undo_move = true
 			u["q"] = h.x; u["r"] = h.y
-			u["acted"] = true
-			(u["root"] as Node3D).position = hex_to_world(h.x, h.y)
-			_refresh_unit_label(u)
+			u["moved"] = true
+			_march_anims.append({"root": u["root"], "pts": wpath, "seg": 0, "t": 0.0})
+			_recompute_supply()
 			_sync_units_to_gamestate()
 			EventBus.sound_requested.emit("click")
-			EventBus.toast_message.emit("🚩 【%s】已行军至六角格 (%d, %d)" % [u["name"], h.x, h.y])
-			_clear_highlights()
+			# 移动后立即重新高亮射程内可攻击目标！
+			_select_unit(selected_unit_idx)
+			if attackable_hexes.is_empty():
+				EventBus.toast_message.emit("🚩 【%s】已推进至 (%d, %d)（射程内无敌军，可点击待命或撤回）" % [u["name"], h.x, h.y])
+			else:
+				EventBus.toast_message.emit("🎯 【%s】已就位！射程内发现 %d 个敌方目标，点击红圈发起进攻！" % [u["name"], attackable_hexes.size()])
 			return
 
 	# 2. 点击宋军单位 -> 选中并高亮行军/攻击范围
 	if clicked_u != -1 and str(unit_records[clicked_u]["faction"]) == "song":
+		_can_undo_move = false
 		_select_unit(clicked_u)
 		return
 
-	# 3. 点击任意城池（精确格或邻近 1 格内）-> 打开城池征兵/外交面板
+	# 3. 点击任意城池 -> 打开城池征兵/外交面板
 	var target_city: Dictionary = {}
 	if city_by_hex.has(hk):
 		target_city = city_by_hex[hk]
@@ -875,6 +1158,9 @@ func _handle_map_click(screen_pos: Vector2) -> void:
 
 	_clear_highlights()
 
+# ============================================================================
+# 主循环：WASD 平移 + 行军动画 + 炮弹/爆炸/伤害飘字特效 + 舰船空军律动
+# ============================================================================
 func _process(delta: float) -> void:
 	if visible and cam_pivot != null:
 		var pan := Vector2.ZERO
@@ -887,6 +1173,80 @@ func _process(delta: float) -> void:
 			cam_pivot.position.x = clampf(cam_pivot.position.x + pan.x * pspd, -BOARD_W * 0.5, BOARD_W * 0.5)
 			cam_pivot.position.z = clampf(cam_pivot.position.z + pan.y * pspd, -BOARD_D * 0.5, BOARD_D * 0.5)
 			_update_camera()
+
+	# 平滑沿六角格行军动画
+	var mi_idx := _march_anims.size() - 1
+	while mi_idx >= 0:
+		var anim: Dictionary = _march_anims[mi_idx]
+		var pts: Array = anim["pts"]
+		var seg: int = int(anim["seg"])
+		var root: Node3D = anim["root"]
+		if not is_instance_valid(root) or seg >= pts.size() - 1:
+			_march_anims.remove_at(mi_idx)
+		else:
+			var nt: float = float(anim["t"]) + delta * 6.5
+			if nt >= 1.0:
+				root.position = pts[seg + 1]
+				anim["seg"] = seg + 1
+				anim["t"] = 0.0
+			else:
+				anim["t"] = nt
+				var p0: Vector3 = pts[seg]
+				var p1: Vector3 = pts[seg + 1]
+				root.position = p0.lerp(p1, nt) + Vector3(0.0, sin(nt * PI) * 0.14, 0.0)
+		mi_idx -= 1
+
+	# 3D 抛物线炮弹动画
+	var pi := _projectiles.size() - 1
+	while pi >= 0:
+		var pr: Dictionary = _projectiles[pi]
+		var nt: float = float(pr["t"]) + delta
+		var dur: float = float(pr["dur"])
+		var node: MeshInstance3D = pr["node"]
+		if nt >= dur:
+			_spawn_explosion(pr["to"])
+			node.queue_free()
+			_projectiles.remove_at(pi)
+		else:
+			pr["t"] = nt
+			var frac := nt / dur
+			var p0: Vector3 = pr["from"]
+			var p1: Vector3 = pr["to"]
+			node.position = p0.lerp(p1, frac) + Vector3(0.0, sin(frac * PI) * 2.2, 0.0)
+		pi -= 1
+
+	# 3D 炮火爆炸膨胀淡出
+	var ei := _explosions.size() - 1
+	while ei >= 0:
+		var ex: Dictionary = _explosions[ei]
+		var nt: float = float(ex["t"]) + delta
+		var dur: float = float(ex["dur"])
+		var node: MeshInstance3D = ex["node"]
+		if nt >= dur:
+			node.queue_free()
+			_explosions.remove_at(ei)
+		else:
+			ex["t"] = nt
+			var frac := nt / dur
+			var sc := 0.5 + sin(frac * PI) * 2.4
+			node.scale = Vector3(sc, sc, sc)
+		ei -= 1
+
+	# 3D 飘字伤害上升
+	var fi := _float_texts.size() - 1
+	while fi >= 0:
+		var ft: Dictionary = _float_texts[fi]
+		var nt: float = float(ft["t"]) + delta
+		var dur: float = float(ft["dur"])
+		var lbl: Label3D = ft["node"]
+		if nt >= dur:
+			lbl.queue_free()
+			_float_texts.remove_at(fi)
+		else:
+			ft["t"] = nt
+			lbl.position.y += delta * 1.45
+			lbl.modulate.a = 1.0 - (nt / dur)
+		fi -= 1
 
 	if unit_records.is_empty():
 		return
@@ -904,12 +1264,11 @@ func toggle_fog() -> void:
 		geo_root.visible = show_geo
 
 func explore_all_nearby() -> void:
-	EventBus.toast_message.emit("⚔️ 滚轮/+-放大缩小 | 拖拽/WASD平移 | 点击宋军行军攻击 | 点击城池征兵外交！")
+	EventBus.toast_message.emit("⚔️ 点击宋军先移动后攻击 | Tab 切下一支部队 | G 换装升级 | 右键取消 | 滚轮/+-缩放！")
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# 无论顶部按钮是否持有焦点，滚轮、触控板双指缩放与 +/- 键均可直接缩放世界地图！
 	if event is InputEventMagnifyGesture:
 		var f: float = float(event.factor)
 		if f > 0.01:
@@ -917,7 +1276,7 @@ func _input(event: InputEvent) -> void:
 			_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
 		var my := event.position.y
-		if my > 70.0 and my < get_viewport().get_visible_rect().size.y - 52.0:
+		if my > 115.0 and my < get_viewport().get_visible_rect().size.y - 60.0:
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				zoom_in()
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -937,13 +1296,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.toast_message.emit("⚔️ 已%s陆海空三军 3D 兵棋" % ("开启" if units_root.visible else "关闭"))
 		elif event.keycode == KEY_G and selected_unit_idx != -1:
 			upgrade_unit_at_index(selected_unit_idx)
+		elif event.keycode == KEY_TAB:
+			select_next_ready_unit()
 		elif event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
 			zoom_in()
 		elif event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
 			zoom_out()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_clear_highlights()
+			if _can_undo_move:
+				undo_selected_move()
+			else:
+				_clear_highlights()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				dragging_pan = true

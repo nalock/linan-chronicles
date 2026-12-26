@@ -31,6 +31,7 @@ var toast_label: Label
 var toast_timer: float = 0.0
 
 var dialogue_box: Control
+var world_battle_hud: Control
 var tech_panel: PanelContainer
 var economy_panel: PanelContainer
 var court_panel: PanelContainer
@@ -266,6 +267,7 @@ func _build_hud() -> void:
 	world_toolbar.offset_top = -46
 	world_toolbar.offset_bottom = -14
 	world_toolbar.visible = false
+	_add_btn(world_toolbar, "🎯 下一部队(Tab)", func(): world_map.select_next_ready_unit())
 	_add_btn(world_toolbar, "➕ 放大", func(): world_map.zoom_in())
 	_add_btn(world_toolbar, "➖ 缩小", func(): world_map.zoom_out())
 	_add_btn(world_toolbar, "📍 临安", func(): world_map.focus_linan())
@@ -274,6 +276,14 @@ func _build_hud() -> void:
 	_add_btn(world_toolbar, "🗺️ 地标", func(): world_map.toggle_fog())
 	_add_btn(world_toolbar, "📖 指引", func(): world_map.explore_all_nearby())
 	hud_layer.add_child(world_toolbar)
+
+	world_battle_hud = load("res://scenes/ui/WorldBattleHUD.gd").new()
+	world_battle_hud.visible = false
+	hud_layer.add_child(world_battle_hud)
+	world_battle_hud.bind_world_map(world_map)
+	world_map.unit_selected.connect(func(info: Dictionary): world_battle_hud.show_unit(info))
+	world_map.unit_deselected.connect(func(): world_battle_hud.hide_unit())
+	world_map.combat_logged.connect(func(entry: String): world_battle_hud.append_log(entry))
 
 	hex_battle = load("res://scenes/hex_battle/HexBattle.gd").new()
 	hex_battle.position = Vector2(120, 120)
@@ -424,6 +434,7 @@ func _switch_mode(mode: String) -> void:
 	world_map.set_env_active(mode == "world")
 	city_toolbar.visible = in_linan
 	world_toolbar.visible = (mode == "world")
+	world_battle_hud.visible = (mode == "world")
 	battle_toolbar.visible = (mode == "battle")
 	if in_linan and palace_scene.camera:
 		palace_scene.camera.current = true
