@@ -65,31 +65,34 @@ const ZONES := {
 }
 
 const P := {
-	"TILE":    Color(0.21, 0.25, 0.30), "TILE_L":  Color(0.28, 0.33, 0.38),
-	"TILE_G":  Color(0.16, 0.38, 0.31), "TILE_AU": Color(0.68, 0.50, 0.18),
-	"VERM":    Color(0.68, 0.18, 0.15), "VERM_D":  Color(0.46, 0.12, 0.11),
-	"CRIM":    Color(0.58, 0.12, 0.14),
-	"WHITE":   Color(0.90, 0.88, 0.82), "PLASTER": Color(0.85, 0.83, 0.77),
-	"MARBLE":  Color(0.84, 0.82, 0.77),
-	"STONE":   Color(0.52, 0.54, 0.55), "STONE_D": Color(0.36, 0.38, 0.41),
-	"STONE_L": Color(0.68, 0.67, 0.63),
-	"WOOD":    Color(0.48, 0.31, 0.18), "WOOD_L":  Color(0.62, 0.44, 0.27),
-	"WOOD_D":  Color(0.27, 0.17, 0.10), "BRICK_R": Color(0.56, 0.26, 0.20),
-	"GOLD":    Color(0.92, 0.73, 0.26), "BRONZE":  Color(0.58, 0.45, 0.24),
-	"GLOW":    Color(1.00, 0.76, 0.34), "FIRE":    Color(0.98, 0.34, 0.12),
-	"GRASS":   Color(0.34, 0.49, 0.24), "GRASS_L": Color(0.43, 0.58, 0.29),
-	"HILL":    Color(0.25, 0.40, 0.22), "ROCK":    Color(0.40, 0.43, 0.42),
-	"LEAF":    Color(0.16, 0.36, 0.19), "LEAF_L":  Color(0.29, 0.52, 0.24),
-	"WILLOW":  Color(0.36, 0.58, 0.28), "SAKURA":  Color(0.92, 0.64, 0.74),
-	"WATER":   Color(0.14, 0.42, 0.54), "LAKE":    Color(0.15, 0.48, 0.52),
-	"LOTUS_G": Color(0.19, 0.44, 0.22), "LOTUS_P": Color(0.94, 0.54, 0.68),
-	"ROAD":    Color(0.61, 0.59, 0.54), "ROAD_D":  Color(0.45, 0.44, 0.41),
-	"COURT":   Color(0.71, 0.69, 0.64),
-	"STEEL":   Color(0.64, 0.70, 0.76), "STEEL_D": Color(0.30, 0.35, 0.41),
-	"SAIL":    Color(0.91, 0.85, 0.72), "SONG_B":  Color(0.17, 0.34, 0.54),
-	"JADE":    Color(0.22, 0.52, 0.46),
-	"DARK":    Color(0.13, 0.14, 0.17), "SKIN":    Color(0.88, 0.72, 0.58),
-	"SMOKE":   Color(0.82, 0.84, 0.86),
+	"TILE":       Color(0.18, 0.25, 0.34), "TILE_L":     Color(0.25, 0.33, 0.43),
+	"TILE_G":     Color(0.12, 0.52, 0.41), "TILE_AU":    Color(0.76, 0.58, 0.20),
+	"TILE_TERRA": Color(0.66, 0.33, 0.22),
+	"VERM":       Color(0.72, 0.20, 0.16), "VERM_D":     Color(0.50, 0.14, 0.12),
+	"CRIM":       Color(0.68, 0.14, 0.14),
+	"WHITE":      Color(0.92, 0.90, 0.84), "PLASTER":    Color(0.87, 0.84, 0.77),
+	"MARBLE":     Color(0.84, 0.82, 0.76), "SAND":       Color(0.74, 0.67, 0.50),
+	"STONE":      Color(0.52, 0.53, 0.50), "STONE_D":    Color(0.36, 0.38, 0.39),
+	"STONE_L":    Color(0.68, 0.67, 0.61),
+	"WOOD":       Color(0.50, 0.33, 0.19), "WOOD_L":     Color(0.66, 0.48, 0.29),
+	"WOOD_D":     Color(0.30, 0.19, 0.11), "BRICK_R":    Color(0.60, 0.28, 0.20),
+	"GOLD":       Color(0.95, 0.78, 0.28), "BRONZE":     Color(0.62, 0.47, 0.24),
+	"GLOW":       Color(1.00, 0.80, 0.38), "FIRE":       Color(0.98, 0.36, 0.12),
+	"GRASS":      Color(0.50, 0.56, 0.30), "GRASS_L":    Color(0.58, 0.63, 0.34),
+	"HILL":       Color(0.41, 0.49, 0.25), "ROCK":       Color(0.46, 0.47, 0.43),
+	"LEAF":       Color(0.19, 0.37, 0.18), "LEAF_L":     Color(0.33, 0.52, 0.24),
+	"WILLOW":     Color(0.55, 0.68, 0.31), "WILLOW_L":   Color(0.70, 0.79, 0.39),
+	"MAPLE":      Color(0.84, 0.24, 0.14), "MAPLE_L":    Color(0.95, 0.41, 0.18),
+	"SAKURA":     Color(0.93, 0.62, 0.70),
+	"WATER":      Color(0.24, 0.56, 0.62), "LAKE":       Color(0.33, 0.65, 0.64),
+	"LOTUS_G":    Color(0.24, 0.48, 0.24), "LOTUS_P":    Color(0.95, 0.56, 0.68),
+	"ROAD":       Color(0.58, 0.56, 0.50), "ROAD_D":     Color(0.44, 0.43, 0.39),
+	"COURT":      Color(0.68, 0.66, 0.60),
+	"STEEL":      Color(0.64, 0.70, 0.76), "STEEL_D":    Color(0.30, 0.35, 0.41),
+	"SAIL":       Color(0.92, 0.87, 0.74), "SONG_B":     Color(0.18, 0.36, 0.56),
+	"JADE":       Color(0.16, 0.54, 0.44),
+	"DARK":       Color(0.14, 0.15, 0.18), "SKIN":       Color(0.89, 0.74, 0.60),
+	"SMOKE":      Color(0.84, 0.86, 0.88),
 }
 
 var _sts: Array[SurfaceTool] = []
@@ -327,30 +330,138 @@ static func terrain_height_at(x: float, z: float, is_bianjing: bool = false) -> 
 # ============================================================================
 # 2. 共享 5 组 PBR 材质与底层网格基元（沿用 CityLandmarkBuilder 顺时针外法线规范）
 # ============================================================================
-static func create_materials(night_factor: float = 0.0) -> Array[StandardMaterial3D]:
-	var mats: Array[StandardMaterial3D] = []
-	for i in 5:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		match i:
-			BUCKET_OPAQUE:
-				m.roughness = 0.86
-				m.metallic = 0.04
-			BUCKET_ROOF:
-				m.roughness = 0.42
-				m.metallic = 0.22
-			BUCKET_WATER:
-				m.roughness = 0.14
-				m.metallic = 0.18
-			BUCKET_GOLD:
-				m.roughness = 0.28
-				m.metallic = 0.78
-			BUCKET_GLOW:
-				m.roughness = 0.35
-				m.emission_enabled = true
-				m.emission = Color(1.0, 0.78, 0.36)
-				m.emission_energy_multiplier = lerpf(0.35, 2.2, night_factor)
-		mats.append(m)
+static func create_materials(night_factor: float = 0.0) -> Array[Material]:
+	var mats: Array[Material] = []
+
+	# 0. BUCKET_OPAQUE: 像素颗粒草地斑驳 + 石板拼缝 + 砖墙肌理（彻底告别塑料纯色块！）
+	var sh_opaque := Shader.new()
+	sh_opaque.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 wpos;
+varying vec3 wnrm;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 base = COLOR.rgb;
+	// 像素量化采样坐标，还原中式像素微缩沙盘颗粒感
+	vec2 px_xz = floor(wpos.xz * 2.8);
+	float n1 = hash21(px_xz);
+	float n2 = hash21(floor(wpos.xz * 0.7));
+	float up_mask = smoothstep(0.65, 0.92, wnrm.y);
+	// 地面草坪与石板肌理
+	float grass_patch = (n1 - 0.5) * 0.14 + (n2 - 0.5) * 0.09;
+	vec2 tile_uv = fract(wpos.xz * 0.55);
+	float mortar = step(0.93, tile_uv.x) + step(0.93, tile_uv.y);
+	float is_stone = smoothstep(0.06, 0.14, abs(base.r - base.g) < 0.06 ? 0.15 : 0.0);
+	float ground_mod = mix(grass_patch, -mortar * 0.10 + (n1 - 0.5) * 0.08, is_stone);
+	// 立面砖木肌理
+	vec2 wall_px = floor(vec2(wpos.x + wpos.z, wpos.y) * 3.2);
+	float wall_n = (hash21(wall_px) - 0.5) * 0.11;
+	float brick_row = step(0.90, fract(wpos.y * 1.45));
+	float wall_mod = wall_n - brick_row * 0.06;
+	ALBEDO = clamp(base * (1.0 + mix(wall_mod, ground_mod, up_mask)), vec3(0.02), vec3(1.0));
+	ROUGHNESS = 0.88;
+	METALLIC = 0.02;
+}
+"""
+	var m_opaque := ShaderMaterial.new()
+	m_opaque.shader = sh_opaque
+	mats.append(m_opaque)
+
+	# 1. BUCKET_ROOF: 宋式筒瓦垄沟 + 像素瓦楞层次 + 琉璃温润光泽
+	var sh_roof := Shader.new()
+	sh_roof.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 wpos;
+varying vec3 wnrm;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 base = COLOR.rgb;
+	// 沿屋面走向生成清晰筒瓦垄条纹与横瓦阶梯
+	float rib_x = sin(wpos.x * 11.5);
+	float rib_z = sin(wpos.z * 11.5);
+	float rib = mix(rib_x, rib_z, step(abs(wnrm.z), abs(wnrm.x)));
+	float row_step = fract(wpos.y * 2.4);
+	float tile_shade = rib * 0.10 + (step(0.86, row_step) * -0.10) + (row_step - 0.5) * 0.06;
+	ALBEDO = clamp(base * (1.0 + tile_shade), vec3(0.03), vec3(1.0));
+	ROUGHNESS = 0.36;
+	METALLIC = 0.16;
+	SPECULAR = 0.55;
+}
+"""
+	var m_roof := ShaderMaterial.new()
+	m_roof.shader = sh_roof
+	mats.append(m_roof)
+
+	# 2. BUCKET_WATER: 青碧江南水色 + 柔和波光流动与浅岸亮纹
+	var sh_water := Shader.new()
+	sh_water.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec3 base = COLOR.rgb;
+	float t = TIME * 0.9;
+	float w1 = sin(wpos.x * 0.65 + t) * cos(wpos.z * 0.55 - t * 0.7);
+	float w2 = sin((wpos.x + wpos.z) * 1.4 - t * 1.3);
+	float foam = smoothstep(0.76, 0.96, w1 * 0.55 + w2 * 0.45);
+	vec3 col = base + vec3(0.05, 0.09, 0.08) * w1 + vec3(0.28, 0.34, 0.32) * foam;
+	ALBEDO = clamp(col, vec3(0.05), vec3(0.95));
+	ROUGHNESS = 0.14;
+	METALLIC = 0.12;
+	SPECULAR = 0.72;
+}
+"""
+	var m_water := ShaderMaterial.new()
+	m_water.shader = sh_water
+	mats.append(m_water)
+
+	# 3. BUCKET_GOLD: 鎏金飞檐脊饰与宫殿牌匾
+	var m_gold := StandardMaterial3D.new()
+	m_gold.vertex_color_use_as_albedo = true
+	m_gold.roughness = 0.26
+	m_gold.metallic = 0.74
+	mats.append(m_gold)
+
+	# 4. BUCKET_GLOW: 宋式木格花窗 + 暖黄灯火（支持昼夜自发光平滑调节）
+	var sh_glow := Shader.new()
+	sh_glow.code = """
+shader_type spatial;
+uniform float night_factor = 0.0;
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 g = fract(vec2(wpos.x + wpos.z, wpos.y) * 2.2);
+	float mullion = max(step(0.84, g.x), step(0.84, g.y));
+	vec3 warm = COLOR.rgb;
+	vec3 wood = vec3(0.26, 0.16, 0.09);
+	ALBEDO = mix(warm, wood, mullion * 0.72);
+	EMISSION = warm * (1.0 - mullion * 0.82) * mix(0.28, 2.35, night_factor);
+	ROUGHNESS = 0.42;
+}
+"""
+	var m_glow := ShaderMaterial.new()
+	m_glow.shader = sh_glow
+	m_glow.set_shader_parameter("night_factor", night_factor)
+	mats.append(m_glow)
+
 	return mats
 
 func _bucket(mat_id: int) -> int:
@@ -643,17 +754,29 @@ func _jiangnan_shop(cx: float, base_y: float, cz: float, w: float, d: float, flo
 		_box(bx, base_y + fh * 1.15, bz, 0.12, 1.35, 0.55, opts.get("banner_col", P["VERM"]), M_CLOTH, rot_y)
 
 func _tree(x: float, y: float, z: float, sc: float, style: String) -> void:
-	_cyl(x, y + 1.05 * sc, z, 0.16 * sc, 0.32 * sc, 2.1 * sc, 6, P["WOOD_D"], M_PLAIN)
+	_cyl(x, y + 1.05 * sc, z, 0.16 * sc, 0.34 * sc, 2.2 * sc, 6, P["WOOD_D"], M_PLAIN)
 	if style == "pine":
-		_cyl(x, y + 2.35 * sc, z, 0.45 * sc, 1.65 * sc, 1.25 * sc, 7, P["LEAF"], M_PLAIN)
-		_cyl(x, y + 3.25 * sc, z, 0.22 * sc, 1.25 * sc, 1.15 * sc, 7, P["LEAF_L"], M_PLAIN)
-		_cyl(x, y + 4.00 * sc, z, 0.06 * sc, 0.78 * sc, 0.85 * sc, 6, P["LEAF_L"], M_PLAIN)
+		_cyl(x, y + 2.25 * sc, z, 0.48 * sc, 1.78 * sc, 1.25 * sc, 7, P["LEAF"], M_PLAIN)
+		_cyl(x + 0.18 * sc, y + 3.15 * sc, z - 0.12 * sc, 0.25 * sc, 1.35 * sc, 1.15 * sc, 7, P["LEAF_L"], M_PLAIN)
+		_cyl(x - 0.10 * sc, y + 3.95 * sc, z + 0.08 * sc, 0.06 * sc, 0.85 * sc, 0.90 * sc, 6, P["LEAF"], M_PLAIN)
+	elif style == "maple":
+		# 烈焰红枫：主冠 + 错落橙红簇团，呼应参考图的明艳朱红点缀！
+		_ellipsoid(x, y + 2.75 * sc, z, 1.72 * sc, 1.18 * sc, 1.72 * sc, 8, 5, P["MAPLE"], M_PLAIN)
+		_ellipsoid(x + 0.78 * sc, y + 2.35 * sc, z - 0.42 * sc, 1.12 * sc, 0.86 * sc, 1.12 * sc, 7, 4, P["MAPLE_L"], M_PLAIN)
+		_ellipsoid(x - 0.72 * sc, y + 2.45 * sc, z + 0.48 * sc, 1.05 * sc, 0.80 * sc, 1.05 * sc, 7, 4, P["MAPLE"], M_PLAIN)
+		_ellipsoid(x + 0.12 * sc, y + 3.55 * sc, z + 0.10 * sc, 0.96 * sc, 0.72 * sc, 0.96 * sc, 7, 4, P["MAPLE_L"], M_PLAIN)
 	elif style == "sakura":
-		_ellipsoid(x, y + 2.65 * sc, z, 1.65 * sc, 1.15 * sc, 1.65 * sc, 8, 5, P["SAKURA"], M_PLAIN)
-		_ellipsoid(x + 0.65 * sc, y + 2.3 * sc, z - 0.35 * sc, 1.05 * sc, 0.82 * sc, 1.05 * sc, 7, 4, P["SAKURA"], M_PLAIN)
+		_ellipsoid(x, y + 2.68 * sc, z, 1.68 * sc, 1.15 * sc, 1.68 * sc, 8, 5, P["SAKURA"], M_PLAIN)
+		_ellipsoid(x + 0.68 * sc, y + 2.32 * sc, z - 0.36 * sc, 1.08 * sc, 0.84 * sc, 1.08 * sc, 7, 4, P["SAKURA"], M_PLAIN)
 	else:
-		_ellipsoid(x, y + 2.65 * sc, z, 1.75 * sc, 1.20 * sc, 1.75 * sc, 8, 5, P["WILLOW"], M_PLAIN)
-		_ellipsoid(x, y + 2.05 * sc, z, 1.50 * sc, 0.90 * sc, 1.50 * sc, 8, 4, P["LEAF_L"], M_PLAIN)
+		# 垂丝嫩柳：柔黄嫩绿树冠 + 6 束垂落柳帘，还原参考图滨水垂柳！
+		_ellipsoid(x, y + 2.95 * sc, z, 1.78 * sc, 1.08 * sc, 1.78 * sc, 8, 5, P["WILLOW_L"], M_PLAIN)
+		_ellipsoid(x, y + 2.35 * sc, z, 1.92 * sc, 0.92 * sc, 1.92 * sc, 8, 4, P["WILLOW"], M_PLAIN)
+		for fi in 6:
+			var ang := float(fi) / 6.0 * TAU + 0.35
+			var fx := x + cos(ang) * 1.28 * sc
+			var fz := z + sin(ang) * 1.28 * sc
+			_box(fx, y + 1.48 * sc, fz, 0.42 * sc, 1.75 * sc, 0.42 * sc, P["WILLOW"] if fi % 2 == 0 else P["WILLOW_L"], M_PLAIN, ang, 0.65)
 
 func _lotus_cluster(cx: float, y: float, cz: float, r: float, cnt: int) -> void:
 	for i in cnt:
@@ -710,12 +833,13 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 	_box(-140.0, 0.42, -50.2, 76.0, 0.62, 0.45, P["STONE_L"], M_BRICK)
 	_box(-140.0, 0.42, -45.8, 76.0, 0.62, 0.45, P["STONE_L"], M_BRICK)
 	for wx in [-108.0, -116.0, -134.0, -142.0, -166.0, -174.0]:
-		_tree(wx, 0.66, -45.5, 1.0, "sakura" if int(absf(wx)) % 4 == 0 else "willow")
-		_tree(wx - 2.0, 0.66, -50.5, 0.95, "sakura" if int(absf(wx)) % 4 == 2 else "willow")
-	_ellipsoid(-158.0, 0.1, -16.0, 13.5, 1.55, 11.5, 14, 6, P["GRASS_L"], M_GROUND)
-	_song_pagoda(-158.0, 1.35, -16.0, 3.6, 6, 2.05, P["TILE"], P["BRICK_R"])
+		_tree(wx, 0.66, -45.5, 1.05, "maple" if int(absf(wx)) % 4 == 0 else "willow")
+		_tree(wx - 2.0, 0.66, -50.5, 1.0, "sakura" if int(absf(wx)) % 4 == 2 else "willow")
+	_ellipsoid(-158.0, 0.1, -16.0, 14.5, 1.25, 12.5, 14, 6, P["SAND"], M_GROUND)
+	_ellipsoid(-158.0, 0.25, -16.0, 12.8, 1.45, 10.8, 14, 6, P["GRASS_L"], M_GROUND)
+	_song_pagoda(-158.0, 1.35, -16.0, 3.6, 6, 2.05, P["TILE_TERRA"], P["BRICK_R"])
 	for tp in [[-166.0, -20.0], [-150.0, -21.0], [-165.0, -10.0], [-151.0, -9.0]]:
-		_tree(tp[0], 0.9, tp[1], 1.05, "pine")
+		_tree(tp[0], 0.9, tp[1], 1.1, "maple" if tp[0] < -158.0 else "willow")
 	for lc in [[-114.0, -28.0, 4.2], [-130.0, -74.0, 4.8], [-116.0, -94.0, 4.0], [-146.0, 12.0, 4.4], [-178.0, -68.0, 5.0]]:
 		_lotus_cluster(lc[0], 0.22, lc[1], lc[2], 8)
 
@@ -727,13 +851,18 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 	_cyl(108.4, 4.6, -166.0, 1.25, 1.85, 9.0, 8, P["STONE_L"], M_BRICK)
 	_cyl(108.4, 9.3, -166.0, 1.35, 1.35, 0.45, 8, P["MARBLE"], M_BRICK)
 	_cyl(108.4, 10.3, -166.0, 0.96, 0.96, 1.5, 8, P["GLOW"], M_GLOW)
-	_cyl(108.4, 11.5, -166.0, 0.10, 1.55, 1.2, 8, P["TILE"], M_ROOF)
+	_cyl(108.4, 11.5, -166.0, 0.10, 1.55, 1.2, 8, P["TILE_TERRA"], M_ROOF)
 
-	# 双运河（盐桥内河 z=-48、清波外河 z=-114）
+	# 双运河（盐桥内河 z=-48、清波外河 z=-114）+ 滨水沙石堤岸 + 夹岸垂柳红枫！
 	for cz in CANAL_ZS:
 		_box(4.0, 0.06, cz, 214.0, 0.22, 8.0, P["LAKE"], M_WATER)
-		_box(4.0, 0.32, cz - 4.3, 212.0, 0.62, 0.72, P["STONE_L"], M_BRICK)
-		_box(4.0, 0.32, cz + 4.3, 212.0, 0.62, 0.72, P["STONE_L"], M_BRICK)
+		_box(4.0, 0.28, cz - 4.5, 212.0, 0.54, 1.15, P["SAND"], M_GROUND)
+		_box(4.0, 0.28, cz + 4.5, 212.0, 0.54, 1.15, P["SAND"], M_GROUND)
+		_box(4.0, 0.34, cz - 4.2, 212.0, 0.64, 0.65, P["STONE_L"], M_BRICK)
+		_box(4.0, 0.34, cz + 4.2, 212.0, 0.64, 0.65, P["STONE_L"], M_BRICK)
+		for cx_t in [-72.0, -58.0, -32.0, -18.0, 18.0, 34.0, 62.0, 78.0]:
+			_tree(cx_t, 0.22, cz - 5.8, 1.02, "maple" if int(absf(cx_t)) % 3 == 0 else "willow")
+			_tree(cx_t + 4.0, 0.22, cz + 5.8, 0.98, "willow" if int(absf(cx_t)) % 2 == 0 else "maple")
 
 	# --- B. 凤凰山依山叠院三级皇城台地 ---
 	var h1 := 0.6 if is_bianjing else 1.8
@@ -757,35 +886,35 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 	if not is_bianjing:
 		for mtn in [[-46.0, 120.0, 26.0, 22.0, 16.0], [-14.0, 126.0, 30.0, 28.0, 18.0], [20.0, 124.0, 28.0, 25.0, 16.0], [52.0, 118.0, 24.0, 20.0, 15.0]]:
 			_ellipsoid(mtn[0], 0.5, mtn[1], mtn[2], mtn[3], mtn[4], 10, 6, P["HILL"], M_GROUND)
-		for pt in [[-38.0, 104.0], [-20.0, 105.0], [20.0, 105.0], [38.0, 104.0], [-48.0, 72.0], [48.0, 72.0], [-48.0, 48.0], [48.0, 48.0]]:
+		for pt in [[-38.0, 104.0, "pine"], [-20.0, 105.0, "maple"], [20.0, 105.0, "maple"], [38.0, 104.0, "pine"], [-48.0, 72.0, "willow"], [48.0, 72.0, "maple"], [-48.0, 48.0, "maple"], [48.0, 48.0, "willow"], [-16.0, 48.0, "maple"], [16.0, 48.0, "willow"]]:
 			var ty := h3 if pt[1] > 78.0 else (h2 if pt[1] > 44.0 else h1)
-			_tree(pt[0], ty, pt[1], 1.3, "pine")
+			_tree(pt[0], ty, pt[1], 1.25, pt[2])
 
-	# --- C. 四面红墙与和宁门 ---
+	# --- C. 四面红墙与翠瓦金脊和宁门 ---
 	var at_lv: int = int(palace_levels.get("airship_tower", 0))
 	var wall_h := 4.2 + float(at_lv) * 0.55
-	var wall_roof: Color = P["TILE_G"] if era_idx >= 1 else P["TILE"]
-	_palace_wall(-32.0, 0.0, -2.0, 48.0, wall_h, 2.4, 0.0, wall_roof, true)
-	_palace_wall( 32.0, 0.0, -2.0, 48.0, wall_h, 2.4, 0.0, wall_roof, true)
-	_palace_wall(-56.0, 0.0, 54.0, 112.0, wall_h, 2.4, PI * 0.5, wall_roof, false)
-	_palace_wall( 56.0, 0.0, 54.0, 112.0, wall_h, 2.4, PI * 0.5, wall_roof, false)
-	_palace_wall(  0.0, 0.0, 110.0, 114.0, wall_h, 2.4, 0.0, wall_roof, false)
+	var wall_roof: Color = P["TILE_G"]
+	_palace_wall(-32.0, 0.0, -2.0, 48.0, wall_h, 2.4, 0.0, P["TILE"], true)
+	_palace_wall( 32.0, 0.0, -2.0, 48.0, wall_h, 2.4, 0.0, P["TILE"], true)
+	_palace_wall(-56.0, 0.0, 54.0, 112.0, wall_h, 2.4, PI * 0.5, P["TILE"], false)
+	_palace_wall( 56.0, 0.0, 54.0, 112.0, wall_h, 2.4, PI * 0.5, P["TILE"], false)
+	_palace_wall(  0.0, 0.0, 110.0, 114.0, wall_h, 2.4, 0.0, P["TILE"], false)
 	_box(-6.0, 2.6, -2.0, 4.8, 5.2, 5.4, P["VERM_D"], M_BRICK)
 	_box( 6.0, 2.6, -2.0, 4.8, 5.2, 5.4, P["VERM_D"], M_BRICK)
 	_box( 0.0, 4.95, -2.0, 17.4, 1.4, 5.8, P["MARBLE"], M_BRICK)
 	_box( 0.0, 4.00, -2.0, 7.2, 0.9, 5.3, P["VERM_D"], M_BRICK)
 	_song_hall(0.0, 5.65, -2.0, 14.8, 4.8, 2.8, 2, wall_roof, P["VERM"], 0.0, 0.25)
 	for cp in [[-56.0, -2.0], [56.0, -2.0], [-56.0, 110.0], [56.0, 110.0]]:
-		_song_pagoda(cp[0], wall_h, cp[1], 2.8, 2, 2.0, wall_roof, P["VERM"])
+		_song_pagoda(cp[0], wall_h, cp[1], 2.8, 2, 2.0, P["TILE_TERRA"], P["VERM"])
 
-	# --- D. 皇城核心五殿 + 6 大扩建工程 ---
-	var roof_main: Color = P["TILE_AU"] if era_idx >= 2 else (P["TILE_G"] if era_idx >= 1 else P["TILE"])
+	# --- D. 皇城核心五殿（翠绿琉璃金顶主殿 + 赭红宝塔 + 黛瓦配殿，完全呼应参考图配色！）---
+	var roof_main: Color = P["TILE_AU"] if era_idx >= 3 else P["TILE_G"]
 	_song_hall(0.0, h3, 96.0, 25.0, 13.6, 3.8, 3, roof_main, P["VERM"], 0.0, 2.4)
 	_incense_burner(-8.0, h3 + 0.14, 85.0, 1.25); _incense_burner(8.0, h3 + 0.14, 85.0, 1.25)
-	_song_hall(0.0, h2, 66.0, 19.6, 10.8, 3.3, 2, P["TILE_G"] if era_idx >= 1 else P["TILE"], P["VERM"], 0.0, 1.6)
+	_song_hall(0.0, h2, 66.0, 19.6, 10.8, 3.3, 2, P["TILE_G"], P["VERM"], 0.0, 1.6)
 	_incense_burner(-6.5, h2 + 0.14, 56.0, 1.0); _incense_burner(6.5, h2 + 0.14, 56.0, 1.0)
-	_song_hall(0.0, h1, 39.0, 15.0, 8.6, 2.9, 2, P["TILE"], P["WHITE"], 0.0, 1.1)
-	_song_hall(0.0, h1, 20.0, 13.8, 8.0, 2.7, 2, P["TILE"], P["VERM"], 0.0, 1.0)
+	_song_hall(0.0, h1, 39.0, 15.0, 8.6, 2.9, 2, P["TILE_G"], P["WHITE"], 0.0, 1.1)
+	_song_hall(0.0, h1, 20.0, 13.8, 8.0, 2.7, 2, P["TILE_G"], P["VERM"], 0.0, 1.0)
 	_song_hall(-17.0, h1, 19.0, 9.2, 6.4, 2.4, 1, P["TILE"], P["WHITE"], 0.0, 0.8)
 
 	var war_lv: int = int(palace_levels.get("war_room", 1))

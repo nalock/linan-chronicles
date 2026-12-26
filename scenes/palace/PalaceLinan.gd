@@ -5,16 +5,16 @@ extends Node3D
 ## 2. 统一 ROAD_NODES(55)/ROAD_SEGS(81)/BRIDGES(14) 路网：皇帝与 120 名宫廷/市井人物严格沿街道、和宁门与石拱桥移动，绝不穿墙涉河
 ## 3. 4 时段光影（卯/午/酉/亥）+ 夜景灯火自发光 + 炉窑烟柱 + 西湖画舫 + 天工飞艇巡航 + 城市繁荣演化
 
-const FIXED_YAW   := 0.0
-const FIXED_PITCH := 0.74
-const CAM_FOV     := 38.0
-const DIST_MIN    := 55.0
-const DIST_MAX    := 395.0
+const FIXED_YAW   := PI * 0.25  # 45° 经典斜角等轴俯视（复刻参考图中式像素微缩沙盘立体构图！）
+const FIXED_PITCH := 0.64       # ~36.7° 倾角，兼顾殿宇正面/侧面立面与庭院层次
+const CAM_FOV     := 24.0       # 长焦微缩镜头，消除广角畸变，呈现精致像素微缩感
+const DIST_MIN    := 85.0
+const DIST_MAX    := 520.0
 const EMP_SPEED   := 18.0
 
 var road_graph: Dictionary = {}
 var world_mesh_inst: MeshInstance3D
-var world_materials: Array[StandardMaterial3D] = []
+var world_materials: Array[Material] = []
 var route_mesh_inst: MeshInstance3D
 var citizens_mm: MultiMeshInstance3D
 var smoke_mm: MultiMeshInstance3D
@@ -35,10 +35,10 @@ var emp_path: Array[Vector2] = []
 var emp_moving := false
 var active_prompt_label: Label3D
 
-# 固定倾角 HD-2D 镜头状态
+# 固定 45° 斜角等轴 HD-2D 镜头状态
 var cam_mode := "follow" # "follow" | "pan"
 var cam_focus := Vector3(0.0, 2.0, 14.0)
-var cam_dist := 132.0
+var cam_dist := 195.0
 var is_dragging := false
 var drag_moved := false
 var drag_start := Vector2.ZERO
@@ -132,24 +132,31 @@ func _setup_hd2d_environment() -> void:
 	world_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.14, 0.20, 0.28)
+	env.background_color = Color(0.45, 0.58, 0.68)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.65, 0.72)
-	env.ambient_light_energy = 0.60
+	env.ambient_light_color = Color(0.56, 0.64, 0.76)
+	env.ambient_light_energy = 0.62
+	env.ssao_enabled = true
+	env.ssao_radius = 2.4
+	env.ssao_intensity = 1.65
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.62, 0.70, 0.78)
-	env.fog_density = 0.0014
+	env.fog_light_color = Color(0.76, 0.80, 0.74)
+	env.fog_density = 0.00055
 	env.glow_enabled = true
-	env.glow_intensity = 0.70
-	env.glow_bloom = 0.24
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.18
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.06
 	world_env.environment = env
 	add_child(world_env)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
+	sun_light.rotation_degrees = Vector3(-42.0, 22.0, 0.0)
 	sun_light.shadow_enabled = true
-	sun_light.directional_shadow_max_distance = 520.0
+	sun_light.directional_shadow_max_distance = 620.0
+	sun_light.shadow_bias = 0.04
 	add_child(sun_light)
 
 func _compute_build_sig() -> String:
@@ -480,18 +487,18 @@ func route_to_zone(zone_id: String) -> void:
 
 func focus_palace() -> void:
 	cam_mode = "follow"
-	cam_dist = 132.0
+	cam_dist = 185.0
 	route_to_zone("funing")
 
 func focus_city() -> void:
 	cam_mode = "follow"
-	cam_dist = 165.0
+	cam_dist = 225.0
 	route_to_zone("yujie")
 
 func focus_panorama() -> void:
 	cam_mode = "pan"
 	cam_focus = Vector3(0.0, 2.0, -56.0)
-	cam_dist = 335.0
+	cam_dist = 460.0
 	_apply_fixed_camera()
 
 func teleport_district(pos: Vector3, label: String) -> void:
@@ -512,9 +519,9 @@ func _update_lighting() -> void:
 	if sun_light == null:
 		return
 	var slot := GameState.time_slot % 4
-	var sun_cols := [Color(1.0, 0.86, 0.66), Color(1.0, 0.98, 0.92), Color(0.98, 0.58, 0.34), Color(0.28, 0.38, 0.66)]
-	var sun_e := [1.15, 1.48, 0.95, 0.35]
-	var bg_cols := [Color(0.32, 0.44, 0.58), Color(0.42, 0.60, 0.78), Color(0.46, 0.28, 0.24), Color(0.06, 0.09, 0.16)]
+	var sun_cols: Array[Color] = [Color(1.0, 0.90, 0.72), Color(1.0, 0.94, 0.80), Color(0.98, 0.62, 0.36), Color(0.30, 0.40, 0.68)]
+	var sun_e: Array[float] = [1.45, 1.65, 1.15, 0.38]
+	var bg_cols: Array[Color] = [Color(0.46, 0.56, 0.64), Color(0.50, 0.64, 0.74), Color(0.50, 0.32, 0.24), Color(0.06, 0.09, 0.16)]
 	sun_light.light_color = sun_cols[slot]
 	sun_light.light_energy = sun_e[slot]
 	if world_env and world_env.environment:
@@ -522,7 +529,9 @@ func _update_lighting() -> void:
 		world_env.environment.fog_light_color = bg_cols[slot]
 	var night_f := 1.0 if slot == 3 else (0.55 if slot == 2 else 0.0)
 	if world_materials.size() > LinanMetropolisBuilder.BUCKET_GLOW:
-		world_materials[LinanMetropolisBuilder.BUCKET_GLOW].emission_energy_multiplier = lerpf(0.35, 2.3, night_f)
+		var gm: Material = world_materials[LinanMetropolisBuilder.BUCKET_GLOW]
+		if gm is ShaderMaterial:
+			(gm as ShaderMaterial).set_shader_parameter("night_factor", night_f)
 	for l in lantern_lights:
 		l.visible = (slot >= 2)
 		l.light_energy = 3.2 if slot == 3 else 1.8
@@ -537,7 +546,7 @@ func _on_state_changed() -> void:
 	_rebuild_metropolis()
 
 # ============================================================================
-# 镜头交互（左键平移 + 滚轮缩放 + 点击路面沿路寻路，绝不旋转视角）
+# 镜头交互（45° 等轴左键平移 + 滚轮缩放 + 点击路面沿路寻路，绝不旋转视角）
 # ============================================================================
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or camera == null:
@@ -563,9 +572,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if (event.position - drag_start).length() > 6.0:
 			drag_moved = true
 			cam_mode = "pan"
-			var pan_scale := cam_dist * 0.00145
-			cam_focus.x = clampf(cam_focus.x + delta.x * pan_scale, -190.0, 150.0)
-			cam_focus.z = clampf(cam_focus.z + delta.y * pan_scale * 1.35, -195.0, 118.0)
+			var pan_scale := cam_dist * 0.00095
+			var right_xz := Vector2(camera.global_transform.basis.x.x, camera.global_transform.basis.x.z).normalized()
+			var fwd_xz := Vector2(-camera.global_transform.basis.z.x, -camera.global_transform.basis.z.z).normalized()
+			var move_xz := -right_xz * (delta.x * pan_scale) + fwd_xz * (delta.y * pan_scale * 1.45)
+			cam_focus.x = clampf(cam_focus.x + move_xz.x, -190.0, 150.0)
+			cam_focus.z = clampf(cam_focus.z + move_xz.y, -195.0, 118.0)
 			_apply_fixed_camera()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		var near := _find_nearest_interactable()
@@ -593,16 +605,18 @@ func _physics_process(delta: float) -> void:
 	anim_time += delta
 	var is_b := (GameState.current_capital == "汴京")
 
-	# 1. WASD 手动沿路行走（屏幕对齐方向，严格校验 is_walkable_road，绝不穿墙涉水！）
-	var inp := Vector2.ZERO
-	if Input.is_action_pressed("move_up") or Input.is_key_pressed(KEY_W): inp.y += 1.0
-	if Input.is_action_pressed("move_down") or Input.is_key_pressed(KEY_S): inp.y -= 1.0
-	if Input.is_action_pressed("move_left") or Input.is_key_pressed(KEY_A): inp.x += 1.0
-	if Input.is_action_pressed("move_right") or Input.is_key_pressed(KEY_D): inp.x -= 1.0
+	# 1. WASD 手动沿路行走（与 45° 等轴镜头屏幕方向完全对齐，严格校验 is_walkable_road！）
+	var screen_inp := Vector2.ZERO
+	if Input.is_action_pressed("move_up") or Input.is_key_pressed(KEY_W): screen_inp.y += 1.0
+	if Input.is_action_pressed("move_down") or Input.is_key_pressed(KEY_S): screen_inp.y -= 1.0
+	if Input.is_action_pressed("move_left") or Input.is_key_pressed(KEY_A): screen_inp.x -= 1.0
+	if Input.is_action_pressed("move_right") or Input.is_key_pressed(KEY_D): screen_inp.x += 1.0
 
 	emp_moving = false
-	if inp.length_squared() > 0.01:
-		inp = inp.normalized() * EMP_SPEED * delta
+	if screen_inp.length_squared() > 0.01:
+		var right_xz := Vector2(camera.global_transform.basis.x.x, camera.global_transform.basis.x.z).normalized()
+		var fwd_xz := Vector2(-camera.global_transform.basis.z.x, -camera.global_transform.basis.z.z).normalized()
+		var inp := (right_xz * screen_inp.x + fwd_xz * screen_inp.y).normalized() * EMP_SPEED * delta
 		emp_path.clear()
 		if route_mesh_inst.mesh != null:
 			route_mesh_inst.mesh = null
