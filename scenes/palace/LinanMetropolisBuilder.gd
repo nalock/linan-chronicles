@@ -534,9 +534,11 @@ func _ellipsoid(cx: float, cy: float, cz: float, rx: float, ry: float, rz: float
 			var u1 := TAU * float(iu + 1) / float(seg_u)
 			var pts: Array[Vector3] = []
 			for pair in [[p0, u0], [p0, u1], [p1, u1], [p1, u0]]:
-				var lx := rx * cos(pair[0]) * cos(pair[1])
-				var ly := ry * sin(pair[0])
-				var lz := rz * cos(pair[0]) * sin(pair[1])
+				var pa: float = float(pair[0])
+				var pb: float = float(pair[1])
+				var lx: float = rx * cos(pa) * cos(pb)
+				var ly: float = ry * sin(pa)
+				var lz: float = rz * cos(pa) * sin(pb)
 				pts.append(Vector3(cx + lx * co - lz * si, cy + ly, cz + lx * si + lz * co))
 			if iv > 0:
 				_push_tri(pts[0], pts[1], pts[2], col, mat_id, ao0, ao0, ao1)
@@ -583,12 +585,12 @@ func _song_roof(cx: float, base_y: float, cz: float, w: float, d: float, h: floa
 	var hw := w * 0.5; var hd := d * 0.5
 	var rw := maxf(w * 0.28, w - d * 0.62) * 0.5
 	var lift := minf(h * 0.24, 0.42)
-	var fl := xform.call(-hw, lift, hd); var fr := xform.call(hw, lift, hd)
-	var bl := xform.call(-hw, lift, -hd); var br := xform.call(hw, lift, -hd)
-	var fm := xform.call(0.0, lift * 0.12, hd * 1.01); var bm := xform.call(0.0, lift * 0.12, -hd * 1.01)
-	var lm := xform.call(-hw * 1.01, lift * 0.12, 0.0); var rm := xform.call(hw * 1.01, lift * 0.12, 0.0)
-	var rl := xform.call(-rw, h, 0.0); var rr := xform.call(rw, h, 0.0)
-	var r_mid := xform.call(0.0, h * 1.015, 0.0)
+	var fl: Vector3 = xform.call(-hw, lift, hd); var fr: Vector3 = xform.call(hw, lift, hd)
+	var bl: Vector3 = xform.call(-hw, lift, -hd); var br: Vector3 = xform.call(hw, lift, -hd)
+	var fm: Vector3 = xform.call(0.0, lift * 0.12, hd * 1.01); var bm: Vector3 = xform.call(0.0, lift * 0.12, -hd * 1.01)
+	var lm: Vector3 = xform.call(-hw * 1.01, lift * 0.12, 0.0); var rm: Vector3 = xform.call(hw * 1.01, lift * 0.12, 0.0)
+	var rl: Vector3 = xform.call(-rw, h, 0.0); var rr: Vector3 = xform.call(rw, h, 0.0)
+	var r_mid: Vector3 = xform.call(0.0, h * 1.015, 0.0)
 	_push_quad(fl, fm, r_mid, rl, roof_col, M_ROOF, 0.88, 1.0)
 	_push_quad(fm, fr, rr, r_mid, roof_col, M_ROOF, 0.88, 1.0)
 	_push_quad(br, bm, r_mid, rr, roof_col, M_ROOF, 0.88, 1.0)
@@ -600,14 +602,16 @@ func _song_roof(cx: float, base_y: float, cz: float, w: float, d: float, h: floa
 	# 正脊与鸱吻
 	_box(cx, base_y + h + 0.07, cz, rw * 2.0 + 0.34, 0.22, 0.26, ridge_col, M_GOLD, rot_y)
 	for s in [-1.0, 1.0]:
-		var px := cx + s * rw * co
-		var pz := cz + s * rw * si
+		var sf: float = float(s)
+		var px: float = cx + sf * rw * co
+		var pz: float = cz + sf * rw * si
 		_box(px, base_y + h + 0.30, pz, 0.28, 0.42, 0.30, ridge_col, M_GOLD, rot_y)
 	if not lite:
 		_box(cx, base_y - 0.14, cz, w * 0.94, 0.24, d * 0.94, P["WOOD_D"], M_PLAIN, rot_y)
 		for pt in [fl, fr, bl, br]:
-			var rp := rl if pt == fl or pt == bl else rr
-			_beam(rp, pt, 0.09, ridge_col, M_ROOF, 4)
+			var ptv: Vector3 = pt
+			var rp: Vector3 = rl if ptv == fl or ptv == bl else rr
+			_beam(rp, ptv, 0.09, ridge_col, M_ROOF, 4)
 
 func _song_hall(cx: float, base_y: float, cz: float, w: float, d: float, story_h: float, tiers: int, roof_col: Color, wall_col: Color, rot_y: float = 0.0, plat_h: float = 0.9) -> void:
 	var co := cos(rot_y); var si := sin(rot_y)
@@ -622,7 +626,7 @@ func _song_hall(cx: float, base_y: float, cz: float, w: float, d: float, story_h
 		for s in steps:
 			var frac := float(s + 1) / float(steps)
 			var sy := plat_h * (1.0 - float(s) / float(steps))
-			var sp := xform.call(0.0, sy * 0.5, d * 0.5 + 1.1 + frac * 1.45)
+			var sp: Vector3 = xform.call(0.0, sy * 0.5, d * 0.5 + 1.1 + frac * 1.45)
 			_box(sp.x, sp.y, sp.z, minf(w * 0.38, 4.4), sy, 0.50, P["MARBLE"], M_BRICK, rot_y)
 		cur_y += plat_h
 
@@ -636,21 +640,24 @@ func _song_hall(cx: float, base_y: float, cz: float, w: float, d: float, story_h
 			var bx := -tw * 0.37 + (float(bi) + 0.5) / float(bays) * tw * 0.74
 			var is_center := (t == 0 and bi == (bays >> 1))
 			for side in [1.0, -1.0]:
-				var wp := xform.call(bx, cur_y - base_y + th * (0.42 if is_center else 0.50), side * (td * 0.435 + 0.06))
+				var sf: float = float(side)
+				var wp: Vector3 = xform.call(bx, cur_y - base_y + th * (0.42 if is_center else 0.50), sf * (td * 0.435 + 0.06))
 				_box(wp.x, wp.y, wp.z, tw * 0.62 / float(bays), th * (0.76 if is_center else 0.52), 0.14, P["CRIM"] if is_center else P["GLOW"], M_PLAIN if is_center else M_WIN, rot_y)
 		# 朱红檐柱
 		var cols_n := maxi(4, int(round(tw / 2.8)))
 		for i in cols_n:
 			var lx := -tw * 0.46 + (float(i) / float(cols_n - 1)) * tw * 0.92
 			for side in [-1.0, 1.0]:
-				var pp := xform.call(lx, cur_y - base_y + th * 0.5, side * td * 0.46)
+				var sf: float = float(side)
+				var pp: Vector3 = xform.call(lx, cur_y - base_y + th * 0.5, sf * td * 0.46)
 				_cyl(pp.x, pp.y, pp.z, 0.15, 0.18, th, 6, P["VERM"], M_PLAIN)
 		if t == 0:
-			var bp := xform.call(0.0, cur_y - base_y + th * 0.86, td * 0.47 + 0.16)
+			var bp: Vector3 = xform.call(0.0, cur_y - base_y + th * 0.86, td * 0.47 + 0.16)
 			_box(bp.x, bp.y, bp.z, minf(tw * 0.28, 3.2), 0.72, 0.16, P["DARK"], M_PLAIN, rot_y)
 			_box(bp.x, bp.y, bp.z, minf(tw * 0.26, 2.9), 0.56, 0.20, P["GOLD"], M_GOLD, rot_y)
 			for side in [-1.0, 1.0]:
-				var lp := xform.call(side * minf(tw * 0.34, 3.2), cur_y - base_y + th * 0.74, td * 0.47 + 0.38)
+				var sf: float = float(side)
+				var lp: Vector3 = xform.call(sf * minf(tw * 0.34, 3.2), cur_y - base_y + th * 0.74, td * 0.47 + 0.38)
 				_palace_lantern(lp.x, lp.y, lp.z, 0.85)
 		var is_top := (t == tiers - 1)
 		_song_roof(cx, cur_y + th, cz, tw + 2.2, td + 2.2, (th * 0.76 if is_top else th * 0.48), roof_col, P["GOLD"], rot_y, false)
@@ -691,29 +698,34 @@ func _arch_bridge(cx: float, base_y: float, cz: float, length: float, w: float, 
 		var tm := (t0 + t1) * 0.5
 		var arch_y := cos(tm * PI) * 1.85
 		var seg_l := length / float(segs) + 0.16
-		var p := xform.call(tm * length, arch_y, 0.0)
+		var p: Vector3 = xform.call(tm * length, arch_y, 0.0)
 		_box(p.x, p.y, p.z, seg_l, 0.46, w, P["MARBLE"], M_BRICK, rot_y)
 		for side in [-1.0, 1.0]:
-			var rp := xform.call(tm * length, arch_y + 0.58, side * (w * 0.46))
+			var sf: float = float(side)
+			var rp: Vector3 = xform.call(tm * length, arch_y + 0.58, sf * (w * 0.46))
 			_box(rp.x, rp.y, rp.z, seg_l * 0.94, 0.58, 0.24, P["STONE_L"], M_BRICK, rot_y)
 	for side in [-0.46, 0.46]:
-		var ap := xform.call(side * length, 0.2, 0.0)
+		var sf: float = float(side)
+		var ap: Vector3 = xform.call(sf * length, 0.2, 0.0)
 		_box(ap.x, ap.y, ap.z, 1.4, 1.2, w + 0.6, P["STONE"], M_BRICK, rot_y)
 	for side in [-1.0, 1.0]:
-		var lp := xform.call(0.0, 2.75, side * (w * 0.48))
+		var sf: float = float(side)
+		var lp: Vector3 = xform.call(0.0, 2.75, sf * (w * 0.48))
 		_palace_lantern(lp.x, lp.y, lp.z, 0.65)
 
 func _paifang(cx: float, base_y: float, cz: float, w: float, h: float, rot_y: float = 0.0) -> void:
 	var co := cos(rot_y); var si := sin(rot_y)
 	for lx in [-w * 0.46, -w * 0.19, w * 0.19, w * 0.46]:
-		var px := cx + lx * co; var pz := cz + lx * si
+		var lxf: float = float(lx)
+		var px: float = cx + lxf * co; var pz: float = cz + lxf * si
 		_box(px, base_y + 0.45, pz, 0.90, 0.90, 0.90, P["MARBLE"], M_BRICK, rot_y)
 		_cyl(px, base_y + h * 0.5, pz, 0.20, 0.24, h, 6, P["VERM"], M_PLAIN)
 	_box(cx, base_y + h * 0.80, cz, w * 0.98, 0.54, 0.48, P["VERM"], M_PLAIN, rot_y)
 	_box(cx, base_y + h * 0.93, cz, w * 0.34, 0.72, 0.26, P["GOLD"], M_GOLD, rot_y)
 	_song_roof(cx, base_y + h + 0.15, cz, w * 0.44, 1.7, 0.88, P["TILE_G"], P["GOLD"], rot_y, true)
 	for s in [-1.0, 1.0]:
-		var px := cx + s * w * 0.34 * co; var pz := cz + s * w * 0.34 * si
+		var sf: float = float(s)
+		var px: float = cx + sf * w * 0.34 * co; var pz: float = cz + sf * w * 0.34 * si
 		_song_roof(px, base_y + h * 0.83, pz, w * 0.30, 1.4, 0.65, P["TILE"], P["GOLD"], rot_y, true)
 
 func _jiangnan_shop(cx: float, base_y: float, cz: float, w: float, d: float, floors: int, rot_y: float, opts: Dictionary) -> void:
@@ -731,7 +743,8 @@ func _jiangnan_shop(cx: float, base_y: float, cz: float, w: float, d: float, flo
 	var co := cos(rot_y); var si := sin(rot_y)
 	if not is_brick:
 		for s in [-1.0, 1.0]:
-			var mx := cx + s * (w * 0.51) * co; var mz := cz + s * (w * 0.51) * si
+			var sf: float = float(s)
+			var mx: float = cx + sf * (w * 0.51) * co; var mz: float = cz + sf * (w * 0.51) * si
 			_box(mx, base_y + 0.32 + total_h * 0.55, mz, 0.28, total_h * 1.12, d * 1.02, P["WHITE"], M_BRICK, rot_y)
 			_box(mx, base_y + 0.32 + total_h * 1.14, mz, 0.40, 0.18, d * 0.68, P["TILE"], M_ROOF, rot_y)
 	# 底层商铺门面与二层格子窗
@@ -742,8 +755,9 @@ func _jiangnan_shop(cx: float, base_y: float, cz: float, w: float, d: float, flo
 	_song_roof(cx, base_y + 0.32 + total_h, cz, w + 1.0, d + 1.0, 1.35, roof_col, P["STONE_L"], rot_y, true)
 	if opts.get("scaffold", false):
 		for s in [-1.0, 1.0]:
-			var sx := cx + s * (w * 0.56) * co - (d * 0.58) * si
-			var sz := cz + s * (w * 0.56) * si + (d * 0.58) * co
+			var sf: float = float(s)
+			var sx: float = cx + sf * (w * 0.56) * co - (d * 0.58) * si
+			var sz: float = cz + sf * (w * 0.56) * si + (d * 0.58) * co
 			_cyl(sx, base_y + total_h * 0.65, sz, 0.08, 0.10, total_h * 1.3, 4, P["WOOD_L"], M_PLAIN)
 	if opts.get("lantern", false):
 		var lx := cx - (d * 0.58) * si; var lz := cz + (d * 0.58) * co

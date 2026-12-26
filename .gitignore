@@ -2,6 +2,7 @@
 .godot/
 *.translation
 *.import
+*.uid
 
 # OS / Editor
 .DS_Store

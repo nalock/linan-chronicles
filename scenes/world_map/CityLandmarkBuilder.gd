@@ -261,7 +261,7 @@ func _curved_roof(cx: float, y0: float, cz: float, w: float, d: float, h: float,
 	# 正脊 + 鎏金鸱吻
 	_box(cx, y0 + h + 0.14, cz, rw + 0.42, 0.28, 0.28, ridge_col, M_GOLD, rot_y)
 	for sx in [-1.0, 1.0]:
-		var rx := sx * (rw * 0.5 + 0.14)
+		var rx: float = float(sx) * (rw * 0.5 + 0.14)
 		var pt: Vector3 = p.call(rx, h + 0.40, 0.0)
 		_box(pt.x, pt.y, pt.z, 0.30, 0.52, 0.24, ridge_col, M_GOLD, rot_y)
 	# 四条垂脊

@@ -53,7 +53,7 @@ func setup(hex_grid: Array, cities: Array, routes: Array, hex_to_world_cb: Calla
 		# 找一个相邻同地貌格作为来回游牧点
 		var p_b: Vector3 = p_a + Vector3(_rng.randf_range(-1.1, 1.1), 0.0, _rng.randf_range(-0.9, 0.9))
 		for dq in [-1, 1]:
-			var nq := q + dq
+			var nq: int = q + int(dq)
 			if nq > 2 and nq < cols - 2 and not city_set.has("%d,%d" % [nq, r]) and _read_tid(hex_grid[r], nq) == _read_tid(hex_grid[r], q):
 				p_b = hex_to_world_cb.call(nq, r)
 				break

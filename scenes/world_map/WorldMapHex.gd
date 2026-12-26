@@ -452,7 +452,7 @@ func _build_all_3d_units() -> void:
 			var uid := str(u["id"])
 			var udef: Dictionary = GameState.game_data.get("units", {}).get(uid, {})
 			var fac := str(udef.get("faction", "song" if uid.begins_with("song_") else "mongol"))
-			var copy := u.duplicate()
+			var copy: Dictionary = u.duplicate()
 			copy["faction"] = fac
 			_spawn_unit_record(copy)
 	_sync_units_to_gamestate()
