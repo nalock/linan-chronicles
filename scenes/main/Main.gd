@@ -48,9 +48,11 @@ func _ready() -> void:
 	palace_scene = load("res://scenes/palace/PalaceLinan.gd").new()
 	add_child(palace_scene)
 
-	world_map = load("res://scenes/world_map/WorldMapHex.gd").new()
-	world_map.visible = false
-	add_child(world_map)
+	var wm_script = load("res://scenes/world_map/WorldMapHex.gd")
+	if wm_script != null:
+		world_map = wm_script.new()
+		world_map.visible = false
+		add_child(world_map)
 
 	hud_layer = CanvasLayer.new()
 	add_child(hud_layer)
@@ -283,10 +285,11 @@ func _build_hud() -> void:
 	world_battle_hud = load("res://scenes/ui/WorldBattleHUD.gd").new()
 	world_battle_hud.visible = false
 	hud_layer.add_child(world_battle_hud)
-	world_battle_hud.bind_world_map(world_map)
-	world_map.unit_selected.connect(func(info: Dictionary): world_battle_hud.show_unit(info))
-	world_map.unit_deselected.connect(func(): world_battle_hud.hide_unit())
-	world_map.combat_logged.connect(func(entry: String): world_battle_hud.append_log(entry))
+	if world_map != null:
+		world_battle_hud.bind_world_map(world_map)
+		world_map.unit_selected.connect(func(info: Dictionary): world_battle_hud.show_unit(info))
+		world_map.unit_deselected.connect(func(): world_battle_hud.hide_unit())
+		world_map.combat_logged.connect(func(entry: String): world_battle_hud.append_log(entry))
 
 	hex_battle = load("res://scenes/hex_battle/HexBattle.gd").new()
 	hex_battle.position = Vector2(120, 120)

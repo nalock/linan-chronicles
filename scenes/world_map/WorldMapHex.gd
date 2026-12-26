@@ -722,10 +722,12 @@ func wait_selected_unit() -> void:
 	_clear_highlights()
 
 func select_next_ready_unit() -> void:
-	var start := selected_unit_idx + 1
-	var total := unit_records.size()
-	for offset in total:
-		var i := (start + offset) % total
+	var start: int = selected_unit_idx + 1
+	var total: int = unit_records.size()
+	if total <= 0:
+		return
+	for offset: int in total:
+		var i: int = (start + offset) % total
 		var u: Dictionary = unit_records[i]
 		if str(u["faction"]) == "song" and not bool(u["acted"]):
 			_select_unit(i)
