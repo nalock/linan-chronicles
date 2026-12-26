@@ -1277,7 +1277,7 @@ func _input(event: InputEvent) -> void:
 			cam_dist = clampf(cam_dist / f, 8.0, 185.0)
 			_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
-		var my := event.position.y
+		var my: float = float(event.position.y)
 		if my > 115.0 and my < get_viewport().get_visible_rect().size.y - 60.0:
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				zoom_in()

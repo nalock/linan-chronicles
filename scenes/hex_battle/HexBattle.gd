@@ -160,7 +160,7 @@ func _gui_input(event: InputEvent) -> void:
 			var best_dist := HEX_R * 0.95
 			for r in range(ROWS):
 				for q in range(COLS):
-					var d := event.position.distance_to(hex_to_pixel(q, r))
+					var d: float = (event.position as Vector2).distance_to(hex_to_pixel(q, r))
 					if d < best_dist:
 						best_dist = d
 						best_q = q
