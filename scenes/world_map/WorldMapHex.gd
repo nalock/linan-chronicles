@@ -413,26 +413,178 @@ func _refresh_city_label(c: Dictionary) -> void:
 	lbl.text = "%s%s%s" % [prefix, str(c["name"]), hp_tag]
 	lbl.modulate = Color(1.0, 0.94, 0.56) if city_owner == "song" else Color(0.98, 0.72, 0.68)
 
+func _route_step_cost(q: int, r: int, is_sea: bool) -> float:
+	var tid: int = get_terrain_id(q, r)
+	if is_sea:
+		if tid == 0 or tid == 1:
+			return 1.0
+		return 18.0
+	if tid == 0:
+		return 36.0
+	if tid == 1:
+		return 3.2
+	if tid == 7 or tid == 8:
+		return 6.5
+	if tid == 5 or tid == 6 or tid == 9:
+		return 1.6
+	if tid == 2:
+		return 1.8
+	return 1.0
+
+func _find_route_hex_path(start: Vector2i, goal: Vector2i, is_sea: bool) -> Array[Vector2i]:
+	var start_k: String = "%d,%d" % [start.x, start.y]
+	var open_nodes: Array[Vector2i] = [start]
+	var open_f: Array[float] = [float(hex_distance(start.x, start.y, goal.x, goal.y))]
+	var g_score: Dictionary = {start_k: 0.0}
+	var came_from: Dictionary = {}
+	var closed: Dictionary = {}
+	var expansions: int = 0
+	var max_exp: int = 1600
+	var best_node: Vector2i = start
+	var best_h: int = hex_distance(start.x, start.y, goal.x, goal.y)
+
+	while not open_nodes.is_empty() and expansions < max_exp:
+		var best_idx: int = 0
+		var min_f: float = open_f[0]
+		for oi: int in range(1, open_f.size()):
+			if open_f[oi] < min_f:
+				min_f = open_f[oi]
+				best_idx = oi
+		var cur: Vector2i = open_nodes[best_idx]
+		open_nodes.remove_at(best_idx)
+		open_f.remove_at(best_idx)
+		var cur_k: String = "%d,%d" % [cur.x, cur.y]
+		if closed.has(cur_k):
+			continue
+		closed[cur_k] = true
+		expansions += 1
+
+		var cur_h: int = hex_distance(cur.x, cur.y, goal.x, goal.y)
+		if cur_h < best_h:
+			best_h = cur_h
+			best_node = cur
+		if cur == goal:
+			best_node = goal
+			break
+
+		var cur_g: float = float(g_score[cur_k])
+		for nb in hex_neighbors(cur.x, cur.y):
+			var nk: String = "%d,%d" % [nb.x, nb.y]
+			if closed.has(nk):
+				continue
+			var step_c: float = 1.0 if nb == goal else _route_step_cost(nb.x, nb.y, is_sea)
+			var tent_g: float = cur_g + step_c
+			if not g_score.has(nk) or tent_g < float(g_score[nk]):
+				g_score[nk] = tent_g
+				came_from[nk] = cur_k
+				var h_val: float = float(hex_distance(nb.x, nb.y, goal.x, goal.y)) * 1.15
+				open_nodes.append(nb)
+				open_f.append(tent_g + h_val)
+
+	var rev: Array[Vector2i] = []
+	var walk_k: String = "%d,%d" % [best_node.x, best_node.y]
+	var guard: int = 0
+	while walk_k != start_k and came_from.has(walk_k) and guard < 240:
+		var parts: PackedStringArray = walk_k.split(",")
+		rev.append(Vector2i(int(parts[0]), int(parts[1])))
+		walk_k = str(came_from[walk_k])
+		guard += 1
+	rev.append(start)
+	rev.reverse()
+	if best_node != goal:
+		rev.append(goal)
+	return rev
+
+func _smooth_road_points(pts: Array[Vector3]) -> Array[Vector3]:
+	var cur: Array[Vector3] = pts
+	for _pass: int in range(2):
+		if cur.size() < 3:
+			return cur
+		var nxt: Array[Vector3] = [cur[0]]
+		for i: int in range(cur.size() - 1):
+			var p0: Vector3 = cur[i]
+			var p1: Vector3 = cur[i + 1]
+			nxt.append(p0.lerp(p1, 0.25))
+			nxt.append(p0.lerp(p1, 0.75))
+		nxt.append(cur[cur.size() - 1])
+		cur = nxt
+	return cur
+
+func _append_ribbon(st: SurfaceTool, pts: Array[Vector3], half_w: float, y_off: float, col: Color, dashed: bool) -> void:
+	if pts.size() < 2:
+		return
+	var n: int = pts.size()
+	for i: int in range(n - 1):
+		if dashed and (i & 1) == 1:
+			continue
+		var p0: Vector3 = pts[i]
+		var p1: Vector3 = pts[i + 1]
+		var seg: Vector3 = p1 - p0
+		seg.y = 0.0
+		var seg_len: float = seg.length()
+		if seg_len < 0.001:
+			continue
+		var perp: Vector3 = Vector3(-seg.z / seg_len, 0.0, seg.x / seg_len) * half_w
+		var v0: Vector3 = Vector3(p0.x - perp.x, y_off, p0.z - perp.z)
+		var v1: Vector3 = Vector3(p0.x + perp.x, y_off, p0.z + perp.z)
+		var v2: Vector3 = Vector3(p1.x + perp.x, y_off, p1.z + perp.z)
+		var v3: Vector3 = Vector3(p1.x - perp.x, y_off, p1.z - perp.z)
+		st.set_normal(Vector3.UP)
+		st.set_color(col)
+		st.add_vertex(v0); st.add_vertex(v2); st.add_vertex(v1)
+		st.add_vertex(v0); st.add_vertex(v3); st.add_vertex(v2)
+
 func _build_3d_routes() -> void:
-	var st_l := SurfaceTool.new(); st_l.begin(Mesh.PRIMITIVE_LINES)
-	var st_s := SurfaceTool.new(); st_s.begin(Mesh.PRIMITIVE_LINES)
+	var st_land := SurfaceTool.new()
+	st_land.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_sea := SurfaceTool.new()
+	st_sea.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var curb_col := Color(0.34, 0.26, 0.17)
+	var pave_col := Color(0.76, 0.67, 0.48)
+	var sea_col := Color(0.40, 0.86, 0.90, 0.72)
+
 	for rt in routes:
 		if not city_by_id.has(rt[0]) or not city_by_id.has(rt[1]):
 			continue
 		var ca: Dictionary = city_by_id[rt[0]]
 		var cb: Dictionary = city_by_id[rt[1]]
-		var pa := hex_to_world(int(ca["q"]), int(ca["r"])) + Vector3(0, 0.06, 0)
-		var pb := hex_to_world(int(cb["q"]), int(cb["r"])) + Vector3(0, 0.06, 0)
-		if str(rt[2]) == "land":
-			st_l.add_vertex(pa); st_l.add_vertex(pb)
+		var ha := Vector2i(int(ca["q"]), int(ca["r"]))
+		var hb := Vector2i(int(cb["q"]), int(cb["r"]))
+		var is_sea: bool = (str(rt[2]) != "land")
+		var hpath: Array[Vector2i] = _find_route_hex_path(ha, hb, is_sea)
+		var wpts: Array[Vector3] = []
+		for hp in hpath:
+			wpts.append(hex_to_world(hp.x, hp.y))
+		var smooth: Array[Vector3] = _smooth_road_points(wpts)
+		if not is_sea:
+			# 宋代官道：深褐石砌路基 + 暖石黄土主路面（顺应地形山谷蜿蜒）
+			_append_ribbon(st_land, smooth, 0.115, 0.044, curb_col, false)
+			_append_ribbon(st_land, smooth, 0.068, 0.052, pave_col, false)
 		else:
-			st_s.add_vertex(pa); st_s.add_vertex(pb)
-	var ml := MeshInstance3D.new(); ml.mesh = st_l.commit()
-	var mat_l := StandardMaterial3D.new(); mat_l.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat_l.albedo_color = Color(0.95, 0.78, 0.36, 0.60); ml.material_override = mat_l; add_child(ml)
-	var ms := MeshInstance3D.new(); ms.mesh = st_s.commit()
-	var mat_s := StandardMaterial3D.new(); mat_s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat_s.albedo_color = Color(0.45, 0.90, 0.88, 0.60); ms.material_override = mat_s; add_child(ms)
+			# 海上丝绸之路：绕岸蜿蜒虚线航道
+			_append_ribbon(st_sea, smooth, 0.055, 0.048, sea_col, true)
+
+	var ml := MeshInstance3D.new()
+	ml.mesh = st_land.commit()
+	var mat_l := StandardMaterial3D.new()
+	mat_l.vertex_color_use_as_albedo = true
+	mat_l.vertex_color_is_srgb = true
+	mat_l.roughness = 0.88
+	mat_l.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ml.material_override = mat_l
+	add_child(ml)
+
+	var ms := MeshInstance3D.new()
+	ms.mesh = st_sea.commit()
+	var mat_s := StandardMaterial3D.new()
+	mat_s.vertex_color_use_as_albedo = true
+	mat_s.vertex_color_is_srgb = true
+	mat_s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_s.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ms.material_override = mat_s
+	add_child(ms)
 
 func _build_geo_labels() -> void:
 	geo_root = Node3D.new()
