@@ -47,10 +47,10 @@ func refresh() -> void:
 		return
 	var cid := str(city_data.get("id", ""))
 	var cname := str(city_data.get("name", cid))
-	var owner := str(city_data.get("owner", "song"))
+	var city_owner := str(city_data.get("owner", "song"))
 	var good_info: Dictionary = GameState.game_data.get("city_goods", {}).get(cid, {"good": "地方丝茶粮盐", "value": 45})
 	header_lbl.text = "🏯 城池总览：【%s】 | 归属：%s | 城防：%d/%d" % [
-		cname, "大宋" if owner == "song" else owner, int(city_data.get("hp", 100)), int(city_data.get("max_hp", 100))
+		cname, "大宋" if city_owner == "song" else city_owner, int(city_data.get("hp", 100)), int(city_data.get("max_hp", 100))
 	]
 	info_lbl.text = "特产：%s（商贸值 %d） | 实银：%d 铁:%d 煤:%d 木:%d 马:%d" % [
 		str(good_info["good"]), int(good_info["value"]),
@@ -61,7 +61,7 @@ func refresh() -> void:
 	for ch in content_box.get_children():
 		ch.queue_free()
 
-	if owner == "song":
+	if city_owner == "song":
 		var sub := Label.new()
 		sub.text = "⚔️ 城池征兵（招募后直接生成 3D 精雕军团部署于本城或邻近水域）："
 		content_box.add_child(sub)
@@ -97,19 +97,19 @@ func refresh() -> void:
 			row.add_child(btn)
 			content_box.add_child(row)
 	else:
-		var rel := str(GameState.diplomacy.get(owner, "neutral"))
+		var rel := str(GameState.diplomacy.get(city_owner, "neutral"))
 		var rel_names := {"war": "⚔️ 交战中", "neutral": "🤝 中立", "peace": "🕊️ 和平互市", "alliance": "🛡️ 军事同盟", "tribute": "👑 藩属朝贡"}
 		var dip_lbl := Label.new()
-		dip_lbl.text = "🌍 外交关系（势力 %s）：当前状态【%s】" % [owner, str(rel_names.get(rel, rel))]
+		dip_lbl.text = "🌍 外交关系（势力 %s）：当前状态【%s】" % [city_owner, str(rel_names.get(rel, rel))]
 		content_box.add_child(dip_lbl)
 
 		var row := HBoxContainer.new()
 		var b_war := Button.new()
 		b_war.text = "⚔️ 正式宣战"
 		b_war.pressed.connect(func():
-			GameState.diplomacy[owner] = "war"
+			GameState.diplomacy[city_owner] = "war"
 			EventBus.sound_requested.emit("drum")
-			EventBus.toast_message.emit("⚔️ 大宋已向【%s】正式宣战！大军可发起进攻与攻城！" % owner)
+			EventBus.toast_message.emit("⚔️ 大宋已向【%s】正式宣战！大军可发起进攻与攻城！" % city_owner)
 			refresh()
 		)
 		row.add_child(b_war)
@@ -121,8 +121,8 @@ func refresh() -> void:
 				EventBus.toast_message.emit("实银不足 150 贯！")
 				return
 			GameState.silver -= 150
-			GameState.diplomacy[owner] = "peace"
-			EventBus.toast_message.emit("🕊️ 已与【%s】缔结和约，重启商路！" % owner)
+			GameState.diplomacy[city_owner] = "peace"
+			EventBus.toast_message.emit("🕊️ 已与【%s】缔结和约，重启商路！" % city_owner)
 			refresh()
 		)
 		row.add_child(b_peace)
@@ -134,8 +134,8 @@ func refresh() -> void:
 				EventBus.toast_message.emit("实银不足 260 贯！")
 				return
 			GameState.silver -= 260
-			GameState.diplomacy[owner] = "alliance"
-			EventBus.toast_message.emit("🛡️ 已与【%s】结为远洋同盟！" % owner)
+			GameState.diplomacy[city_owner] = "alliance"
+			EventBus.toast_message.emit("🛡️ 已与【%s】结为远洋同盟！" % city_owner)
 			refresh()
 		)
 		row.add_child(b_ally)
@@ -146,9 +146,9 @@ func refresh() -> void:
 			if int(GameState.stats["prestige"]) < 70:
 				EventBus.toast_message.emit("大宋威望不足 70（当前 %d），不足以令其称臣纳贡！" % int(GameState.stats["prestige"]))
 				return
-			GameState.diplomacy[owner] = "tribute"
+			GameState.diplomacy[city_owner] = "tribute"
 			EventBus.sound_requested.emit("fanfare")
-			EventBus.toast_message.emit("👑 【%s】遣使奉表称臣，岁岁纳贡！" % owner)
+			EventBus.toast_message.emit("👑 【%s】遣使奉表称臣，岁岁纳贡！" % city_owner)
 			refresh()
 		)
 		row.add_child(b_trib)

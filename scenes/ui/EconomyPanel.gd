@@ -182,11 +182,11 @@ func _rebuild_goods() -> void:
 	var tbl: Dictionary = GameState.game_data.get("city_goods", {})
 	for cid in tbl:
 		var item: Dictionary = tbl[cid]
-		var owner := str(GameState.city_owners.get(cid, "外国"))
+		var city_owner := str(GameState.city_owners.get(cid, "外国"))
 		var lbl := Label.new()
 		lbl.text = "• %s | 特产：%s | 贸易基础值：%d | 当前控制：%s" % [
 			cid.to_upper(), str(item["good"]), int(item["value"]),
-			"大宋（已接入商网）" if owner == "song" else owner
+			"大宋（已接入商网）" if city_owner == "song" else city_owner
 		]
-		lbl.modulate = Color(0.65, 0.96, 0.72) if owner == "song" else Color(0.82, 0.80, 0.78)
+		lbl.modulate = Color(0.65, 0.96, 0.72) if city_owner == "song" else Color(0.82, 0.80, 0.78)
 		goods_box.add_child(lbl)

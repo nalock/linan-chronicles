@@ -102,11 +102,11 @@ func _load_data() -> void:
 	# 初始化城市归属与城防血量
 	for c in cities:
 		var cid := str(c.get("id", ""))
-		var owner := str(GameState.city_owners.get(cid, str(c.get("faction", "song"))))
-		c["owner"] = owner
+		var city_owner := str(GameState.city_owners.get(cid, str(c.get("faction", "song"))))
+		c["owner"] = city_owner
 		c["hp"] = 180 if str(c.get("tier", "")) == "T4" else (130 if str(c.get("tier", "")) == "T3" else 90)
 		c["max_hp"] = int(c["hp"])
-		GameState.city_owners[cid] = owner
+		GameState.city_owners[cid] = city_owner
 		city_by_id[cid] = c
 		city_by_hex["%d,%d" % [int(c.get("q", 0)), int(c.get("r", 0))]] = c
 
@@ -287,10 +287,10 @@ func _build_all_3d_cities() -> void:
 		var q := int(c.get("q", 0))
 		var r := int(c.get("r", 0))
 		var pos := hex_to_world(q, r)
-		var owner := str(c.get("owner", str(c.get("faction", "song"))))
-		var fac: Dictionary = factions.get(owner, {})
+		var city_owner := str(c.get("owner", str(c.get("faction", "song"))))
+		var fac: Dictionary = factions.get(city_owner, {})
 		var fcol: Color = Color.html(str(fac.get("color", "#e6b84c")))
-		var si: int = int(faction_style_idx.get(owner, 0))
+		var si: int = int(faction_style_idx.get(city_owner, 0))
 		var tier := 2 if str(c["tier"]) == "T4" else (1 if str(c["tier"]) == "T3" else 0)
 		var is_bespoke := CityLandmarkBuilder.is_bespoke(cid)
 
@@ -312,7 +312,7 @@ func _build_all_3d_cities() -> void:
 		lbl.position = Vector3(0.0, 1.35 if is_bespoke else (1.15 if tier == 2 else 0.95), 0.0)
 		lbl.font_size = 34 if (tier == 2 or is_bespoke) else 25
 		lbl.outline_size = 8
-		lbl.modulate = Color(1.0, 0.94, 0.62) if owner == "song" else Color(0.95, 0.86, 0.82)
+		lbl.modulate = Color(1.0, 0.94, 0.62) if city_owner == "song" else Color(0.95, 0.86, 0.82)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		root.add_child(lbl)
 
@@ -325,12 +325,12 @@ func _refresh_city_label(c: Dictionary) -> void:
 	if not city_labels.has(cid):
 		return
 	var lbl: Label3D = city_labels[cid]
-	var owner := str(c["owner"])
+	var city_owner := str(c["owner"])
 	var tier := 2 if str(c["tier"]) == "T4" else (1 if str(c["tier"]) == "T3" else 0)
 	var prefix := "👑" if tier == 2 else ("🛡️" if bool(c.get("chokepoint", false)) else ("⚓" if bool(c.get("is_port", false)) else ""))
 	var hp_tag := "" if int(c["hp"]) >= int(c["max_hp"]) else " [%d/%d]" % [int(c["hp"]), int(c["max_hp"])]
 	lbl.text = "%s%s%s" % [prefix, str(c["name"]), hp_tag]
-	lbl.modulate = Color(1.0, 0.94, 0.56) if owner == "song" else Color(0.98, 0.72, 0.68)
+	lbl.modulate = Color(1.0, 0.94, 0.56) if city_owner == "song" else Color(0.98, 0.72, 0.68)
 
 func _build_3d_routes() -> void:
 	var st_l := SurfaceTool.new(); st_l.begin(Mesh.PRIMITIVE_LINES)
