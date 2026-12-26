@@ -12,7 +12,9 @@ signal unit_deselected()
 signal combat_logged(entry: String)
 signal battle_sequence_started(payload: Dictionary)
 
-const BOARD_W := 325.2
+const BOARD_RAW_W := 325.2
+const X_SCALE := 0.68 # 修正六角格横向拉伸：使每个六角格还原为正六边形（1.155:1），全图比例还原为 1.88:1
+const BOARD_W := BOARD_RAW_W * X_SCALE
 const BOARD_D := 117.25
 const PX_SCALE := 20.0
 const STEP_X := 39.0
@@ -191,8 +193,8 @@ func focus_linan() -> void:
 	_update_camera()
 
 func focus_world_overview() -> void:
-	cam_pivot.position = Vector3(15.0, 0.0, -4.0)
-	cam_dist = 155.0
+	cam_pivot.position = Vector3(8.0, 0.0, -4.0)
+	cam_dist = 135.0
 	_update_camera()
 
 func focus_on_hex(q: int, r: int) -> void:
@@ -278,10 +280,10 @@ func _update_camera() -> void:
 func hex_to_world(q: int, r: int) -> Vector3:
 	var px := float(q) * STEP_X + (STEP_X * 0.5 if (r & 1) == 1 else 0.0) + 20.0
 	var py := float(r) * STEP_Y + 34.0
-	return Vector3(px / PX_SCALE - BOARD_W * 0.5, 0.0, py / PX_SCALE - BOARD_D * 0.5)
+	return Vector3((px / PX_SCALE - BOARD_RAW_W * 0.5) * X_SCALE, 0.0, py / PX_SCALE - BOARD_D * 0.5)
 
 func world_to_hex(wpos: Vector3) -> Vector2i:
-	var px := (wpos.x + BOARD_W * 0.5) * PX_SCALE
+	var px := (wpos.x / X_SCALE + BOARD_RAW_W * 0.5) * PX_SCALE
 	var py := (wpos.z + BOARD_D * 0.5) * PX_SCALE
 	var r := clampi(int(round((py - 34.0) / STEP_Y)), 0, rows - 1)
 	var offset := STEP_X * 0.5 if (r & 1) == 1 else 0.0
@@ -592,7 +594,7 @@ func _build_geo_labels() -> void:
 	for g in geo_features:
 		var px := float(g["x"]) * float(cols) * STEP_X
 		var py := float(g["y"]) * float(rows) * STEP_Y + 14.0
-		var pos := Vector3(px / PX_SCALE - BOARD_W * 0.5, 0.45, py / PX_SCALE - BOARD_D * 0.5)
+		var pos := Vector3((px / PX_SCALE - BOARD_RAW_W * 0.5) * X_SCALE, 0.45, py / PX_SCALE - BOARD_D * 0.5)
 		var lbl := Label3D.new()
 		lbl.text = str(g["name"])
 		lbl.position = pos
