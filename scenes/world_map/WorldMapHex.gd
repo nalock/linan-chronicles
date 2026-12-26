@@ -32,8 +32,9 @@ var world_env: WorldEnvironment
 var shared_mats: Array[StandardMaterial3D] = []
 var light_mode: int = 0
 
-var cam_dist: float = 28.0
-const TILT_PITCH := -44.0
+var cam_dist: float = 42.0
+const TILT_PITCH := -58.0
+var _cached_env: Environment
 var dragging_pan: bool = false
 var drag_moved: bool = false
 var drag_start := Vector2.ZERO
@@ -127,15 +128,16 @@ func _setup_lighting_and_camera() -> void:
 	env.glow_bloom = 0.18
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	world_env = WorldEnvironment.new()
-	world_env.environment = env
+	_cached_env = env
+	world_env.environment = null # 默认隐藏，切入世界舆图时由 Main.gd 激活
 	add_child(world_env)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-48, 34, 0)
+	sun_light.rotation_degrees = Vector3(-52, 30, 0)
 	sun_light.light_color = Color(1.0, 0.94, 0.82)
 	sun_light.light_energy = 1.45
 	sun_light.shadow_enabled = true
-	sun_light.directional_shadow_max_distance = 180.0
+	sun_light.directional_shadow_max_distance = 260.0
 	add_child(sun_light)
 
 	cam_pivot = Node3D.new()
@@ -143,9 +145,31 @@ func _setup_lighting_and_camera() -> void:
 	add_child(cam_pivot)
 
 	camera = Camera3D.new()
-	camera.fov = 35.0
-	camera.far = 480.0
+	camera.fov = 38.0
+	camera.far = 650.0
 	cam_pivot.add_child(camera)
+	_update_camera()
+
+func set_env_active(active: bool) -> void:
+	if world_env:
+		world_env.environment = _cached_env if active else null
+
+func zoom_in() -> void:
+	cam_dist = clampf(cam_dist * 0.82, 8.0, 185.0)
+	_update_camera()
+
+func zoom_out() -> void:
+	cam_dist = clampf(cam_dist * 1.22, 8.0, 185.0)
+	_update_camera()
+
+func focus_linan() -> void:
+	cam_pivot.position = hex_to_world(133, 33)
+	cam_dist = 36.0
+	_update_camera()
+
+func focus_world_overview() -> void:
+	cam_pivot.position = Vector3(15.0, 0.0, -4.0)
+	cam_dist = 155.0
 	_update_camera()
 
 func _init_highlight_materials() -> void:
@@ -166,7 +190,9 @@ func _init_highlight_materials() -> void:
 
 func cycle_lighting() -> void:
 	light_mode = (light_mode + 1) % 3
-	var env := world_env.environment
+	var env := _cached_env
+	if env == null:
+		return
 	var glow_mat: StandardMaterial3D = shared_mats[CityLandmarkBuilder.BUCKET_GLOW]
 	if light_mode == 0:
 		sun_light.rotation_degrees = Vector3(-48, 34, 0)
@@ -850,6 +876,18 @@ func _handle_map_click(screen_pos: Vector2) -> void:
 	_clear_highlights()
 
 func _process(delta: float) -> void:
+	if visible and cam_pivot != null:
+		var pan := Vector2.ZERO
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): pan.y -= 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): pan.y += 1.0
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): pan.x -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): pan.x += 1.0
+		if pan.length_squared() > 0.01:
+			var pspd := cam_dist * 0.95 * delta
+			cam_pivot.position.x = clampf(cam_pivot.position.x + pan.x * pspd, -BOARD_W * 0.5, BOARD_W * 0.5)
+			cam_pivot.position.z = clampf(cam_pivot.position.z + pan.y * pspd, -BOARD_D * 0.5, BOARD_D * 0.5)
+			_update_camera()
+
 	if unit_records.is_empty():
 		return
 	_unit_time += delta * 2.2
@@ -866,7 +904,24 @@ func toggle_fog() -> void:
 		geo_root.visible = show_geo
 
 func explore_all_nearby() -> void:
-	EventBus.toast_message.emit("⚔️ 点击宋军高亮行军/攻击 | 点击城池征兵/外交 | G 键跨时代换装 | 右键取消选中！")
+	EventBus.toast_message.emit("⚔️ 滚轮/+-放大缩小 | 拖拽/WASD平移 | 点击宋军行军攻击 | 点击城池征兵外交！")
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	# 无论顶部按钮是否持有焦点，滚轮、触控板双指缩放与 +/- 键均可直接缩放世界地图！
+	if event is InputEventMagnifyGesture:
+		var f: float = float(event.factor)
+		if f > 0.01:
+			cam_dist = clampf(cam_dist / f, 8.0, 185.0)
+			_update_camera()
+	elif event is InputEventMouseButton and event.pressed:
+		var my := event.position.y
+		if my > 70.0 and my < get_viewport().get_visible_rect().size.y - 52.0:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				zoom_in()
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				zoom_out()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -882,12 +937,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.toast_message.emit("⚔️ 已%s陆海空三军 3D 兵棋" % ("开启" if units_root.visible else "关闭"))
 		elif event.keycode == KEY_G and selected_unit_idx != -1:
 			upgrade_unit_at_index(selected_unit_idx)
+		elif event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
+			zoom_in()
+		elif event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
+			zoom_out()
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			cam_dist = clampf(cam_dist * 0.85, 5.0, 145.0); _update_camera()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			cam_dist = clampf(cam_dist * 1.18, 5.0, 145.0); _update_camera()
-		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			_clear_highlights()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
@@ -904,7 +959,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		last_mouse = event.position
 		if (event.position - drag_start).length() > 6.0:
 			drag_moved = true
-		var speed := cam_dist * 0.0018
+		var speed := cam_dist * 0.0020
 		cam_pivot.position.x = clampf(cam_pivot.position.x - d.x * speed, -BOARD_W * 0.5, BOARD_W * 0.5)
 		cam_pivot.position.z = clampf(cam_pivot.position.z - d.y * speed, -BOARD_D * 0.5, BOARD_D * 0.5)
 		_update_camera()

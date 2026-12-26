@@ -128,6 +128,8 @@ func _ready() -> void:
 	EventBus.time_advanced.connect(_on_time_advanced)
 	EventBus.state_changed.connect(_on_state_changed)
 
+var _cached_env: Environment
+
 func _setup_hd2d_environment() -> void:
 	world_env = WorldEnvironment.new()
 	var env := Environment.new()
@@ -149,6 +151,7 @@ func _setup_hd2d_environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
 	env.adjustment_contrast = 1.05
+	_cached_env = env
 	world_env.environment = env
 	add_child(world_env)
 
@@ -158,6 +161,10 @@ func _setup_hd2d_environment() -> void:
 	sun_light.directional_shadow_max_distance = 620.0
 	sun_light.shadow_bias = 0.04
 	add_child(sun_light)
+
+func set_env_active(active: bool) -> void:
+	if world_env:
+		world_env.environment = _cached_env if active else null
 
 func _compute_build_sig() -> String:
 	var prosp_tier := int(floor(GameState.city_prosperity / 15.0))

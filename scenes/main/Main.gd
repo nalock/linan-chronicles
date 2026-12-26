@@ -104,10 +104,14 @@ func _build_hud() -> void:
 	world_toolbar = HBoxContainer.new()
 	world_toolbar.position = Vector2(16, 676)
 	world_toolbar.visible = false
-	_add_btn(world_toolbar, "🗓️ 结束战略回合（推演天下）", func(): world_map.end_strategic_turn())
-	_add_btn(world_toolbar, "☀️ 切换昼夜(L)", func(): world_map.cycle_lighting())
-	_add_btn(world_toolbar, "🗺️ 切换山川地标", func(): world_map.toggle_fog())
-	_add_btn(world_toolbar, "📖 战棋指引", func(): world_map.explore_all_nearby())
+	_add_btn(world_toolbar, "🗓️ 结束战略回合", func(): world_map.end_strategic_turn())
+	_add_btn(world_toolbar, "➕ 放大", func(): world_map.zoom_in())
+	_add_btn(world_toolbar, "➖ 缩小", func(): world_map.zoom_out())
+	_add_btn(world_toolbar, "📍 临安", func(): world_map.focus_linan())
+	_add_btn(world_toolbar, "🌍 全图", func(): world_map.focus_world_overview())
+	_add_btn(world_toolbar, "☀️ 昼夜(L)", func(): world_map.cycle_lighting())
+	_add_btn(world_toolbar, "🗺️ 地标", func(): world_map.toggle_fog())
+	_add_btn(world_toolbar, "📖 指引", func(): world_map.explore_all_nearby())
 	hud_layer.add_child(world_toolbar)
 
 	hex_battle = load("res://scenes/hex_battle/HexBattle.gd").new()
@@ -212,6 +216,8 @@ func _switch_mode(mode: String) -> void:
 	palace_scene.visible = in_linan
 	world_map.visible = (mode == "world")
 	hex_battle.visible = (mode == "battle")
+	palace_scene.set_env_active(in_linan)
+	world_map.set_env_active(mode == "world")
 	city_toolbar.visible = in_linan
 	world_toolbar.visible = (mode == "world")
 	battle_toolbar.visible = (mode == "battle")
@@ -228,6 +234,7 @@ func _switch_mode(mode: String) -> void:
 			AudioManager.set_bgm_mode("city")
 	elif mode == "world" and world_map.camera:
 		world_map.camera.current = true
+		world_map._update_camera()
 		AudioManager.set_bgm_mode("world")
 	elif mode == "battle":
 		AudioManager.set_bgm_mode("battle")
