@@ -205,7 +205,7 @@ func _ellipsoid(cx: float, cy: float, cz: float, rx: float, ry: float, rz: float
 			elif stripe_mode == 2: # airship bands
 				c = P["VERM"] if (vi == 5 or vi == 6) else (P["GOLD"] if (vi == 4 or vi == 7) else P["SAIL"])
 			elif stripe_mode == 3: # submarine top/bot
-				c = P["STEEL_D"] if vi > seg_v / 2 else P["BRONZE"]
+				c = P["STEEL_D"] if vi * 2 > seg_v else P["BRONZE"]
 			elif stripe_mode == 4: # turtle plates
 				c = P["STEEL_D"] if ((hi + vi) % 2 == 0) else P["IRON"]
 			var n00 := Vector3((p00.x - cx) / (rx * rx), (p00.y - cy) / (ry * ry), (p00.z - cz) / (rz * rz)).normalized()

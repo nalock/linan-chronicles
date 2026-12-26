@@ -217,13 +217,13 @@ func world_to_hex(wpos: Vector3) -> Vector2i:
 	return Vector2i(q, r)
 
 func hex_distance(q1: int, r1: int, q2: int, r2: int) -> int:
-	var x1 := q1 - int((r1 - (r1 & 1)) / 2)
+	var x1 := q1 - ((r1 - (r1 & 1)) >> 1)
 	var z1 := r1
 	var y1 := -x1 - z1
-	var x2 := q2 - int((r2 - (r2 & 1)) / 2)
+	var x2 := q2 - ((r2 - (r2 & 1)) >> 1)
 	var z2 := r2
 	var y2 := -x2 - z2
-	return int((absi(x1 - x2) + absi(y1 - y2) + absi(z1 - z2)) / 2)
+	return (absi(x1 - x2) + absi(y1 - y2) + absi(z1 - z2)) >> 1
 
 func hex_neighbors(q: int, r: int) -> Array[Vector2i]:
 	var dirs: Array = [[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]] if (r & 1) == 1 else [[1,0],[-1,0],[-1,-1],[0,-1],[-1,1],[0,1]]

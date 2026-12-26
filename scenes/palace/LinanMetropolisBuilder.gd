@@ -634,7 +634,7 @@ func _song_hall(cx: float, base_y: float, cz: float, w: float, d: float, story_h
 		var bays := maxi(3, mini(7, int(floor(tw / 2.6))))
 		for bi in bays:
 			var bx := -tw * 0.37 + (float(bi) + 0.5) / float(bays) * tw * 0.74
-			var is_center := (t == 0 and bi == int(bays / 2))
+			var is_center := (t == 0 and bi == (bays >> 1))
 			for side in [1.0, -1.0]:
 				var wp := xform.call(bx, cur_y - base_y + th * (0.42 if is_center else 0.50), side * (td * 0.435 + 0.06))
 				_box(wp.x, wp.y, wp.z, tw * 0.62 / float(bays), th * (0.76 if is_center else 0.52), 0.14, P["CRIM"] if is_center else P["GLOW"], M_PLAIN if is_center else M_WIN, rot_y)
@@ -925,7 +925,7 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 
 	_song_hall(38.0, h2, 64.0, 11.4, 7.6, 2.6, 2 if war_lv >= 2 else 1, P["TILE"], P["WHITE"], PI * 0.5, 0.9)
 	_song_hall(-38.0, h2, 64.0, 11.4 + float(war_lv) * 1.6, 7.8, 2.6, mini(3, 1 + war_lv), P["TILE_G"] if war_lv >= 3 else P["TILE"], P["VERM"], -PI * 0.5, 1.0)
-	_song_hall(38.0, h1, 38.0, 10.4 + float(tg_lv) * 1.8, 7.6, 2.6, mini(3, 1 + int((tg_lv + 1) / 2)), P["TILE_G"] if tg_lv >= 3 else P["TILE"], P["BRICK_R"] if tg_lv >= 2 else P["WHITE"], PI * 0.5, 0.9)
+	_song_hall(38.0, h1, 38.0, 10.4 + float(tg_lv) * 1.8, 7.6, 2.6, mini(3, 1 + ((tg_lv + 1) >> 1)), P["TILE_G"] if tg_lv >= 3 else P["TILE"], P["BRICK_R"] if tg_lv >= 2 else P["WHITE"], PI * 0.5, 0.9)
 	if tg_lv >= 2:
 		_cyl(46.5, h1 + 4.0, 41.0, 0.55, 0.80, 8.0, 8, P["BRICK_R"], M_BRICK)
 		_smokes.append(Vector3(46.5, h1 + 8.6, 41.0))

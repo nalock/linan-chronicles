@@ -59,13 +59,13 @@ func hex_to_pixel(q: int, r: int) -> Vector2:
 	return Vector2(x, y)
 
 func hex_dist(q1: int, r1: int, q2: int, r2: int) -> int:
-	var x1 := q1 - int((r1 - (r1 & 1)) / 2)
+	var x1 := q1 - ((r1 - (r1 & 1)) >> 1)
 	var z1 := r1
 	var y1 := -x1 - z1
-	var x2 := q2 - int((r2 - (r2 & 1)) / 2)
+	var x2 := q2 - ((r2 - (r2 & 1)) >> 1)
 	var z2 := r2
 	var y2 := -x2 - z2
-	return int((abs(x1 - x2) + abs(y1 - y2) + abs(z1 - z2)) / 2)
+	return (absi(x1 - x2) + absi(y1 - y2) + absi(z1 - z2)) >> 1
 
 func _recompute_supply_lines() -> void:
 	for u in units:

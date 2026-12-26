@@ -134,7 +134,7 @@ func get_era_name() -> String:
 	return str(names[idx])
 
 func get_season_name() -> String:
-	return SEASONS[int((month - 1) / 3) % 4]
+	return SEASONS[int(float(month - 1) / 3.0) % 4]
 
 func get_date_string() -> String:
 	return "端平%d年(%d年) %s·%d月 · %s" % [year - 1233, year, get_season_name(), month, TIME_SLOTS[time_slot]]
@@ -244,7 +244,7 @@ func _process_monthly_economy() -> void:
 	last_monthly_report = {
 		"tax": base_tax, "trade": trade_income, "tribute": tribute_income,
 		"upkeep": upkeep, "net": net_silver,
-		"active_routes": maxi(3, int(song_cities / 2)),
+		"active_routes": maxi(3, song_cities >> 1),
 		"blocked_routes": 1 if str(diplomacy.get("mongol", "war")) == "war" else 0,
 	}
 
