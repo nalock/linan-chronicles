@@ -10,6 +10,7 @@ extends Node3D
 signal unit_selected(unit_info: Dictionary)
 signal unit_deselected()
 signal combat_logged(entry: String)
+signal battle_sequence_started(payload: Dictionary)
 
 const BOARD_W := 325.2
 const BOARD_D := 117.25
@@ -911,6 +912,9 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 	var pos_d := hex_to_world(int(d["q"]), int(d["r"]))
 	_spawn_projectile(pos_a, pos_d)
 
+	var a_hp_before: int = int(a["hp"])
+	var d_hp_before: int = int(d["hp"])
+	var terrain_label: String = get_terrain_name(int(d["q"]), int(d["r"]))
 	var tid := get_terrain_id(int(d["q"]), int(d["r"]))
 	var terr_def := 1.30 if (tid == 7 or tid == 8) else (1.25 if city_by_hex.has("%d,%d" % [int(d["q"]), int(d["r"])]) else (1.15 if (tid == 5 or tid == 6) else 1.0))
 	var tech_mult := 1.15 if (str(a["faction"]) == "song" and GameState.has_tech("tech_thunder_bomb")) else 1.0
@@ -928,14 +932,29 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 	var msg := "⚔️ %s%s 击中 %s (-%d)" % [a["name"], ctr_txt, d["name"], dmg]
 
 	# 反击判定（空军对无防空陆海军免反击！）
+	var counter_dmg: int = 0
 	var can_counter := int(d["hp"]) > 0 and hex_distance(int(a["q"]), int(a["r"]), int(d["q"]), int(d["r"])) <= int(d["rng"])
 	if str(a["domain"]) == "air" and str(d["domain"]) != "air" and int(d["rng"]) < 2:
 		can_counter = false
 	if can_counter:
-		var counter := maxi(6, int(round(float(d["atk"]) * 0.45 - float(a["def"]) * 0.28)))
-		a["hp"] = maxi(0, int(a["hp"]) - counter)
-		_spawn_float_text(pos_a, "-%d" % counter, Color(1.0, 0.72, 0.36))
-		msg += "，反击-%d" % counter
+		counter_dmg = maxi(6, int(round(float(d["atk"]) * 0.45 - float(a["def"]) * 0.28)))
+		a["hp"] = maxi(0, int(a["hp"]) - counter_dmg)
+		_spawn_float_text(pos_a, "-%d" % counter_dmg, Color(1.0, 0.72, 0.36))
+		msg += "，反击-%d" % counter_dmg
+
+	if str(a["faction"]) == "song":
+		battle_sequence_started.emit({
+			"is_siege": false,
+			"terrain": terrain_label,
+			"counter_tag": str(ctr["tag"]),
+			"atk_id": str(a["id"]), "atk_name": str(a["name"]), "atk_faction": str(a["faction"]),
+			"atk_domain": str(a["domain"]), "atk_power": int(a["atk"]), "atk_rng": int(a["rng"]),
+			"atk_hp_before": a_hp_before, "atk_hp_after": int(a["hp"]), "atk_max_hp": int(a["max_hp"]),
+			"def_id": str(d["id"]), "def_name": str(d["name"]), "def_faction": str(d["faction"]),
+			"def_domain": str(d["domain"]), "def_power": int(d["def"]),
+			"def_hp_before": d_hp_before, "def_hp_after": int(d["hp"]), "def_max_hp": int(d["max_hp"]),
+			"dmg": dmg, "counter_dmg": counter_dmg,
+		})
 
 	if int(d["hp"]) <= 0:
 		msg += " 💥 敌军全歼！"
@@ -965,17 +984,34 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 	var pos_c := hex_to_world(int(c["q"]), int(c["r"]))
 	_spawn_projectile(pos_a, pos_c)
 
+	var c_hp_before: int = int(c["hp"])
+	var c_max_hp: int = int(c["max_hp"])
 	var siege_mult := float(a.get("siege_bonus", 1.0))
 	if str(a["faction"]) == "song" and GameState.has_tech("tech_bronze_cannon"):
 		siege_mult += 0.25
 	var def_mod := 0.80 if (str(c["owner"]) == "song" and GameState.has_policy("pol_mountain_fort")) else 1.0
 	var dmg := maxi(20, int(round(float(a["atk"]) * 0.96 * siege_mult * def_mod)))
-	c["hp"] = maxi(0, int(c["hp"]) - dmg)
+	var c_hp_after: int = maxi(0, c_hp_before - dmg)
+	c["hp"] = c_hp_after
 	a["moved"] = true
 	a["acted"] = true
 	_refresh_unit_label(a)
 	EventBus.sound_requested.emit("cannon")
 	_spawn_float_text(pos_c, "城防 -%d 🔥" % dmg, Color(1.0, 0.56, 0.18))
+
+	if str(a["faction"]) == "song":
+		battle_sequence_started.emit({
+			"is_siege": true,
+			"terrain": "雄城壁垒",
+			"counter_tag": "攻城破壁" if siege_mult > 1.0 else "",
+			"atk_id": str(a["id"]), "atk_name": str(a["name"]), "atk_faction": str(a["faction"]),
+			"atk_domain": str(a["domain"]), "atk_power": int(a["atk"]), "atk_rng": int(a["rng"]),
+			"atk_hp_before": int(a["hp"]), "atk_hp_after": int(a["hp"]), "atk_max_hp": int(a["max_hp"]),
+			"def_id": str(c["id"]), "def_name": str(c["name"]), "def_faction": str(c["owner"]),
+			"def_domain": "land", "def_power": 30,
+			"def_hp_before": c_hp_before, "def_hp_after": c_hp_after, "def_max_hp": c_max_hp,
+			"dmg": dmg, "counter_dmg": 0,
+		})
 
 	if int(c["hp"]) <= 0:
 		var old_fac := str(c["owner"])

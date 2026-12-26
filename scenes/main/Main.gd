@@ -32,6 +32,7 @@ var toast_timer: float = 0.0
 
 var dialogue_box: Control
 var world_battle_hud: Control
+var battle_cutscene: Control
 var tech_panel: PanelContainer
 var economy_panel: PanelContainer
 var court_panel: PanelContainer
@@ -285,11 +286,14 @@ func _build_hud() -> void:
 	world_battle_hud = load("res://scenes/ui/WorldBattleHUD.gd").new()
 	world_battle_hud.visible = false
 	hud_layer.add_child(world_battle_hud)
+	battle_cutscene = load("res://scenes/ui/BattleCutsceneOverlay.gd").new()
+	hud_layer.add_child(battle_cutscene)
 	if world_map != null:
 		world_battle_hud.bind_world_map(world_map)
 		world_map.unit_selected.connect(func(info: Dictionary): world_battle_hud.show_unit(info))
 		world_map.unit_deselected.connect(func(): world_battle_hud.hide_unit())
 		world_map.combat_logged.connect(func(entry: String): world_battle_hud.append_log(entry))
+		world_map.battle_sequence_started.connect(func(payload: Dictionary): battle_cutscene.play_battle(payload))
 
 	hex_battle = load("res://scenes/hex_battle/HexBattle.gd").new()
 	hex_battle.position = Vector2(120, 120)
