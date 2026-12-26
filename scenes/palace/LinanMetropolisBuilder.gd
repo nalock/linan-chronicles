@@ -1084,8 +1084,8 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 		_cyl(tent[0], 1.55, tent[1], 0.20, 2.45, 2.75, 8, P["SAIL"], M_CLOTH)
 
 	# 城周林荫点缀
-	for tr in [[-16.0,-8.0,"sakura"],[16.0,-8.0,"sakura"],[-40.0,-8.0,"pine"],[40.0,-8.0,"pine"],[-70.0,-8.0,"willow"],[70.0,-8.0,"pine"],[-70.0,-186.0,"pine"],[-24.0,-186.0,"sakura"],[24.0,-186.0,"pine"],[70.0,-186.0,"pine"]]:
-		_tree(tr[0], 0.15, tr[1], 1.2, tr[2])
+	for tree_item in [[-16.0,-8.0,"maple"],[16.0,-8.0,"sakura"],[-40.0,-8.0,"pine"],[40.0,-8.0,"maple"],[-70.0,-8.0,"willow"],[70.0,-8.0,"pine"],[-70.0,-186.0,"pine"],[-24.0,-186.0,"maple"],[24.0,-186.0,"pine"],[70.0,-186.0,"willow"]]:
+		_tree(tree_item[0], 0.15, tree_item[1], 1.2, tree_item[2])
 
 	var mesh := ArrayMesh.new()
 	var surface_buckets: Array[int] = []

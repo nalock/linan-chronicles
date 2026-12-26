@@ -764,14 +764,14 @@ func end_strategic_turn() -> void:
 		elif best_song_i != -1 and best_d <= 12:
 			# 朝目标宋军前进一步
 			var tq := int(unit_records[best_song_i]["q"])
-			var tr := int(unit_records[best_song_i]["r"])
+			var target_r := int(unit_records[best_song_i]["r"])
 			var best_nb := Vector2i(eq, er)
 			var best_nd := best_d
 			for nb in hex_neighbors(eq, er):
 				if _unit_index_at(nb.x, nb.y) != -1:
 					continue
 				if _move_cost(str(e["domain"]), nb.x, nb.y) < 99:
-					var nd := hex_distance(nb.x, nb.y, tq, tr)
+					var nd := hex_distance(nb.x, nb.y, tq, target_r)
 					if nd < best_nd:
 						best_nd = nd
 						best_nb = nb
