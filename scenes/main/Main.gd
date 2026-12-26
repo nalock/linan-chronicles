@@ -51,14 +51,18 @@ func _ready() -> void:
 func _build_hud() -> void:
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_bottom = 52
-	var hbox := HBoxContainer.new()
-	top_bar.add_child(hbox)
+	top_bar.offset_bottom = 66
+	var top_vb := VBoxContainer.new()
+	top_vb.add_theme_constant_override("separation", 2)
+	top_bar.add_child(top_vb)
 
 	top_label = Label.new()
 	top_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_label.clip_text = true
-	hbox.add_child(top_label)
+	top_vb.add_child(top_label)
+
+	var hbox := HBoxContainer.new()
+	top_vb.add_child(hbox)
 
 	_add_btn(hbox, "推进时段", func(): GameState.advance_time())
 	_add_btn(hbox, "龙袍/微服", func():

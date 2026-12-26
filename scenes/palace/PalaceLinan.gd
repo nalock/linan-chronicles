@@ -5,11 +5,11 @@ extends Node3D
 ## 2. 统一 ROAD_NODES(55)/ROAD_SEGS(81)/BRIDGES(14) 路网：皇帝与 120 名宫廷/市井人物严格沿街道、和宁门与石拱桥移动，绝不穿墙涉河
 ## 3. 4 时段光影（卯/午/酉/亥）+ 夜景灯火自发光 + 炉窑烟柱 + 西湖画舫 + 天工飞艇巡航 + 城市繁荣演化
 
-const FIXED_YAW   := PI * 0.25  # 45° 经典斜角等轴俯视（复刻参考图中式像素微缩沙盘立体构图！）
-const FIXED_PITCH := 0.64       # ~36.7° 倾角，兼顾殿宇正面/侧面立面与庭院层次
-const CAM_FOV     := 24.0       # 长焦微缩镜头，消除广角畸变，呈现精致像素微缩感
-const DIST_MIN    := 85.0
-const DIST_MAX    := 520.0
+const FIXED_YAW   := 0.0        # 锁定正面中轴俯视（端正面对和宁门、十里御街与凤凰山大内！）
+const FIXED_PITCH := 0.68       # ~39° 正面倾斜俯视，端庄开阔、纵深层次清晰
+const CAM_FOV     := 30.0       # 精致微缩透视，无广角畸变
+const DIST_MIN    := 65.0
+const DIST_MAX    := 440.0
 const EMP_SPEED   := 18.0
 
 var road_graph: Dictionary = {}
@@ -35,10 +35,10 @@ var emp_path: Array[Vector2] = []
 var emp_moving := false
 var active_prompt_label: Label3D
 
-# 固定 45° 斜角等轴 HD-2D 镜头状态
+# 固定正面中轴 HD-2D 镜头状态
 var cam_mode := "follow" # "follow" | "pan"
 var cam_focus := Vector3(0.0, 2.0, 14.0)
-var cam_dist := 195.0
+var cam_dist := 150.0
 var is_dragging := false
 var drag_moved := false
 var drag_start := Vector2.ZERO
@@ -134,26 +134,26 @@ func _setup_hd2d_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.45, 0.58, 0.68)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.56, 0.64, 0.76)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.46, 0.54, 0.66)
+	env.ambient_light_energy = 0.42
 	env.ssao_enabled = true
 	env.ssao_radius = 2.4
-	env.ssao_intensity = 1.65
+	env.ssao_intensity = 1.85
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.76, 0.80, 0.74)
-	env.fog_density = 0.00055
+	env.fog_light_color = Color(0.68, 0.74, 0.72)
+	env.fog_density = 0.00045
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.18
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.14
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.14
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.05
 	world_env.environment = env
 	add_child(world_env)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-42.0, 22.0, 0.0)
+	sun_light.rotation_degrees = Vector3(-44.0, 28.0, 0.0)
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_max_distance = 620.0
 	sun_light.shadow_bias = 0.04
@@ -487,18 +487,18 @@ func route_to_zone(zone_id: String) -> void:
 
 func focus_palace() -> void:
 	cam_mode = "follow"
-	cam_dist = 185.0
+	cam_dist = 148.0
 	route_to_zone("funing")
 
 func focus_city() -> void:
 	cam_mode = "follow"
-	cam_dist = 225.0
+	cam_dist = 175.0
 	route_to_zone("yujie")
 
 func focus_panorama() -> void:
 	cam_mode = "pan"
 	cam_focus = Vector3(0.0, 2.0, -56.0)
-	cam_dist = 460.0
+	cam_dist = 385.0
 	_apply_fixed_camera()
 
 func teleport_district(pos: Vector3, label: String) -> void:
@@ -520,7 +520,7 @@ func _update_lighting() -> void:
 		return
 	var slot := GameState.time_slot % 4
 	var sun_cols: Array[Color] = [Color(1.0, 0.90, 0.72), Color(1.0, 0.94, 0.80), Color(0.98, 0.62, 0.36), Color(0.30, 0.40, 0.68)]
-	var sun_e: Array[float] = [1.45, 1.65, 1.15, 0.38]
+	var sun_e: Array[float] = [1.05, 1.22, 0.92, 0.34]
 	var bg_cols: Array[Color] = [Color(0.46, 0.56, 0.64), Color(0.50, 0.64, 0.74), Color(0.50, 0.32, 0.24), Color(0.06, 0.09, 0.16)]
 	sun_light.light_color = sun_cols[slot]
 	sun_light.light_energy = sun_e[slot]

@@ -333,7 +333,7 @@ static func terrain_height_at(x: float, z: float, is_bianjing: bool = false) -> 
 static func create_materials(night_factor: float = 0.0) -> Array[Material]:
 	var mats: Array[Material] = []
 
-	# 0. BUCKET_OPAQUE: 像素颗粒草地斑驳 + 石板拼缝 + 砖墙肌理（彻底告别塑料纯色块！）
+	# 0. BUCKET_OPAQUE: 像素颗粒草地斑驳 + 石板拼缝 + 砖墙肌理（含 sRGB->Linear 精准色彩还原！）
 	var sh_opaque := Shader.new()
 	sh_opaque.code = """
 shader_type spatial;
@@ -350,24 +350,22 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	vec3 base = COLOR.rgb;
-	// 像素量化采样坐标，还原中式像素微缩沙盘颗粒感
+	vec3 srgb = COLOR.rgb;
+	vec3 base = pow(srgb, vec3(2.2));
 	vec2 px_xz = floor(wpos.xz * 2.8);
 	float n1 = hash21(px_xz);
-	float n2 = hash21(floor(wpos.xz * 0.7));
+	float n2 = hash21(floor(wpos.xz * 0.65));
 	float up_mask = smoothstep(0.65, 0.92, wnrm.y);
-	// 地面草坪与石板肌理
-	float grass_patch = (n1 - 0.5) * 0.14 + (n2 - 0.5) * 0.09;
+	float grass_patch = (n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.14;
 	vec2 tile_uv = fract(wpos.xz * 0.55);
-	float mortar = step(0.93, tile_uv.x) + step(0.93, tile_uv.y);
-	float is_stone = smoothstep(0.06, 0.14, abs(base.r - base.g) < 0.06 ? 0.15 : 0.0);
-	float ground_mod = mix(grass_patch, -mortar * 0.10 + (n1 - 0.5) * 0.08, is_stone);
-	// 立面砖木肌理
-	vec2 wall_px = floor(vec2(wpos.x + wpos.z, wpos.y) * 3.2);
-	float wall_n = (hash21(wall_px) - 0.5) * 0.11;
-	float brick_row = step(0.90, fract(wpos.y * 1.45));
-	float wall_mod = wall_n - brick_row * 0.06;
-	ALBEDO = clamp(base * (1.0 + mix(wall_mod, ground_mod, up_mask)), vec3(0.02), vec3(1.0));
+	float mortar = step(0.92, tile_uv.x) + step(0.92, tile_uv.y);
+	float is_stone = step(abs(srgb.r - srgb.g), 0.055);
+	float ground_mod = mix(grass_patch, -mortar * 0.16 + (n1 - 0.5) * 0.10, is_stone);
+	vec2 wall_px = floor(vec2(wpos.x + wpos.z, wpos.y) * 3.0);
+	float wall_n = (hash21(wall_px) - 0.5) * 0.16;
+	float brick_row = step(0.88, fract(wpos.y * 1.45));
+	float wall_mod = wall_n - brick_row * 0.10;
+	ALBEDO = clamp(base * (1.0 + mix(wall_mod, ground_mod, up_mask)), vec3(0.01), vec3(0.95));
 	ROUGHNESS = 0.88;
 	METALLIC = 0.02;
 }
@@ -388,17 +386,16 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	vec3 base = COLOR.rgb;
-	// 沿屋面走向生成清晰筒瓦垄条纹与横瓦阶梯
+	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	float rib_x = sin(wpos.x * 11.5);
 	float rib_z = sin(wpos.z * 11.5);
 	float rib = mix(rib_x, rib_z, step(abs(wnrm.z), abs(wnrm.x)));
 	float row_step = fract(wpos.y * 2.4);
-	float tile_shade = rib * 0.10 + (step(0.86, row_step) * -0.10) + (row_step - 0.5) * 0.06;
-	ALBEDO = clamp(base * (1.0 + tile_shade), vec3(0.03), vec3(1.0));
-	ROUGHNESS = 0.36;
-	METALLIC = 0.16;
-	SPECULAR = 0.55;
+	float tile_shade = rib * 0.14 + (step(0.86, row_step) * -0.14) + (row_step - 0.5) * 0.08;
+	ALBEDO = clamp(base * (1.0 + tile_shade), vec3(0.01), vec3(0.95));
+	ROUGHNESS = 0.38;
+	METALLIC = 0.14;
+	SPECULAR = 0.50;
 }
 """
 	var m_roof := ShaderMaterial.new()
@@ -415,16 +412,16 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-	vec3 base = COLOR.rgb;
+	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	float t = TIME * 0.9;
 	float w1 = sin(wpos.x * 0.65 + t) * cos(wpos.z * 0.55 - t * 0.7);
 	float w2 = sin((wpos.x + wpos.z) * 1.4 - t * 1.3);
-	float foam = smoothstep(0.76, 0.96, w1 * 0.55 + w2 * 0.45);
-	vec3 col = base + vec3(0.05, 0.09, 0.08) * w1 + vec3(0.28, 0.34, 0.32) * foam;
-	ALBEDO = clamp(col, vec3(0.05), vec3(0.95));
-	ROUGHNESS = 0.14;
-	METALLIC = 0.12;
-	SPECULAR = 0.72;
+	float foam = smoothstep(0.78, 0.97, w1 * 0.55 + w2 * 0.45);
+	vec3 col = base + vec3(0.02, 0.04, 0.04) * w1 + vec3(0.16, 0.22, 0.22) * foam;
+	ALBEDO = clamp(col, vec3(0.02), vec3(0.85));
+	ROUGHNESS = 0.16;
+	METALLIC = 0.10;
+	SPECULAR = 0.65;
 }
 """
 	var m_water := ShaderMaterial.new()
@@ -434,8 +431,8 @@ void fragment() {
 	# 3. BUCKET_GOLD: 鎏金飞檐脊饰与宫殿牌匾
 	var m_gold := StandardMaterial3D.new()
 	m_gold.vertex_color_use_as_albedo = true
-	m_gold.roughness = 0.26
-	m_gold.metallic = 0.74
+	m_gold.roughness = 0.28
+	m_gold.metallic = 0.72
 	mats.append(m_gold)
 
 	# 4. BUCKET_GLOW: 宋式木格花窗 + 暖黄灯火（支持昼夜自发光平滑调节）
@@ -450,11 +447,11 @@ void vertex() {
 void fragment() {
 	vec2 g = fract(vec2(wpos.x + wpos.z, wpos.y) * 2.2);
 	float mullion = max(step(0.84, g.x), step(0.84, g.y));
-	vec3 warm = COLOR.rgb;
-	vec3 wood = vec3(0.26, 0.16, 0.09);
-	ALBEDO = mix(warm, wood, mullion * 0.72);
-	EMISSION = warm * (1.0 - mullion * 0.82) * mix(0.28, 2.35, night_factor);
-	ROUGHNESS = 0.42;
+	vec3 warm = pow(COLOR.rgb, vec3(2.2));
+	vec3 wood = vec3(0.06, 0.03, 0.015);
+	ALBEDO = mix(warm, wood, mullion * 0.78);
+	EMISSION = warm * (1.0 - mullion * 0.85) * mix(0.22, 2.2, night_factor);
+	ROUGHNESS = 0.45;
 }
 """
 	var m_glow := ShaderMaterial.new()
