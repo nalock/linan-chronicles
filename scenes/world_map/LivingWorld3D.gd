@@ -182,11 +182,11 @@ func _spawn_multimesh(mesh: Mesh, count: int, is_smoke: bool) -> MultiMesh:
 	mmi.multimesh = mm
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if is_smoke:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
 		mat.roughness = 0.72
@@ -254,9 +254,12 @@ func _build_bird_mesh() -> ArrayMesh:
 	return st.commit()
 
 func _build_smoke_mesh() -> Mesh:
-	var q := QuadMesh.new()
-	q.size = Vector2(0.34, 0.34)
-	return q
+	var sp := SphereMesh.new()
+	sp.radius = 0.09
+	sp.height = 0.18
+	sp.radial_segments = 8
+	sp.rings = 4
+	return sp
 
 func _process(delta: float) -> void:
 	if not visible: return

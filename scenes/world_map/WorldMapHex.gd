@@ -138,14 +138,17 @@ func _build_living_world() -> void:
 func _setup_lighting_and_camera() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.06, 0.16, 0.28)
+	env.background_color = Color(0.08, 0.20, 0.34)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.84, 0.92)
-	env.ambient_light_energy = 0.68
+	env.ambient_light_color = Color(0.84, 0.91, 0.98)
+	env.ambient_light_energy = 0.74
 	env.glow_enabled = true
-	env.glow_intensity = 0.42
-	env.glow_bloom = 0.18
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_intensity = 0.22
+	env.glow_bloom = 0.08
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.06
 	world_env = WorldEnvironment.new()
 	_cached_env = env
 	world_env.environment = null
@@ -153,8 +156,8 @@ func _setup_lighting_and_camera() -> void:
 
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-52, 30, 0)
-	sun_light.light_color = Color(1.0, 0.94, 0.82)
-	sun_light.light_energy = 1.45
+	sun_light.light_color = Color(0.98, 0.99, 1.0)
+	sun_light.light_energy = 1.05
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_max_distance = 260.0
 	add_child(sun_light)
@@ -238,13 +241,13 @@ func cycle_lighting() -> void:
 	var glow_mat: StandardMaterial3D = shared_mats[CityLandmarkBuilder.BUCKET_GLOW]
 	if light_mode == 0:
 		sun_light.rotation_degrees = Vector3(-52, 30, 0)
-		sun_light.light_color = Color(1.0, 0.94, 0.82)
-		sun_light.light_energy = 1.45
-		env.ambient_light_color = Color(0.78, 0.84, 0.92)
-		env.ambient_light_energy = 0.68
-		env.background_color = Color(0.06, 0.16, 0.28)
-		glow_mat.emission_energy_multiplier = 1.35
-		EventBus.toast_message.emit("☀️ 已切换至【白昼暖阳】光照")
+		sun_light.light_color = Color(0.98, 0.99, 1.0)
+		sun_light.light_energy = 1.05
+		env.ambient_light_color = Color(0.84, 0.91, 0.98)
+		env.ambient_light_energy = 0.74
+		env.background_color = Color(0.08, 0.20, 0.34)
+		glow_mat.emission_energy_multiplier = 1.45
+		EventBus.toast_message.emit("☀️ 已切换至【青绿白昼】光照")
 	elif light_mode == 1:
 		sun_light.rotation_degrees = Vector3(-26, 62, 0)
 		sun_light.light_color = Color(1.0, 0.62, 0.34)
@@ -351,8 +354,9 @@ func _build_crisp_pixel_hex_board() -> void:
 	mi.mesh = pm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = load("res://assets/maps/hex_board_hd2d.png")
+	mat.albedo_color = Color(0.92, 0.99, 0.96)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.roughness = 0.88
+	mat.roughness = 0.92
 	mat.metallic = 0.0
 	mi.material_override = mat
 	add_child(mi)

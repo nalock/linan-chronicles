@@ -117,6 +117,7 @@ static func create_shared_materials() -> Array[StandardMaterial3D]:
 	# 0: Opaque stone/brick/wood/foliage
 	var m_op := StandardMaterial3D.new()
 	m_op.vertex_color_use_as_albedo = true
+	m_op.vertex_color_is_srgb = true
 	m_op.roughness = 0.78
 	m_op.metallic = 0.04
 	m_op.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -124,6 +125,7 @@ static func create_shared_materials() -> Array[StandardMaterial3D]:
 	# 1: Glazed Roof tiles
 	var m_rf := StandardMaterial3D.new()
 	m_rf.vertex_color_use_as_albedo = true
+	m_rf.vertex_color_is_srgb = true
 	m_rf.roughness = 0.42
 	m_rf.metallic = 0.16
 	m_rf.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -131,6 +133,7 @@ static func create_shared_materials() -> Array[StandardMaterial3D]:
 	# 2: Water / Canal / Harbor
 	var m_wt := StandardMaterial3D.new()
 	m_wt.vertex_color_use_as_albedo = true
+	m_wt.vertex_color_is_srgb = true
 	m_wt.roughness = 0.14
 	m_wt.metallic = 0.25
 	m_wt.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -138,6 +141,7 @@ static func create_shared_materials() -> Array[StandardMaterial3D]:
 	# 3: Metallic Gold / Bronze
 	var m_gd := StandardMaterial3D.new()
 	m_gd.vertex_color_use_as_albedo = true
+	m_gd.vertex_color_is_srgb = true
 	m_gd.roughness = 0.24
 	m_gd.metallic = 0.82
 	m_gd.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -145,11 +149,12 @@ static func create_shared_materials() -> Array[StandardMaterial3D]:
 	# 4: Glowing Lanterns / Palace Windows / Beacons
 	var m_gl := StandardMaterial3D.new()
 	m_gl.vertex_color_use_as_albedo = true
+	m_gl.vertex_color_is_srgb = true
 	m_gl.roughness = 0.30
 	m_gl.metallic = 0.0
 	m_gl.emission_enabled = true
 	m_gl.emission = Color(1.0, 0.82, 0.38)
-	m_gl.emission_energy_multiplier = 1.65
+	m_gl.emission_energy_multiplier = 1.45
 	m_gl.cull_mode = BaseMaterial3D.CULL_DISABLED
 	arr.append(m_gl)
 	return arr
