@@ -419,7 +419,7 @@ func _refresh_hud() -> void:
 		end_turn_btn.text = "⚔️ 结束战术回合\n（敌军行动）"
 		end_month_btn.visible = false
 	else:
-		var nxt_slot := GameState.TIME_SLOTS[(GameState.time_slot + 1) % 4]
+		var nxt_slot: String = str(GameState.TIME_SLOTS[(GameState.time_slot + 1) % 4])
 		end_turn_btn.text = "⏳ 结束本时段\n（→ %s）" % nxt_slot
 		end_month_btn.visible = true
 

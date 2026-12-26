@@ -227,7 +227,7 @@ func _draw() -> void:
 			pts.append(pts[0])
 			draw_polyline(pts, Color(0.15, 0.2, 0.22), 1.5)
 	for i in range(units.size()):
-		var u := units[i]
+		var u: Dictionary = units[i]
 		var c := hex_to_pixel(u["q"], u["r"])
 		var u_col := Color(0.92, 0.72, 0.18) if u["faction"] == "song" else Color(0.82, 0.22, 0.22)
 		if u["acted"]:
