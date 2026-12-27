@@ -1,3 +1,4 @@
+@tool
 class_name CityLandmarkBuilder
 extends RefCounted
 ## 《临安风云：山河与沧溟》24 座精雕历史名城 3D 特色建筑 + 8 大文明重镇程序化网格生成器（Godot 4）

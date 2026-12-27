@@ -1,3 +1,4 @@
+@tool
 class_name UnitModelBuilder
 extends RefCounted
 ## 《临安风云：山河与沧溟》陆海空三军 24 大高精雕塑 3D 兵种网格生成器（Godot 4）
