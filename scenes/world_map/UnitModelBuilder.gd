@@ -1144,55 +1144,38 @@ func build_pedestal_mesh(unit_id: String, domain: String, fac_col: Color, shared
 		_sts[i].commit(mesh)
 	return mesh
 
+static func load_glb_unit_node(unit_id: String) -> Node3D:
+	var path: String = "res://assets/models/units/%s.glb" % unit_id
+	if ResourceLoader.exists(path):
+		var res = ResourceLoader.load(path)
+		if res is PackedScene:
+			var inst: Node = (res as PackedScene).instantiate()
+			if inst is Node3D:
+				return inst as Node3D
+	if FileAccess.file_exists(path):
+		var gltf_doc := GLTFDocument.new()
+		var gltf_state := GLTFState.new()
+		var err: Error = gltf_doc.append_from_file(ProjectSettings.globalize_path(path), gltf_state)
+		if err == OK:
+			var scene_node: Node = gltf_doc.generate_scene(gltf_state)
+			if scene_node is Node3D:
+				return scene_node as Node3D
+	return null
+
 static func create_unit_visual(unit_id: String, domain: String, fac_col: Color, shared_mats: Array[StandardMaterial3D], unit_scale: float) -> Node3D:
-	## 统一兵种视觉工厂：若存在高精 HD-2D 兵种立绘（assets/units/hd2d/<id>.png），
-	## 自动生成【3D 精雕底座 + 多人交错 HD-2D 微缩立绘棋子（带实时 3D 光照与投影）】；否则回退至程序化 3D 网格。
+	## 统一 3D 兵种视觉工厂：
+	## 1. 优先加载高精 PBR 3D 模型文件 res://assets/models/units/<id>.glb（支持在 Godot 4.8 编辑器直接双击查看！）
+	## 2. 若该兵种尚未导出 .glb，则回退至程序化 3D 精雕网格
 	var holder := Node3D.new()
-	var tex: Texture2D = load_hd2d_texture(unit_id)
-	if tex != null:
-		# 1. 3D 精雕战棋底座
-		var ped_builder := UnitModelBuilder.new()
-		var ped_mi := MeshInstance3D.new()
-		ped_mi.mesh = ped_builder.build_pedestal_mesh(unit_id, domain, fac_col, shared_mats)
-		ped_mi.scale = Vector3(unit_scale, unit_scale, unit_scale)
-		ped_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		holder.add_child(ped_mi)
-
-		# 2. HD-2D 精绘微缩棋子编队（陆军 3 人锋矢阵 / 舰船空军单体精绘）
-		var tex_h: float = maxf(1.0, float(tex.get_height()))
-		var target_world_h: float = (17.5 if domain == "land" else 19.0) * unit_scale
-		var px_sz: float = target_world_h / tex_h
-		var base_y: float = (0.38 if domain == "land" else 0.16) * unit_scale
-
-		var slots: Array = []
-		if domain == "land":
-			slots = [
-				[Vector3(0.0, base_y, 2.2 * unit_scale), 1.00, Color(1.0, 1.0, 1.0, 1.0)],
-				[Vector3(-4.2 * unit_scale, base_y, -2.0 * unit_scale), 0.88, Color(0.92, 0.92, 0.95, 1.0)],
-				[Vector3( 4.2 * unit_scale, base_y, -2.0 * unit_scale), 0.88, Color(0.92, 0.92, 0.95, 1.0)],
-			]
-		else:
-			slots = [
-				[Vector3(0.0, base_y, 0.0), 1.00, Color(1.0, 1.0, 1.0, 1.0)],
-			]
-
-		for sl in slots:
-			var sp := Sprite3D.new()
-			sp.texture = tex
-			sp.centered = true
-			sp.offset = Vector2(0.0, tex_h * 0.5)
-			sp.pixel_size = px_sz * float(sl[1])
-			sp.position = sl[0]
-			sp.modulate = sl[2]
-			sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-			sp.shaded = true
-			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			holder.add_child(sp)
+	var glb_node: Node3D = load_glb_unit_node(unit_id)
+	if glb_node != null:
+		# .glb 底座半径为 3.25m（对比程序化底座 10.2），按 3.14 倍对齐统一战棋尺寸
+		var gsc: float = unit_scale * 3.14
+		glb_node.scale = Vector3(gsc, gsc, gsc)
+		holder.add_child(glb_node)
 		return holder
 
-	# 回退：使用程序化 3D 模型
+	# 回退：使用程序化 3D 精雕模型
 	var ub := UnitModelBuilder.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = ub.build_unit_mesh(unit_id, domain, fac_col, shared_mats)
