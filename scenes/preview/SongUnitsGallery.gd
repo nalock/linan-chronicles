@@ -127,13 +127,8 @@ func _rebuild_gallery() -> void:
 		slot.position = pos
 		_gallery_root.add_child(slot)
 
-		var ub := UnitModelBuilder.new()
-		var umesh: ArrayMesh = ub.build_unit_mesh(str(u["id"]), str(u["domain"]), Color.html(str(u["color"])), shared_mats)
-		var mi := MeshInstance3D.new()
-		mi.mesh = umesh
-		mi.scale = Vector3(0.18, 0.18, 0.18)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		slot.add_child(mi)
+		var vis: Node3D = UnitModelBuilder.create_unit_visual(str(u["id"]), str(u["domain"]), Color.html(str(u["color"])), shared_mats, 0.18)
+		slot.add_child(vis)
 
 		var lbl := Label3D.new()
 		lbl.text = "%s\n(%s)" % [str(u["name"]), str(u["id"])]

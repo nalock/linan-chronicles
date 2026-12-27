@@ -1103,3 +1103,101 @@ func build_unit_mesh(unit_id: String, domain: String, fac_col: Color, shared_mat
 		_sts[i].set_material(shared_mats[i])
 		_sts[i].commit(mesh)
 	return mesh
+
+static var _hd2d_tex_cache: Dictionary = {}
+
+static func has_hd2d_art(unit_id: String) -> bool:
+	var path: String = "res://assets/units/hd2d/%s.png" % unit_id
+	return ResourceLoader.exists(path) or FileAccess.file_exists(path)
+
+static func load_hd2d_texture(unit_id: String) -> Texture2D:
+	if _hd2d_tex_cache.has(unit_id):
+		return _hd2d_tex_cache[unit_id]
+	var path: String = "res://assets/units/hd2d/%s.png" % unit_id
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		var res = ResourceLoader.load(path)
+		if res is Texture2D:
+			tex = res
+	if tex == null and FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	_hd2d_tex_cache[unit_id] = tex
+	return tex
+
+func build_pedestal_mesh(unit_id: String, domain: String, fac_col: Color, shared_mats: Array[StandardMaterial3D]) -> ArrayMesh:
+	if domain == "land":
+		_cyl(0.0, 0.12, 0.0, 9.4, 10.2, 0.28, 8, fac_col, M_GOLD, PI / 8.0)
+		_cyl(0.0, 0.25, 0.0, 8.5, 8.8, 0.20, 8, Color(fac_col.r * 0.36, fac_col.g * 0.36, fac_col.b * 0.36), M_PLAIN, PI / 8.0)
+		if unit_id.begins_with("song_"):
+			for ri: int in range(8):
+				var ra: float = float(ri) * (TAU / 8.0) + PI / 8.0
+				_ellipsoid(cos(ra) * 9.0, 0.30, sin(ra) * 9.0, 0.28, 0.14, 0.28, 6, 4, P["GOLD"], M_GOLD)
+	elif domain == "sea":
+		_cyl(0.0, 0.07, 0.0, 10.0, 10.6, 0.16, 20, Color(0.56, 0.86, 0.94), M_WATER)
+		_cyl(0.0, 0.11, 0.0, 9.1, 9.5, 0.08, 20, P["WHITE"], M_PLAIN)
+	var mesh := ArrayMesh.new()
+	for i in 5:
+		if not _has_verts[i]: continue
+		_sts[i].set_material(shared_mats[i])
+		_sts[i].commit(mesh)
+	return mesh
+
+static func create_unit_visual(unit_id: String, domain: String, fac_col: Color, shared_mats: Array[StandardMaterial3D], unit_scale: float) -> Node3D:
+	## 统一兵种视觉工厂：若存在高精 HD-2D 兵种立绘（assets/units/hd2d/<id>.png），
+	## 自动生成【3D 精雕底座 + 多人交错 HD-2D 微缩立绘棋子（带实时 3D 光照与投影）】；否则回退至程序化 3D 网格。
+	var holder := Node3D.new()
+	var tex: Texture2D = load_hd2d_texture(unit_id)
+	if tex != null:
+		# 1. 3D 精雕战棋底座
+		var ped_builder := UnitModelBuilder.new()
+		var ped_mi := MeshInstance3D.new()
+		ped_mi.mesh = ped_builder.build_pedestal_mesh(unit_id, domain, fac_col, shared_mats)
+		ped_mi.scale = Vector3(unit_scale, unit_scale, unit_scale)
+		ped_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		holder.add_child(ped_mi)
+
+		# 2. HD-2D 精绘微缩棋子编队（陆军 3 人锋矢阵 / 舰船空军单体精绘）
+		var tex_h: float = maxf(1.0, float(tex.get_height()))
+		var target_world_h: float = (17.5 if domain == "land" else 19.0) * unit_scale
+		var px_sz: float = target_world_h / tex_h
+		var base_y: float = (0.38 if domain == "land" else 0.16) * unit_scale
+
+		var slots: Array = []
+		if domain == "land":
+			slots = [
+				[Vector3(0.0, base_y, 2.2 * unit_scale), 1.00, Color(1.0, 1.0, 1.0, 1.0)],
+				[Vector3(-4.2 * unit_scale, base_y, -2.0 * unit_scale), 0.88, Color(0.92, 0.92, 0.95, 1.0)],
+				[Vector3( 4.2 * unit_scale, base_y, -2.0 * unit_scale), 0.88, Color(0.92, 0.92, 0.95, 1.0)],
+			]
+		else:
+			slots = [
+				[Vector3(0.0, base_y, 0.0), 1.00, Color(1.0, 1.0, 1.0, 1.0)],
+			]
+
+		for sl in slots:
+			var sp := Sprite3D.new()
+			sp.texture = tex
+			sp.centered = true
+			sp.offset = Vector2(0.0, tex_h * 0.5)
+			sp.pixel_size = px_sz * float(sl[1])
+			sp.position = sl[0]
+			sp.modulate = sl[2]
+			sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sp.shaded = true
+			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			holder.add_child(sp)
+		return holder
+
+	# 回退：使用程序化 3D 模型
+	var ub := UnitModelBuilder.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = ub.build_unit_mesh(unit_id, domain, fac_col, shared_mats)
+	mi.scale = Vector3(unit_scale, unit_scale, unit_scale)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	holder.add_child(mi)
+	return holder
+

@@ -636,11 +636,8 @@ func _spawn_unit_record(u_data: Dictionary) -> Dictionary:
 
 	var root := Node3D.new()
 	root.position = hex_to_world(q, r)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _get_unit_mesh(uid, dom, col_hex)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var sc := 0.044 if dom == "sea" else (0.040 if dom == "air" else 0.042)
-	mi.scale = Vector3(sc, sc, sc)
+	var sc: float = 0.044 if dom == "sea" else (0.040 if dom == "air" else 0.042)
+	var mi: Node3D = UnitModelBuilder.create_unit_visual(uid, dom, Color.html(col_hex), shared_mats, sc)
 	mi.rotation.y = -0.24
 	root.add_child(mi)
 
@@ -825,8 +822,15 @@ func upgrade_unit_at_index(idx: int) -> bool:
 	rec["rng"] = int(ndef["rng"])
 	rec["hp"] = int(ndef["hp"])
 	rec["max_hp"] = int(ndef["hp"])
-	var mi: MeshInstance3D = rec["mi"]
-	mi.mesh = _get_unit_mesh(target_id, str(rec["domain"]), str(rec["color"]))
+	var old_mi: Node3D = rec["mi"]
+	var dom_u: String = str(rec["domain"])
+	var sc_u: float = 0.044 if dom_u == "sea" else (0.040 if dom_u == "air" else 0.042)
+	var new_mi: Node3D = UnitModelBuilder.create_unit_visual(target_id, dom_u, Color.html(str(rec["color"])), shared_mats, sc_u)
+	new_mi.rotation.y = -0.24
+	(rec["root"] as Node3D).add_child(new_mi)
+	if old_mi != null and is_instance_valid(old_mi):
+		old_mi.queue_free()
+	rec["mi"] = new_mi
 	_refresh_unit_label(rec)
 	_sync_units_to_gamestate()
 	EventBus.sound_requested.emit("fanfare")
@@ -1457,7 +1461,7 @@ func _process(delta: float) -> void:
 	for rec in unit_records:
 		var dom := str(rec["domain"])
 		if dom == "air" or dom == "sea":
-			var mi: MeshInstance3D = rec["mi"]
+			var mi: Node3D = rec["mi"]
 			var amp := 0.045 if dom == "air" else 0.012
 			mi.position.y = sin(_unit_time + float(rec["phase"])) * amp
 

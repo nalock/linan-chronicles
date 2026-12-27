@@ -413,6 +413,23 @@ func _draw_battle_stage() -> void:
 func _draw_squad(center: Vector2, count: int, facing: float, team_col: Color, dom: String, uid: String, _unused: bool) -> void:
 	if count <= 0:
 		return
+	var hd_tex: Texture2D = UnitModelBuilder.load_hd2d_texture(uid)
+	if hd_tex != null:
+		var offsets_hd: Array[Vector2] = [
+			Vector2(-44.0, -10.0), Vector2(-12.0, -22.0), Vector2(20.0, -8.0),
+			Vector2(-28.0, 14.0), Vector2(12.0, 16.0)
+		]
+		var aspect: float = float(hd_tex.get_width()) / maxf(1.0, float(hd_tex.get_height()))
+		var draw_h: float = 96.0
+		var draw_w: float = draw_h * aspect
+		for i in range(mini(count, offsets_hd.size())):
+			var bob: float = sin(_elapsed * 14.0 + float(i) * 1.4) * 3.0
+			var p: Vector2 = center + Vector2(offsets_hd[i].x * facing, offsets_hd[i].y + bob)
+			var rect := Rect2(p.x - draw_w * 0.5, p.y - draw_h * 0.85, draw_w, draw_h)
+			if facing < 0.0:
+				rect = Rect2(p.x + draw_w * 0.5, p.y - draw_h * 0.85, -draw_w, draw_h)
+			stage.draw_texture_rect(hd_tex, rect, false)
+		return
 	var is_cav: bool = ("kheshig" in uid or "beiwei" in uid or "mamluk" in uid or "knight" in uid)
 	var offsets: Array[Vector2] = [
 		Vector2(-38.0, -14.0), Vector2(-10.0, -24.0), Vector2(18.0, -12.0),
