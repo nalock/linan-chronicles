@@ -503,6 +503,135 @@ func _war_camel(x: float, y: float, z: float, rot_y: float, rider_cfg: Dictionar
 	var rc := rider_cfg.duplicate(); rc["scale"] = 0.90
 	_soldier(pr.x, pr.y, pr.z, rot_y, rc)
 
+func _burenjia_soldier(x: float, y: float, z: float, rot_y: float, sc: float = 1.0, is_officer: bool = false) -> void:
+	## 考据级大宋重装步人甲雕塑（严格还原参考图：范阳笠红缨战帽 + 麻布交领罩袍与布腰带 + 银纹黑漆长札甲裙与白毛边 + 钉铁护腕 + 白布战靴 + 斜持暗红长枪 + 左手按腰刀）
+	var co: float = cos(rot_y)
+	var si: float = sin(rot_y)
+	var linen_col := Color(0.80, 0.68, 0.59) # 浅褐粗麻罩袍
+	var linen_d   := Color(0.68, 0.56, 0.48) # 麻布折皱与腰带阴影
+	var lam_dark  := Color(0.24, 0.21, 0.18) # 黑漆铁札甲底色
+	var trim_br   := Color(0.42, 0.25, 0.14) # 褐色皮革包边
+	var hat_felt  := Color(0.84, 0.77, 0.71) # 浅灰米色范阳笠毡帽
+	var spear_sh  := Color(0.34, 0.14, 0.16) # 暗枣红长枪木杆
+
+	# 1. 双足白布战靴（露出于札甲裙毛边之下）
+	for sx_v in [-0.46, 0.46]:
+		var sx: float = float(sx_v)
+		var pf := _loc(x, y, z, co, si, sx, 0.34, 0.16, sc)
+		_box(pf.x, pf.y, pf.z, 0.58 * sc, 0.68 * sc, 1.05 * sc, P["WHITE"], M_CLOTH, rot_y)
+		var pa := _loc(x, y, z, co, si, sx, 0.85, 0.0, sc)
+		_cyl(pa.x, pa.y, pa.z, 0.28 * sc, 0.32 * sc, 0.65 * sc, 8, P["WHITE"], M_CLOTH)
+
+	# 2. 长札甲膝裙（左右分片长甲裙 + 5 道横排亮银甲片纹 + 褐色皮边 + 底部浅白毛边）
+	var p_fur := _loc(x, y, z, co, si, 0.0, 0.92, 0.0, sc)
+	_cyl(p_fur.x, p_fur.y, p_fur.z, 1.28 * sc, 1.38 * sc, 0.26 * sc, 12, P["SAIL"], M_CLOTH)
+	var p_skirt := _loc(x, y, z, co, si, 0.0, 2.02, 0.0, sc)
+	_cyl(p_skirt.x, p_skirt.y, p_skirt.z, 1.04 * sc, 1.30 * sc, 2.05 * sc, 12, lam_dark, M_STEEL)
+	# 褐色皮革包边（底部横边 + 前中开叉竖边）
+	var p_btrim := _loc(x, y, z, co, si, 0.0, 1.08, 0.0, sc)
+	_cyl(p_btrim.x, p_btrim.y, p_btrim.z, 1.31 * sc, 1.34 * sc, 0.16 * sc, 12, trim_br, M_WOOD)
+	var p_split := _loc(x, y, z, co, si, 0.0, 1.98, 1.18, sc)
+	_box(p_split.x, p_split.y, p_split.z, 0.16 * sc, 1.92 * sc, 0.18 * sc, P["DARK"], M_PLAIN, rot_y, 0.0, -0.10)
+	# 5 排细密银白札甲缀绳与铁甲片高光带
+	for row_i: int in range(5):
+		var ry: float = 1.28 + float(row_i) * 0.36
+		var rr: float = lerpf(1.29, 1.08, float(row_i) / 4.0)
+		var pr_ring := _loc(x, y, z, co, si, 0.0, ry, 0.0, sc)
+		_cyl(pr_ring.x, pr_ring.y, pr_ring.z, rr * sc, (rr + 0.02) * sc, 0.10 * sc, 14, P["STEEL_L"], M_STEEL)
+	# 胯部两片叠层短甲裙（参考图中段双层甲片）
+	for sx_v in [-0.56, 0.56]:
+		var sx: float = float(sx_v)
+		var p_hip := _loc(x, y, z, co, si, sx, 2.74, 0.72, sc)
+		_box(p_hip.x, p_hip.y, p_hip.z, 0.96 * sc, 0.84 * sc, 0.24 * sc, lam_dark, M_STEEL, rot_y, 0.0, -0.16)
+		var p_hip_b := _loc(x, y, z, co, si, sx, 2.34, 0.78, sc)
+		_box(p_hip_b.x, p_hip_b.y, p_hip_b.z, 0.98 * sc, 0.14 * sc, 0.26 * sc, trim_br, M_WOOD, rot_y, 0.0, -0.16)
+		var p_hip_s := _loc(x, y, z, co, si, sx, 2.74, 0.84, sc)
+		_box(p_hip_s.x, p_hip_s.y, p_hip_s.z, 0.88 * sc, 0.14 * sc, 0.08 * sc, P["STEEL_L"], M_STEEL, rot_y, 0.0, -0.16)
+
+	# 3. 内层黑漆铁札胸甲（于交领 V 口处露出）+ 白色中衣领口
+	var p_chest := _loc(x, y, z, co, si, 0.0, 3.85, 0.08, sc)
+	_box(p_chest.x, p_chest.y, p_chest.z, 1.56 * sc, 1.72 * sc, 0.96 * sc, lam_dark, M_STEEL, rot_y)
+	for ci: int in range(3):
+		var pc_row := _loc(x, y, z, co, si, 0.0, 3.55 + float(ci) * 0.36, 0.58, sc)
+		_box(pc_row.x, pc_row.y, pc_row.z, 0.72 * sc, 0.10 * sc, 0.08 * sc, P["STEEL_L"], M_STEEL, rot_y)
+	var p_neck := _loc(x, y, z, co, si, 0.0, 4.78, 0.16, sc)
+	_cyl(p_neck.x, p_neck.y, p_neck.z, 0.44 * sc, 0.50 * sc, 0.28 * sc, 10, P["WHITE"], M_CLOTH)
+
+	# 4. 外罩浅褐粗麻交领战袍（宽大短袖 + 交领襟片 + 系结布腰带与垂带）
+	var p_coat_b := _loc(x, y, z, co, si, 0.0, 3.82, -0.16, sc)
+	_box(p_coat_b.x, p_coat_b.y, p_coat_b.z, 1.96 * sc, 2.05 * sc, 0.96 * sc, linen_col, M_CLOTH, rot_y, 0.0, 0.0, 1.06)
+	# 左右交领斜襟（露出中间 V 型黑甲）
+	var p_lap_l := _loc(x, y, z, co, si, -0.58, 3.92, 0.52, sc)
+	_box(p_lap_l.x, p_lap_l.y, p_lap_l.z, 0.86 * sc, 1.88 * sc, 0.24 * sc, linen_col, M_CLOTH, rot_y, -0.22)
+	var p_lap_r := _loc(x, y, z, co, si,  0.58, 3.92, 0.52, sc)
+	_box(p_lap_r.x, p_lap_r.y, p_lap_r.z, 0.86 * sc, 1.88 * sc, 0.24 * sc, linen_col, M_CLOTH, rot_y,  0.22)
+	# 布腰带 + 中心活结 + 两条垂落带尾
+	var p_sash := _loc(x, y, z, co, si, 0.0, 3.12, 0.05, sc)
+	_box(p_sash.x, p_sash.y, p_sash.z, 2.08 * sc, 0.34 * sc, 1.24 * sc, linen_d, M_CLOTH, rot_y)
+	var p_knot := _loc(x, y, z, co, si, -0.12, 3.10, 0.72, sc)
+	_ellipsoid(p_knot.x, p_knot.y, p_knot.z, 0.34 * sc, 0.24 * sc, 0.22 * sc, 8, 5, linen_col, M_CLOTH)
+	_tube(_loc(x, y, z, co, si, -0.12, 3.05, 0.74, sc), _loc(x, y, z, co, si, -0.45, 2.25, 0.84, sc), 0.13 * sc, 0.10 * sc, 6, linen_col, M_CLOTH)
+	_tube(_loc(x, y, z, co, si, -0.05, 3.05, 0.74, sc), _loc(x, y, z, co, si,  0.22, 2.38, 0.84, sc), 0.13 * sc, 0.10 * sc, 6, linen_col, M_CLOTH)
+
+	# 5. 双臂（宽麻布短袖 + 深褐内袖 + 银铆钉铁护腕 + 双手姿态）
+	# 右臂（横持长枪）
+	var r_sh := _loc(x, y, z, co, si,  1.24, 4.35, 0.0, sc)
+	var r_el := _loc(x, y, z, co, si,  1.52, 3.55, 0.28, sc)
+	var r_ha := _loc(x, y, z, co, si,  0.96, 3.55, 0.92, sc)
+	_tube(r_sh, r_el, 0.48 * sc, 0.44 * sc, 8, linen_col, M_CLOTH)
+	_tube(r_el, r_ha, 0.30 * sc, 0.26 * sc, 8, lam_dark, M_STEEL)
+	# 银钉护腕高光
+	var r_br := _loc(x, y, z, co, si, 1.26, 3.55, 0.62, sc)
+	_ellipsoid(r_br.x, r_br.y, r_br.z, 0.32 * sc, 0.28 * sc, 0.34 * sc, 8, 5, P["STEEL_L"], M_STEEL)
+	_ellipsoid(r_ha.x, r_ha.y, r_ha.z, 0.24 * sc, 0.22 * sc, 0.24 * sc, 6, 5, P["SKIN"], M_PLAIN)
+
+	# 左臂（按住腰间佩刀柄）
+	var l_sh := _loc(x, y, z, co, si, -1.24, 4.35, 0.0, sc)
+	var l_el := _loc(x, y, z, co, si, -1.52, 3.45, 0.18, sc)
+	var l_ha := _loc(x, y, z, co, si, -0.78, 3.08, 0.86, sc)
+	_tube(l_sh, l_el, 0.48 * sc, 0.44 * sc, 8, linen_col, M_CLOTH)
+	_tube(l_el, l_ha, 0.30 * sc, 0.26 * sc, 8, lam_dark, M_STEEL)
+	var l_br := _loc(x, y, z, co, si, -1.16, 3.26, 0.54, sc)
+	_ellipsoid(l_br.x, l_br.y, l_br.z, 0.32 * sc, 0.28 * sc, 0.34 * sc, 8, 5, P["STEEL_L"], M_STEEL)
+	_ellipsoid(l_ha.x, l_ha.y, l_ha.z, 0.24 * sc, 0.22 * sc, 0.24 * sc, 6, 5, P["SKIN"], M_PLAIN)
+
+	# 6. 宋军蓄须老卒头颅 + 经典黑边宽檐范阳笠战帽 + 顶部蓬松赤红绒缨 + 红色帽带
+	var p_hd := _loc(x, y, z, co, si, 0.0, 5.28, 0.04, sc)
+	_ellipsoid(p_hd.x, p_hd.y, p_hd.z, 0.54 * sc, 0.62 * sc, 0.56 * sc, 10, 6, P["SKIN"], M_PLAIN)
+	# 颔下黑须
+	var p_bd := _loc(x, y, z, co, si, 0.0, 4.86, 0.44, sc)
+	_ellipsoid(p_bd.x, p_bd.y, p_bd.z, 0.34 * sc, 0.28 * sc, 0.22 * sc, 8, 5, P["DARK"], M_PLAIN)
+	# 范阳笠宽檐（外圈黑边 + 内层浅褐米毡帽檐 + 分瓣穹顶）
+	var p_brim_o := _loc(x, y, z, co, si, 0.0, 5.56, 0.0, sc)
+	_cyl(p_brim_o.x, p_brim_o.y, p_brim_o.z, 1.48 * sc, 1.56 * sc, 0.11 * sc, 16, P["DARK"], M_PLAIN)
+	var p_brim_i := _loc(x, y, z, co, si, 0.0, 5.61, 0.0, sc)
+	_cyl(p_brim_i.x, p_brim_i.y, p_brim_i.z, 1.34 * sc, 1.44 * sc, 0.10 * sc, 16, hat_felt, M_CLOTH)
+	var p_crown := _loc(x, y, z, co, si, 0.0, 5.88, 0.0, sc)
+	_ellipsoid(p_crown.x, p_crown.y, p_crown.z, 0.84 * sc, 0.62 * sc, 0.84 * sc, 12, 8, hat_felt, M_CLOTH)
+	# 顶部高耸赤红帽缨（参考图最具辨识度标志）+ 军官金色小顶饰 + 红色细帽带
+	var p_plume := _loc(x, y, z, co, si, 0.0, 6.72, 0.02, sc)
+	_ellipsoid(p_plume.x, p_plume.y, p_plume.z, 0.44 * sc, 0.56 * sc, 0.46 * sc, 10, 6, P["VERM"], M_CLOTH)
+	if is_officer:
+		var p_gourd := _loc(x, y, z, co, si, -0.42, 6.45, -0.18, sc)
+		_ellipsoid(p_gourd.x, p_gourd.y, p_gourd.z, 0.20 * sc, 0.28 * sc, 0.20 * sc, 6, 5, P["GOLD"], M_GOLD)
+	_tube(_loc(x, y, z, co, si,  0.54, 5.45, 0.25, sc), _loc(x, y, z, co, si,  0.18, 4.78, 0.56, sc), 0.04 * sc, 0.04 * sc, 4, P["VERM"], M_CLOTH)
+	_tube(_loc(x, y, z, co, si, -0.54, 5.45, 0.25, sc), _loc(x, y, z, co, si, -0.18, 4.78, 0.56, sc), 0.04 * sc, 0.04 * sc, 4, P["VERM"], M_CLOTH)
+
+	# 7. 右手斜持暗红大宋长枪（枪杆 + 铁枪镦 + 柳叶铁枪头）
+	var sp_bot := _loc(x, y, z, co, si,  2.15, 0.25, 0.95, sc)
+	var sp_top := _loc(x, y, z, co, si, -0.45, 7.65, 0.88, sc)
+	var sp_tip := _loc(x, y, z, co, si, -0.95, 9.15, 0.86, sc)
+	var sp_end := _loc(x, y, z, co, si,  2.35, -0.25, 0.96, sc)
+	_tube(sp_bot, sp_top, 0.13 * sc, 0.11 * sc, 8, spear_sh, M_WOOD)
+	_tube(sp_bot, sp_end, 0.16 * sc, 0.04 * sc, 6, P["IRON"], M_STEEL)
+	_tube(sp_top, sp_tip, 0.24 * sc, 0.02 * sc, 6, P["STEEL_D"], M_STEEL)
+
+	# 8. 左腰斜佩黑鞘宋式横刀（左手紧按刀柄）
+	var sw_hilt := _loc(x, y, z, co, si, -0.58, 3.25, 0.96, sc)
+	var sw_tip  := _loc(x, y, z, co, si, -2.55, 1.35, 0.25, sc)
+	_tube(sw_hilt, sw_tip, 0.11 * sc, 0.07 * sc, 6, P["IRON"], M_STEEL)
+	_ellipsoid(sw_hilt.x, sw_hilt.y, sw_hilt.z, 0.18 * sc, 0.16 * sc, 0.18 * sc, 6, 4, P["STEEL_L"], M_STEEL)
+
 func build_unit_mesh(unit_id: String, domain: String, fac_col: Color, shared_mats: Array[StandardMaterial3D]) -> ArrayMesh:
 	# 精雕阵营战术底盘（陆军八角鎏金镶边战棋底座 / 水师白浪航迹水环）
 	if domain == "land":
@@ -519,22 +648,11 @@ func build_unit_mesh(unit_id: String, domain: String, fac_col: Color, shared_mat
 
 	match unit_id:
 		"song_heavy_inf":
-			# 5 人铁壁步人甲战阵：前排三面大宋金徽重盾步兵 + 后排双金甲都头 + 战鼓与龙纹大纛
-			var cfg := {"armor":P["STEEL_L"],"cloth":P["SONG_B"],"helm":P["STEEL_L"],"helm_style":"song","cape":P["CRIM"],"shield":true,"shield_col":P["VERM"],"weapon":"glaive","scale":0.88}
-			_soldier(-4.4, Y, 3.0, 0.16, cfg)
-			_soldier( 0.0, Y, 3.5, 0.00, cfg)
-			_soldier( 4.4, Y, 3.0,-0.16, cfg)
-			var c_off: Dictionary = cfg.duplicate()
-			c_off["armor"] = P["GOLD"]; c_off["helm"] = P["GOLD"]; c_off["mat_a"] = M_GOLD; c_off["shield_col"] = P["GOLD"]; c_off["scale"] = 0.96
-			_soldier(-2.2, Y, -1.6, 0.06, c_off)
-			_soldier( 2.2, Y, -1.6,-0.06, c_off)
-			# 前沿木栅矮墙 + 军中战鼓
-			_box(0.0, Y + 0.72, 5.4, 8.6, 1.15, 0.42, P["WOOD_D"], M_WOOD)
-			_box(0.0, Y + 1.32, 5.4, 8.8, 0.22, 0.48, P["GOLD"], M_GOLD)
-			_cyl(-5.6, Y + 1.15, -2.6, 1.05, 1.05, 1.65, 12, P["VERM"], M_WOOD)
-			_cyl(-5.6, Y + 1.15, -2.6, 1.10, 1.10, 0.24, 12, P["GOLD"], M_GOLD)
-			_banner(0.0, Y, -5.2, 13.8, P["GOLD"], P["VERM"])
-			_banner(5.4, Y, -4.0, 10.6, P["VERM"], P["GOLD"])
+			# 考据级大宋重装步人甲三人锋矢阵（严格还原范阳笠红缨战帽 + 粗麻罩袍 + 银纹黑札甲长裙与毛边 + 斜持长枪按腰刀）
+			_burenjia_soldier( 0.0, Y,  1.8,  0.00, 1.06, true)
+			_burenjia_soldier(-4.2, Y, -1.2,  0.14, 0.92, false)
+			_burenjia_soldier( 4.2, Y, -1.2, -0.14, 0.92, false)
+			_banner(-2.2, Y, -5.2, 13.6, P["GOLD"], P["VERM"])
 		"song_crossbow":
 			# 宋军神臂弓 + 突火枪混合阵：前置尖刺拒马 + 4 名火器劲弩手 + 震天雷铁弹箱与火药桶
 			for jx in [-3.8, 0.0, 3.8]:
