@@ -503,175 +503,388 @@ func _war_camel(x: float, y: float, z: float, rot_y: float, rider_cfg: Dictionar
 	_soldier(pr.x, pr.y, pr.z, rot_y, rc)
 
 func build_unit_mesh(unit_id: String, domain: String, fac_col: Color, shared_mats: Array[StandardMaterial3D]) -> ArrayMesh:
-	# 轻薄阵营战术底环（不遮挡六角地形）
+	# 精雕阵营战术底盘（陆军八角鎏金镶边战棋底座 / 水师白浪航迹水环）
 	if domain == "land":
-		_cyl(0.0, 0.14, 0.0, 9.2, 9.8, 0.34, 20, fac_col, M_GOLD)
-		_cyl(0.0, 0.24, 0.0, 8.2, 8.4, 0.22, 20, Color(fac_col.r*0.42, fac_col.g*0.42, fac_col.b*0.42), M_PLAIN)
+		_cyl(0.0, 0.12, 0.0, 9.4, 10.2, 0.28, 8, fac_col, M_GOLD, PI / 8.0)
+		_cyl(0.0, 0.25, 0.0, 8.5, 8.8, 0.20, 8, Color(fac_col.r * 0.36, fac_col.g * 0.36, fac_col.b * 0.36), M_PLAIN, PI / 8.0)
+		if unit_id.begins_with("song_"):
+			for ri: int in range(8):
+				var ra: float = float(ri) * (TAU / 8.0) + PI / 8.0
+				_ellipsoid(cos(ra) * 9.0, 0.30, sin(ra) * 9.0, 0.28, 0.14, 0.28, 6, 4, P["GOLD"], M_GOLD)
 	elif domain == "sea":
-		_cyl(0.0, 0.08, 0.0, 9.8, 10.4, 0.20, 20, Color(0.58, 0.86, 0.94), M_WATER)
-	var Y := 0.36 if domain == "land" else 0.14
+		_cyl(0.0, 0.07, 0.0, 10.0, 10.6, 0.16, 20, Color(0.56, 0.86, 0.94), M_WATER)
+		_cyl(0.0, 0.11, 0.0, 9.1, 9.5, 0.08, 20, P["WHITE"], M_PLAIN)
+	var Y: float = 0.36 if domain == "land" else 0.14
 
 	match unit_id:
 		"song_heavy_inf":
-			var cfg := {"armor":P["STEEL_L"],"cloth":P["SONG_B"],"helm":P["STEEL_L"],"helm_style":"song","cape":P["CRIM"],"shield":true,"shield_col":P["VERM"],"weapon":"glaive"}
-			_soldier(-4.0, Y, 2.6, 0.14, cfg)
-			_soldier( 4.0, Y, 2.6,-0.14, cfg)
-			var c2 := cfg.duplicate(); c2["armor"] = P["GOLD"]; c2["helm"] = P["GOLD"]; c2["mat_a"] = M_GOLD; c2["shield_col"] = P["GOLD"]
-			_soldier(0.0, Y, -2.2, 0.0, c2)
-			_banner(-1.2, Y, -5.8, 12.6, P["GOLD"], P["VERM"])
+			# 5 人铁壁步人甲战阵：前排三面大宋金徽重盾步兵 + 后排双金甲都头 + 战鼓与龙纹大纛
+			var cfg := {"armor":P["STEEL_L"],"cloth":P["SONG_B"],"helm":P["STEEL_L"],"helm_style":"song","cape":P["CRIM"],"shield":true,"shield_col":P["VERM"],"weapon":"glaive","scale":0.88}
+			_soldier(-4.4, Y, 3.0, 0.16, cfg)
+			_soldier( 0.0, Y, 3.5, 0.00, cfg)
+			_soldier( 4.4, Y, 3.0,-0.16, cfg)
+			var c_off: Dictionary = cfg.duplicate()
+			c_off["armor"] = P["GOLD"]; c_off["helm"] = P["GOLD"]; c_off["mat_a"] = M_GOLD; c_off["shield_col"] = P["GOLD"]; c_off["scale"] = 0.96
+			_soldier(-2.2, Y, -1.6, 0.06, c_off)
+			_soldier( 2.2, Y, -1.6,-0.06, c_off)
+			# 前沿木栅矮墙 + 军中战鼓
+			_box(0.0, Y + 0.72, 5.4, 8.6, 1.15, 0.42, P["WOOD_D"], M_WOOD)
+			_box(0.0, Y + 1.32, 5.4, 8.8, 0.22, 0.48, P["GOLD"], M_GOLD)
+			_cyl(-5.6, Y + 1.15, -2.6, 1.05, 1.05, 1.65, 12, P["VERM"], M_WOOD)
+			_cyl(-5.6, Y + 1.15, -2.6, 1.10, 1.10, 0.24, 12, P["GOLD"], M_GOLD)
+			_banner(0.0, Y, -5.2, 13.8, P["GOLD"], P["VERM"])
+			_banner(5.4, Y, -4.0, 10.6, P["VERM"], P["GOLD"])
 		"song_crossbow":
-			_soldier(-4.1, Y, 2.2, 0.08, {"armor":P["SONG_B"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","cape":P["SONG_L"],"weapon":"crossbow"})
-			_soldier( 4.1, Y, 2.2,-0.08, {"armor":P["VERM"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","cape":P["GOLD"],"weapon":"firelance"})
-			_soldier( 0.0, Y,-2.4, 0.00, {"armor":P["STEEL"],"cloth":P["VERM"],"helm":P["GOLD"],"helm_style":"song","cape":P["VERM"],"weapon":"firelance"})
-			_cyl(-6.6, Y+1.15, -1.8, 0.92, 1.02, 2.2, 10, P["WOOD_R"], M_WOOD)
-			_banner(5.6, Y, -4.6, 11.8, P["GOLD"], P["CRIM"])
+			# 宋军神臂弓 + 突火枪混合阵：前置尖刺拒马 + 4 名火器劲弩手 + 震天雷铁弹箱与火药桶
+			for jx in [-3.8, 0.0, 3.8]:
+				_tube(Vector3(float(jx) - 1.2, Y + 0.1, 5.0), Vector3(float(jx) + 1.2, Y + 2.1, 4.2), 0.16, 0.10, 5, P["WOOD_D"], M_WOOD)
+				_tube(Vector3(float(jx) + 1.2, Y + 0.1, 5.0), Vector3(float(jx) - 1.2, Y + 2.1, 4.2), 0.16, 0.10, 5, P["WOOD_D"], M_WOOD)
+			_tube(Vector3(-5.2, Y + 1.15, 4.6), Vector3(5.2, Y + 1.15, 4.6), 0.18, 0.18, 6, P["WOOD"], M_WOOD)
+			_soldier(-4.0, Y, 2.0, 0.08, {"armor":P["SONG_B"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","cape":P["SONG_L"],"weapon":"crossbow","scale":0.88})
+			_soldier( 0.0, Y, 2.2, 0.00, {"armor":P["SONG_B"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","cape":P["SONG_L"],"weapon":"crossbow","scale":0.88})
+			_soldier(-2.4, Y,-2.0, 0.05, {"armor":P["VERM"],"cloth":P["SONG_B"],"helm":P["GOLD"],"helm_style":"song","cape":P["GOLD"],"weapon":"firelance","scale":0.92})
+			_soldier( 2.8, Y,-1.8,-0.06, {"armor":P["STEEL"],"cloth":P["VERM"],"helm":P["GOLD"],"helm_style":"song","cape":P["VERM"],"weapon":"firelance","scale":0.92})
+			# 火药桶 + 震天雷铁弹箱 + 火盆
+			_cyl(-6.2, Y + 1.15, -1.6, 0.92, 1.02, 2.2, 10, P["WOOD_R"], M_WOOD)
+			_cyl(-6.2, Y + 1.65, -1.6, 0.98, 0.98, 0.16, 10, P["IRON"], M_STEEL)
+			_box(5.6, Y + 0.85, 1.0, 2.2, 1.4, 1.8, P["WOOD_D"], M_WOOD)
+			for bbx in [5.1, 6.0]:
+				_ellipsoid(float(bbx), Y + 1.82, 1.0, 0.36, 0.36, 0.36, 8, 6, P["IRON"], M_STEEL)
+			_cyl(5.8, Y + 0.95, -2.0, 0.55, 0.35, 1.5, 8, P["IRON"], M_STEEL)
+			_ellipsoid(5.8, Y + 1.95, -2.0, 0.45, 0.55, 0.45, 8, 6, P["FIRE"], M_GLOW)
+			_banner(4.8, Y, -4.8, 12.4, P["GOLD"], P["CRIM"])
 		"song_beiwei":
-			var rc := {"armor":P["STEEL_L"],"cloth":P["VERM"],"helm":P["GOLD"],"helm_style":"song","cape":P["CRIM"],"shield":true,"shield_style":"round","shield_col":P["GOLD"],"weapon":"lance","lance_col":P["GOLD"]}
-			_war_horse(-3.8, Y, 0.8, 0.12, P["HORSE_W"], true, P["STEEL"], rc)
-			var rc2 := rc.duplicate(); rc2["armor"] = P["GOLD"]; rc2["mat_a"] = M_GOLD
-			_war_horse( 3.9, Y,-1.0,-0.08, P["HORSE_B"], true, P["STEEL_D"], rc2)
-			_banner(-6.4, Y, -4.8, 13.6, P["GOLD"], P["VERM"])
+			# 岳家军背嵬重骑 3 骑楔形铁骑冲锋阵（中军白马金甲主将 + 左右双铁甲护翼）
+			var rc_wing := {"armor":P["STEEL_L"],"cloth":P["VERM"],"helm":P["GOLD"],"helm_style":"song","cape":P["CRIM"],"shield":true,"shield_style":"round","shield_col":P["GOLD"],"weapon":"lance","lance_col":P["GOLD"],"scale":0.86}
+			var rc_cmd: Dictionary = rc_wing.duplicate()
+			rc_cmd["armor"] = P["GOLD"]; rc_cmd["mat_a"] = M_GOLD; rc_cmd["scale"] = 0.96
+			_war_horse( 0.0, Y,  2.2,  0.00, P["HORSE_W"], true, P["GOLD"],    rc_cmd,  {"trim_col":P["VERM"]})
+			_war_horse(-4.5, Y, -1.6,  0.14, P["HORSE_B"], true, P["STEEL"],   rc_wing, {"trim_col":P["GOLD"]})
+			_war_horse( 4.5, Y, -1.6, -0.14, P["HORSE_D"], true, P["STEEL_D"], rc_wing, {"trim_col":P["GOLD"]})
+			_banner(-5.8, Y, -5.2, 14.2, P["GOLD"], P["VERM"])
+			_banner( 5.8, Y, -5.2, 12.6, P["VERM"], P["GOLD"])
 		"song_cannon":
-			_tube(Vector3(0,Y+3.05,-3.9), Vector3(0,Y+4.15,4.9), 1.12, 0.78, 14, P["BRONZE"], M_GOLD)
-			_ellipsoid(0, Y+2.98, -4.35, 0.45, 0.45, 0.45, 8, 6, P["GOLD"], M_GOLD)
-			_tube(Vector3(0,Y+4.14,4.88), Vector3(0,Y+4.16,5.02), 0.56, 0.56, 10, P["DARK"], M_PLAIN)
-			for sx in [-1.22, 1.22]:
-				_box(sx, Y+2.55, -1.65, 0.52, 1.45, 7.2, P["WOOD_D"], M_WOOD, 0.0, 0.0, 0.20)
-			_spoked_wheel(-2.65, Y+2.45, 0.55, 2.45, 0.46, 10, P["WOOD"], P["WOOD_L"], P["IRON"])
-			_spoked_wheel( 2.65, Y+2.45, 0.55, 2.45, 0.46, 10, P["WOOD"], P["WOOD_L"], P["IRON"])
-			for bp in [[-5.6,2.2],[-4.6,2.2],[-3.6,2.2],[-5.1,3.1],[-4.1,3.1],[-4.6,4.0]]:
-				_ellipsoid(bp[0], Y+0.46, bp[1], 0.46, 0.46, 0.46, 8, 6, P["IRON"], M_STEEL)
-			_box(0.0, Y+3.92, -3.3, 0.30, 0.38, 0.30, P["FIRE"], M_GLOW)
-			_soldier(5.1, Y, -0.8, -0.42, {"armor":P["SONG_B"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","weapon":"none"})
+			# 精雕大宋青铜虎蹲/将军重炮阵：4 道铸铜箍环炮管 + 炮耳炮尾球 + 铁箍双车架 + 炮弹金字塔 + 沙袋掩体 + 双炮手
+			_tube(Vector3(0, Y + 3.05, -4.1), Vector3(0, Y + 4.25, 5.2), 1.18, 0.80, 16, P["BRONZE"], M_GOLD)
+			# 4 道加厚铸铜箍环与喇叭炮口
+			for band_t in [0.14, 0.40, 0.68, 0.95]:
+				var bt: float = float(band_t)
+				var bz: float = lerpf(-4.1, 5.2, bt)
+				var by: float = lerpf(Y + 3.05, Y + 4.25, bt)
+				var br: float = lerpf(1.26, 0.90, bt)
+				_tube(Vector3(0, by, bz - 0.18), Vector3(0, by, bz + 0.18), br, br, 16, P["GOLD"], M_GOLD)
+			_ellipsoid(0, Y + 2.95, -4.55, 0.52, 0.52, 0.52, 10, 6, P["GOLD"], M_GOLD)
+			_tube(Vector3(0, Y + 4.24, 5.15), Vector3(0, Y + 4.26, 5.32), 0.60, 0.60, 12, P["DARK"], M_PLAIN)
+			# 铁箍炮架与俯仰垫木
+			for sx in [-1.28, 1.28]:
+				_box(float(sx), Y + 2.55, -1.65, 0.56, 1.50, 7.6, P["WOOD_D"], M_WOOD, 0.0, 0.0, 0.20)
+				_box(float(sx), Y + 3.18,  0.55, 0.62, 0.28, 1.4, P["IRON"],   M_STEEL)
+			_box(0.0, Y + 1.85, -3.2, 2.6, 0.55, 1.2, P["WOOD"], M_WOOD)
+			_spoked_wheel(-2.75, Y + 2.45, 0.55, 2.48, 0.48, 12, P["WOOD"], P["WOOD_L"], P["IRON"])
+			_spoked_wheel( 2.75, Y + 2.45, 0.55, 2.48, 0.48, 12, P["WOOD"], P["WOOD_L"], P["IRON"])
+			# 前沿沙袋掩体
+			for sbx in [-4.4, -2.4, 2.4, 4.4]:
+				_ellipsoid(float(sbx), Y + 0.65, 5.2, 1.05, 0.62, 0.68, 8, 5, P["SAIL"], M_CLOTH)
+				_ellipsoid(float(sbx), Y + 1.38, 5.2, 0.92, 0.54, 0.60, 8, 5, P["SAIL"], M_CLOTH)
+			# 铁炮弹金字塔 + 药桶 + 引信火光
+			for bp in [[-5.6,1.6],[-4.6,1.6],[-3.6,1.6],[-5.1,2.5],[-4.1,2.5],[-4.6,3.4]]:
+				_ellipsoid(float(bp[0]), Y + 0.46, float(bp[1]), 0.46, 0.46, 0.46, 8, 6, P["IRON"], M_STEEL)
+			_ellipsoid(-4.6, Y + 1.22, 2.45, 0.44, 0.44, 0.44, 8, 6, P["IRON"], M_STEEL)
+			_cyl(-5.2, Y + 1.05, -2.6, 0.86, 0.94, 2.0, 10, P["WOOD_R"], M_WOOD)
+			_ellipsoid(0.0, Y + 4.18, -3.55, 0.34, 0.42, 0.34, 8, 6, P["FIRE"], M_GLOW)
+			# 双炮手（装填手 + 炮官）+ 炮兵旗
+			_soldier( 5.0, Y, -0.6, -0.45, {"armor":P["SONG_B"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","weapon":"glaive","scale":0.88})
+			_soldier(-4.8, Y, -3.4,  0.38, {"armor":P["VERM"],"cloth":P["SONG_B"],"helm":P["GOLD"],"helm_style":"song","weapon":"none","scale":0.90})
+			_banner(5.6, Y, -4.4, 12.2, P["GOLD"], P["VERM"])
 		"song_line_inf":
-			var lc := {"armor":P["SONG_B"],"cloth":P["WHITE"],"helm":P["SONG_B"],"helm_style":"line","trim":P["GOLD"],"mat_a":M_PLAIN,"weapon":"rifle"}
-			for sx in [-4.8, -1.6, 1.6, 4.8]:
-				_soldier(sx, Y, 2.2, 0.0, lc)
-			_banner(0.0, Y, -3.6, 12.8, P["GOLD"], P["VERM"])
+			# 6 人双列大宋近代线列方阵（前排 3 名齐射刺刀步枪兵 + 后排 3 名军官与旗鼓手）
+			var lc := {"armor":P["SONG_B"],"cloth":P["WHITE"],"helm":P["SONG_B"],"helm_style":"line","trim":P["GOLD"],"mat_a":M_PLAIN,"weapon":"rifle","scale":0.86}
+			for sx in [-4.2, 0.0, 4.2]:
+				_soldier(float(sx), Y, 2.8, 0.0, lc)
+			var lc_rear: Dictionary = lc.duplicate()
+			lc_rear["armor"] = P["VERM"]; lc_rear["scale"] = 0.90
+			_soldier(-3.6, Y, -1.6, 0.0, lc)
+			_soldier( 3.6, Y, -1.6, 0.0, lc)
+			var lc_cmd: Dictionary = lc_rear.duplicate()
+			lc_cmd["weapon"] = "katana"; lc_cmd["cape"] = P["CRIM"]
+			_soldier( 0.0, Y, -2.2, 0.0, lc_cmd)
+			_banner(-2.2, Y, -5.0, 13.4, P["GOLD"], P["VERM"])
+			_banner( 2.2, Y, -5.0, 13.4, P["SONG_B"], P["GOLD"])
 		"song_steam_car":
-			_box(0.0, Y+2.45, 0.0, 5.2, 1.65, 10.6, P["STEEL_D"], M_STEEL, 0.0, 0.0, 0.0, 0.94)
-			_box(0.0, Y+3.95, 0.4, 4.6, 1.55,  7.4, P["STEEL"],   M_STEEL, 0.0, 0.0, 0.0, 0.84)
-			_box(0.0, Y+3.15, 5.0, 4.2, 1.35,  2.6, P["STEEL"],   M_STEEL, 0.0, 0.0, 0.24, 0.82)
-			_box(0.0, Y+3.95, 4.1, 3.0, 0.58,  0.24, P["GLOW"],   M_GLOW)
-			for sx in [-3.05, 3.05]:
-				for sz in [-3.35, 3.25]:
-					_spoked_wheel(sx, Y+1.85, sz, 1.85, 0.72, 8, P["IRON"], P["STEEL"], P["STEEL_D"])
-			_cyl(0.0, Y+5.45, 0.9, 1.78, 2.15, 1.65, 8, P["STEEL_D"], M_STEEL, PI/8.0, 0.8, 1.0, false)
-			for gx in [-0.36, 0.36]:
-				_tube(Vector3(gx,Y+5.55,2.4), Vector3(gx,Y+5.65,6.8), 0.22, 0.15, 8, P["IRON"], M_STEEL)
-			_cyl(0.0, Y+4.85, -3.55, 1.35, 1.42, 2.6, 12, P["BRONZE"], M_GOLD)
-			_cyl(0.0, Y+7.25, -3.55, 0.62, 0.74, 3.2, 10, P["IRON"], M_STEEL)
-			_banner(-2.3, Y+4.2, -4.6, 6.4, P["GOLD"], P["VERM"])
+			# 天工蒸汽铁甲战车：倾斜铆接装甲车体 + 前冲撞角 + 发光前灯 + 装甲翼子板 + 八角双联机炮塔 + 铜箍蒸汽锅炉与排气管
+			_box(0.0, Y + 2.45, 0.0, 5.4, 1.75, 11.0, P["STEEL_D"], M_STEEL, 0.0, 0.0, 0.0, 0.94)
+			_box(0.0, Y + 4.00, 0.5, 4.8, 1.65,  7.6, P["STEEL"],   M_STEEL, 0.0, 0.0, 0.0, 0.84)
+			_box(0.0, Y + 3.20, 5.2, 4.4, 1.45,  2.8, P["STEEL"],   M_STEEL, 0.0, 0.0, 0.24, 0.82)
+			# 前装甲撞角 + 发光双前照灯 + 观察窗
+			_box(0.0, Y + 2.05, 6.5, 5.2, 0.55, 0.85, P["IRON"], M_STEEL)
+			for lx in [-1.6, 1.6]:
+				_cyl(float(lx), Y + 3.05, 6.25, 0.42, 0.46, 0.42, 8, P["GOLD"], M_GOLD)
+				_ellipsoid(float(lx), Y + 3.05, 6.52, 0.34, 0.34, 0.16, 8, 6, P["GLOW"], M_GLOW)
+			_box(0.0, Y + 4.05, 4.35, 3.1, 0.56, 0.24, P["GLOW"], M_GLOW)
+			# 侧裙装甲板与 4 轮铁齿钢轮
+			for sx in [-3.15, 3.15]:
+				_box(float(sx) * 0.92, Y + 3.15, 0.0, 0.32, 0.85, 9.6, P["BRONZE"], M_GOLD)
+				for sz in [-3.45, 3.35]:
+					_spoked_wheel(float(sx), Y + 1.85, float(sz), 1.88, 0.76, 10, P["IRON"], P["STEEL"], P["STEEL_D"])
+			# 八角旋转炮塔 + 车长指挥塔 + 双联铜套机关炮
+			_cyl(0.0, Y + 5.60, 0.9, 1.88, 2.25, 1.75, 8, P["STEEL_D"], M_STEEL, PI / 8.0, 0.8, 1.0, false)
+			_cyl(0.0, Y + 6.72, 0.6, 0.88, 1.05, 0.65, 8, P["BRONZE"], M_GOLD)
+			for gx in [-0.42, 0.42]:
+				_tube(Vector3(float(gx), Y + 5.70, 2.4), Vector3(float(gx), Y + 5.78, 7.2), 0.24, 0.16, 8, P["IRON"], M_STEEL)
+				_tube(Vector3(float(gx), Y + 5.70, 2.4), Vector3(float(gx), Y + 5.73, 4.4), 0.32, 0.30, 8, P["BRONZE"], M_GOLD)
+			# 尾部铜箍立式蒸汽锅炉 + 烟囱 + 蒸汽红光炉口
+			_cyl(0.0, Y + 5.05, -3.75, 1.48, 1.56, 2.9, 12, P["BRONZE"], M_GOLD)
+			_cyl(0.0, Y + 4.45, -3.75, 1.58, 1.58, 0.22, 12, P["GOLD"], M_GOLD)
+			_cyl(0.0, Y + 5.75, -3.75, 1.58, 1.58, 0.22, 12, P["GOLD"], M_GOLD)
+			_cyl(0.0, Y + 7.65, -3.75, 0.68, 0.82, 3.4, 10, P["IRON"], M_STEEL)
+			_cyl(0.0, Y + 9.25, -3.75, 0.86, 0.72, 0.42, 10, P["GOLD"], M_GOLD)
+			_box(0.0, Y + 4.35, -5.25, 1.15, 0.85, 0.20, P["FIRE"], M_GLOW)
+			_banner(-2.4, Y + 4.4, -4.8, 6.8, P["GOLD"], P["VERM"])
 		"song_supply":
-			_box(0.0, Y+2.45, -2.5, 4.6, 1.25, 6.8, P["WOOD"], M_WOOD)
-			_tube(Vector3(0,Y+4.35,-5.7), Vector3(0,Y+4.35,0.7), 2.35, 2.35, 12, P["SAIL"], M_CLOTH)
-			_spoked_wheel(-2.65, Y+2.05, -2.5, 2.05, 0.42, 10, P["WOOD"], P["WOOD_L"], P["IRON"])
-			_spoked_wheel( 2.65, Y+2.05, -2.5, 2.05, 0.42, 10, P["WOOD"], P["WOOD_L"], P["IRON"])
-			_cyl(0.0, Y+3.65, 1.35, 0.36, 0.36, 0.78, 8, P["GLOW"], M_GLOW)
-			_war_horse(-1.9, Y, 4.4, 0.0, P["HORSE_B"], false, P["GOLD"], {})
-			_war_horse( 1.9, Y, 4.4, 0.0, P["HORSE_W"], false, P["GOLD"], {})
+			# 大宋皇家北伐辎重车队：竹骨拱棚粮车 + 侧挂粮袋与水桶 + 双马车辕 + 车夫 + 随行步人甲护卫 + 夜行宫灯
+			_box(0.0, Y + 2.45, -2.6, 4.8, 1.32, 7.2, P["WOOD"], M_WOOD)
+			_box(0.0, Y + 3.12, -2.6, 5.0, 0.22, 7.4, P["GOLD"], M_GOLD)
+			_tube(Vector3(0, Y + 4.45, -6.0), Vector3(0, Y + 4.45, 0.8), 2.42, 2.42, 14, P["SAIL"], M_CLOTH)
+			# 拱棚 4 道深色木骨箍筋
+			for rz in [-5.4, -3.4, -1.4, 0.4]:
+				_tube(Vector3(0, Y + 4.45, float(rz) - 0.12), Vector3(0, Y + 4.45, float(rz) + 0.12), 2.50, 2.50, 14, P["WOOD_D"], M_WOOD)
+			# 车厢两侧粮袋与水桶
+			for sx in [-2.65, 2.65]:
+				_ellipsoid(float(sx), Y + 3.1, -4.5, 0.55, 0.65, 0.95, 8, 5, P["SAIL"], M_CLOTH)
+				_cyl(float(sx), Y + 2.95, -0.6, 0.48, 0.52, 1.25, 8, P["WOOD_R"], M_WOOD)
+			_spoked_wheel(-2.75, Y + 2.05, -2.6, 2.08, 0.44, 12, P["WOOD"], P["WOOD_L"], P["IRON"])
+			_spoked_wheel( 2.75, Y + 2.05, -2.6, 2.08, 0.44, 12, P["WOOD"], P["WOOD_L"], P["IRON"])
+			# 木制车辕连接双马 + 前后夜行宫灯
+			for sx in [-1.8, 1.8]:
+				_tube(Vector3(float(sx), Y + 2.5, 0.8), Vector3(float(sx), Y + 3.2, 5.2), 0.14, 0.12, 6, P["WOOD_D"], M_WOOD)
+			_cyl(0.0, Y + 3.85,  1.45, 0.38, 0.38, 0.82, 8, P["GLOW"], M_GLOW)
+			_cyl(0.0, Y + 3.85, -6.35, 0.36, 0.36, 0.78, 8, P["GLOW"], M_GLOW)
+			_war_horse(-1.95, Y, 4.4, 0.0, P["HORSE_B"], false, P["GOLD"], {})
+			_war_horse( 1.95, Y, 4.4, 0.0, P["HORSE_W"], false, P["GOLD"], {})
+			# 随车护卫步兵 + 粮饷大旗
+			_soldier(5.2, Y, -0.8, -0.18, {"armor":P["STEEL"],"cloth":P["SONG_B"],"helm":P["STEEL"],"helm_style":"song","shield":true,"shield_col":P["VERM"],"weapon":"glaive","scale":0.82})
+			_banner(-3.2, Y + 2.8, -5.8, 8.6, P["GOLD"], P["VERM"])
 		"song_fuship":
-			_sculpt_hull(Y, 18.6, 6.2, 2.85, P["WOOD_R"], P["WOOD_L"], P["GOLD"], M_WOOD, M_GOLD)
+			# 精雕大宋皇家水密隔舱福船：高昂龙头舰首 + 8 门舷侧铜炮 + 重檐飞角朱漆艉楼 + 三桅竹骨硬帆与缆索 + 舵楼金龙旗
+			_sculpt_hull(Y, 19.2, 6.4, 2.95, P["WOOD_R"], P["WOOD_L"], P["GOLD"], M_WOOD, M_GOLD)
+			# 舷侧 8 门青铜佛郎机炮 + 金色舷墙栏杆
 			for sx in [-1.0, 1.0]:
-				for pz in [-2.4, 0.6, 3.4]:
-					_tube(Vector3(sx*2.6,Y+2.25,pz), Vector3(sx*3.65,Y+2.30,pz), 0.24, 0.18, 6, P["BRONZE"], M_GOLD)
-			_tube(Vector3(0,Y+3.4,9.2), Vector3(0,Y+4.8,10.6), 0.72, 0.42, 8, P["GOLD"], M_GOLD)
-			_box(0.0, Y+4.75, -6.2, 4.6, 2.4, 4.6, P["VERM"], M_WOOD)
-			_box(0.0, Y+4.75, -3.86, 3.4, 0.95, 0.14, P["GLOW"], M_GLOW)
-			_box(0.0, Y+6.15, -6.2, 5.8, 0.55, 5.6, P["STEEL_D"], M_STEEL, 0.0, 0.0, 0.0, 0.72)
-			for ms in [[-2.4,10.2,6.8,6.4],[2.4,13.0,8.6,8.2],[6.6,8.0,5.0,4.8]]:
-				_cyl(0.0, Y+2.8+ms[1]*0.5, ms[0], 0.16, 0.28, ms[1], 8, P["WOOD_D"], M_WOOD)
-				_curved_sail(0.0, Y+3.0+ms[1]*0.54, ms[0]+0.55, ms[2], ms[3], 1.35, P["SAIL"], P["WOOD_D"], 0.15, true, false, false, P["VERM"])
-			_banner(0.0, Y+6.6, -8.2, 5.8, P["GOLD"], P["VERM"])
+				var sxf: float = float(sx)
+				for pz in [-3.0, -0.6, 1.8, 4.2]:
+					_tube(Vector3(sxf * 2.55, Y + 2.35, float(pz)), Vector3(sxf * 3.85, Y + 2.40, float(pz)), 0.24, 0.17, 6, P["BRONZE"], M_GOLD)
+				_box(sxf * 2.85, Y + 3.20, 0.8, 0.22, 0.42, 10.4, P["GOLD"], M_GOLD)
+			# 龙头舰首（昂首金龙 + 龙角 + 火珠）
+			_tube(Vector3(0, Y + 3.2, 9.0), Vector3(0, Y + 5.1, 10.9), 0.78, 0.42, 8, P["GOLD"], M_GOLD)
+			_ellipsoid(0.0, Y + 5.25, 11.15, 0.65, 0.55, 0.85, 8, 6, P["GOLD"], M_GOLD)
+			for hx in [-0.36, 0.36]:
+				_tube(Vector3(float(hx), Y + 5.65, 10.95), Vector3(float(hx) * 1.6, Y + 6.45, 10.55), 0.10, 0.03, 5, P["VERM"], M_GOLD)
+			# 重檐飞角朱漆高艉楼 + 发光花窗 + 船尾巨舵
+			_box(0.0, Y + 4.65, -6.3, 4.9, 2.5, 4.9, P["VERM"], M_WOOD)
+			_box(0.0, Y + 4.75, -3.82, 3.6, 1.05, 0.16, P["GLOW"], M_GLOW)
+			_box(0.0, Y + 6.05, -6.3, 6.2, 0.48, 6.0, P["SONG_B"], M_STEEL, 0.0, 0.0, 0.0, 0.72)
+			_box(0.0, Y + 7.15, -6.5, 3.6, 1.65, 3.6, P["VERM"], M_WOOD)
+			_box(0.0, Y + 7.20, -4.68, 2.4, 0.72, 0.14, P["GLOW"], M_GLOW)
+			_box(0.0, Y + 8.18, -6.5, 4.8, 0.46, 4.6, P["GOLD"], M_GOLD, 0.0, 0.0, 0.0, 0.64)
+			_box(0.0, Y + 1.15, -9.8, 0.32, 2.6, 1.65, P["WOOD_D"], M_WOOD)
+			# 三桅鼓胀硬帆 + 顶部望斗 + 缆索
+			for ms in [[-2.4, 10.6, 7.0, 6.6], [2.4, 13.6, 9.0, 8.6], [6.8, 8.4, 5.4, 5.0]]:
+				var mz: float = float(ms[0]); var mh: float = float(ms[1]); var mw: float = float(ms[2]); var ms_h: float = float(ms[3])
+				_cyl(0.0, Y + 2.8 + mh * 0.5, mz, 0.16, 0.28, mh, 8, P["WOOD_D"], M_WOOD)
+				_cyl(0.0, Y + 2.6 + mh * 0.92, mz, 0.52, 0.44, 0.45, 8, P["GOLD"], M_GOLD)
+				_curved_sail(0.0, Y + 3.0 + mh * 0.54, mz + 0.55, mw, ms_h, 1.45, P["SAIL"], P["WOOD_D"], 0.15, true, false, false, P["VERM"])
+				for sx in [-2.6, 2.6]:
+					_tube(Vector3(float(sx), Y + 3.0, mz - 0.6), Vector3(0.0, Y + 2.6 + mh * 0.88, mz), 0.05, 0.04, 4, P["WOOD_D"], M_PLAIN)
+			_banner(0.0, Y + 8.3, -8.2, 6.2, P["GOLD"], P["VERM"])
 		"song_rocket_boat":
-			_sculpt_hull(Y, 17.8, 4.8, 2.15, P["WOOD_D"], P["WOOD"], P["VERM"], M_WOOD, M_PLAIN)
-			for sx in [-1.25, 1.25]:
-				_box(sx, Y+3.35, 4.0, 1.85, 1.75, 2.8, P["BRONZE"], M_GOLD, 0.0, 0.0, -0.22)
-				_ellipsoid(sx, Y+3.85, 6.75, 0.85, 0.72, 0.95, 8, 6, P["FIRE"], M_GLOW)
-			_cyl(0.0, Y+6.4, -2.0, 0.16, 0.24, 9.2, 8, P["WOOD_D"], M_WOOD)
-			_curved_sail(0.0, Y+6.6, -1.5, 6.2, 5.4, 1.15, P["CRIM"], P["GOLD"], 0.14, true)
+			# 疾风火龙出水连发炮艇：锋锐青铜撞角 + 双联六管龙头火箭巢（烈焰齐发）+ 12 支划桨 + 绯红战帆 + 舵楼
+			_sculpt_hull(Y, 18.4, 5.0, 2.25, P["WOOD_D"], P["WOOD"], P["VERM"], M_WOOD, M_PLAIN)
+			_tube(Vector3(0, Y + 1.4, 8.8), Vector3(0, Y + 1.7, 11.4), 0.62, 0.08, 8, P["BRONZE"], M_GOLD)
+			# 双联青铜火龙出水多管火箭发射架（每侧 3×2 发射管 + 龙头喷焰）
+			for sx in [-1.35, 1.35]:
+				var sxf: float = float(sx)
+				_box(sxf, Y + 3.45, 3.9, 2.05, 1.85, 3.2, P["BRONZE"], M_GOLD, 0.0, 0.0, -0.24)
+				for rx in [-0.48, 0.0, 0.48]:
+					for ry in [-0.36, 0.36]:
+						_tube(Vector3(sxf + float(rx), Y + 3.45 + float(ry), 5.3), Vector3(sxf + float(rx), Y + 3.72 + float(ry), 6.5), 0.17, 0.15, 6, P["GOLD"], M_GOLD)
+				_ellipsoid(sxf, Y + 3.95, 7.15, 0.92, 0.76, 1.05, 8, 6, P["FIRE"], M_GLOW)
+			# 中后部朱漆舵室 + 绯红硬帆 + 12 支划桨
+			_box(0.0, Y + 3.35, -6.2, 3.4, 1.65, 3.4, P["VERM"], M_WOOD)
+			_box(0.0, Y + 4.25, -6.2, 4.0, 0.34, 3.9, P["GOLD"], M_GOLD, 0.0, 0.0, 0.0, 0.78)
+			_cyl(0.0, Y + 6.6, -1.8, 0.16, 0.24, 9.6, 8, P["WOOD_D"], M_WOOD)
+			_curved_sail(0.0, Y + 6.8, -1.3, 6.6, 5.8, 1.25, P["CRIM"], P["GOLD"], 0.14, true, false, false, P["GOLD"])
 			for sx in [-1.0, 1.0]:
-				for oz in [-4.2, -2.5, -0.8, 0.9, 2.4]:
-					_tube(Vector3(sx*2.1,Y+1.8,oz), Vector3(sx*5.2,Y+0.25,oz-0.8), 0.09, 0.14, 5, P["WOOD_L"], M_WOOD)
-			_banner(0.0, Y+3.2, -7.8, 5.8, P["GOLD"], P["VERM"])
+				var sxf: float = float(sx)
+				for oz in [-4.4, -2.8, -1.2, 0.4, 2.0, 3.4]:
+					_tube(Vector3(sxf * 2.15, Y + 1.8, float(oz)), Vector3(sxf * 5.35, Y + 0.22, float(oz) - 0.8), 0.09, 0.14, 5, P["WOOD_L"], M_WOOD)
+			_banner(0.0, Y + 4.4, -7.8, 6.0, P["GOLD"], P["VERM"])
 		"song_ironclad":
-			_sculpt_hull(Y, 20.0, 6.2, 2.8, P["STEEL_D"], P["WOOD"], P["STEEL_L"], M_STEEL, M_STEEL)
-			_tube(Vector3(0,Y+1.3,9.6), Vector3(0,Y+1.0,11.4), 0.95, 0.06, 8, P["IRON"], M_STEEL)
-			for td in [[4.8, 1.0], [-5.2, -1.0]]:
-				_cyl(0.0, Y+4.85, td[0], 1.85, 2.12, 1.65, 8, P["STEEL"], M_STEEL, PI/8.0, 0.82, 1.0, false)
-				for sx in [-0.58, 0.58]:
-					_tube(Vector3(sx,Y+4.9,td[0]+td[1]*1.4), Vector3(sx,Y+5.15,td[0]+td[1]*5.8), 0.26, 0.18, 8, P["IRON"], M_STEEL)
-			_box(0.0, Y+5.1, 0.4, 3.8, 3.6, 5.2, P["STEEL"], M_STEEL)
-			_box(0.0, Y+7.5, 2.65, 2.2, 0.55, 0.14, P["GLOW"], M_GLOW)
-			_cyl(0.0, Y+10.6, 1.6, 0.14, 0.24, 5.4, 8, P["STEEL_D"], M_STEEL)
-			for sz in [-1.4, 0.8]:
-				_cyl(0.0, Y+9.2, sz, 0.74, 0.84, 4.6, 10, P["IRON"], M_STEEL)
-				_cyl(0.0, Y+10.5, sz, 0.78, 0.78, 0.72, 10, P["VERM"], M_PLAIN)
-			_banner(0.0, Y+3.4, -8.8, 6.2, P["GOLD"], P["VERM"])
+			# 大宋定远级蒸汽铁甲战列舰：水线红底铁甲舰体 + 破浪撞角 + 前后双联重炮塔 + 多层指挥舰桥与测距仪 + 双红环巨烟囱 + 双三脚桅楼
+			_sculpt_hull(Y, 20.6, 6.5, 2.95, P["STEEL_D"], P["WOOD"], P["STEEL_L"], M_STEEL, M_STEEL)
+			_box(0.0, Y + 0.95, 0.0, 6.1, 0.48, 17.4, P["CRIM"], M_PLAIN)
+			_tube(Vector3(0, Y + 1.35, 9.8), Vector3(0, Y + 1.05, 11.9), 1.02, 0.08, 10, P["BRONZE"], M_GOLD)
+			# 前后双联重炮塔（八角装甲炮塔 + 炮盾 + 双联长管巨炮）
+			for td in [[5.0, 1.0], [-5.4, -1.0]]:
+				var tz: float = float(td[0]); var tdir: float = float(td[1])
+				_cyl(0.0, Y + 4.15, tz, 2.25, 2.38, 0.92, 12, P["STEEL_D"], M_STEEL)
+				_cyl(0.0, Y + 5.10, tz, 1.92, 2.18, 1.65, 8, P["STEEL"], M_STEEL, PI / 8.0, 0.82, 1.0, false)
+				_box(0.0, Y + 6.02, tz, 1.45, 0.36, 1.45, P["GOLD"], M_GOLD)
+				for sx in [-0.62, 0.62]:
+					_tube(Vector3(float(sx), Y + 5.15, tz + tdir * 1.4), Vector3(float(sx), Y + 5.42, tz + tdir * 6.2), 0.28, 0.18, 8, P["IRON"], M_STEEL)
+			# 多层装甲舰桥 + 发光舷窗 + 副炮耳台 + 双红环高烟囱 + 三脚战斗桅
+			_box(0.0, Y + 5.15, 0.2, 4.2, 3.6, 5.6, P["STEEL"], M_STEEL)
+			_box(0.0, Y + 7.25, 0.8, 3.2, 1.85, 3.2, P["STEEL_L"], M_STEEL)
+			_box(0.0, Y + 7.55, 2.45, 2.4, 0.58, 0.16, P["GLOW"], M_GLOW)
+			for sx in [-2.6, 2.6]:
+				_cyl(float(sx), Y + 4.15, 0.4, 0.72, 0.72, 1.15, 8, P["STEEL_D"], M_STEEL)
+				_tube(Vector3(float(sx), Y + 4.25, 0.4), Vector3(float(sx) * 1.55, Y + 4.30, 0.4), 0.16, 0.12, 6, P["IRON"], M_STEEL)
+			_cyl(0.0, Y + 10.8, 1.6, 0.14, 0.24, 5.8, 8, P["STEEL_D"], M_STEEL)
+			_box(0.0, Y + 11.4, 1.6, 2.6, 0.26, 0.85, P["GOLD"], M_GOLD)
+			for sz in [-1.5, 0.6]:
+				_cyl(0.0, Y + 9.4, float(sz), 0.78, 0.88, 4.9, 12, P["IRON"], M_STEEL)
+				_cyl(0.0, Y + 10.7, float(sz), 0.82, 0.82, 0.76, 12, P["VERM"], M_PLAIN)
+				_cyl(0.0, Y + 11.6, float(sz), 0.84, 0.84, 0.28, 12, P["GOLD"], M_GOLD)
+			_banner(0.0, Y + 3.6, -9.2, 6.6, P["GOLD"], P["VERM"])
 		"song_submarine":
-			_ellipsoid(0.0, Y+1.65, 0.0, 2.75, 2.35, 9.6, 16, 10, P["BRONZE"], M_STEEL, 3)
-			_box(0.0, Y+1.85,  5.6, 6.2, 0.24, 1.45, P["BRONZE"], M_GOLD)
-			_box(0.0, Y+1.65, -7.8, 5.0, 0.24, 1.65, P["STEEL_D"], M_STEEL)
-			_cyl(0.0, Y+5.2, 0.8, 1.25, 1.55, 2.8, 12, P["BRONZE"], M_GOLD)
-			_ellipsoid(0.0, Y+5.4, 2.28, 0.56, 0.44, 0.24, 8, 6, P["GLOW"], M_GLOW)
-			_cyl(0.35, Y+7.9, 1.0, 0.14, 0.18, 2.6, 6, P["GOLD"], M_GOLD)
-			_box(0.0, Y+1.65, -9.9, 3.8, 0.48, 0.20, P["GOLD"], M_PROP)
-			_box(0.0, Y+1.65, -9.9, 0.48, 3.8, 0.20, P["GOLD"], M_PROP)
+			# 天工沧龙级铜壳潜艇：流线铆接青铜耐压壳 + 脊背甲板 + 前后升降舵 + 指挥塔/潜望镜/探照灯/甲板小炮 + 护罩双螺旋桨
+			_ellipsoid(0.0, Y + 1.65, 0.0, 2.85, 2.38, 10.0, 18, 10, P["BRONZE"], M_STEEL, 3)
+			_box(0.0, Y + 3.65, 0.0, 2.4, 0.36, 13.6, P["STEEL_D"], M_STEEL)
+			_box(0.0, Y + 1.85,  5.8, 6.6, 0.24, 1.55, P["BRONZE"], M_GOLD)
+			_box(0.0, Y + 1.65, -8.2, 5.4, 0.24, 1.75, P["STEEL_D"], M_STEEL)
+			_box(0.0, Y + 2.15, -8.4, 0.24, 3.8, 1.85, P["STEEL_D"], M_STEEL)
+			# 流线指挥塔 + 发光探照灯 + 双潜望镜 + 呼吸管 + 甲板青铜速射炮
+			_cyl(0.0, Y + 5.25, 0.8, 1.32, 1.68, 3.1, 14, P["BRONZE"], M_GOLD)
+			_cyl(0.0, Y + 6.82, 0.8, 1.42, 1.38, 0.24, 14, P["GOLD"], M_GOLD)
+			_ellipsoid(0.0, Y + 5.55, 2.42, 0.62, 0.48, 0.26, 8, 6, P["GLOW"], M_GLOW)
+			_cyl( 0.38, Y + 8.2, 1.0, 0.14, 0.18, 3.0, 6, P["GOLD"], M_GOLD)
+			_cyl(-0.38, Y + 7.7, 0.5, 0.11, 0.14, 2.2, 6, P["STEEL_L"], M_STEEL)
+			_tube(Vector3(0.0, Y + 4.35, 3.4), Vector3(0.0, Y + 4.55, 5.8), 0.20, 0.14, 6, P["IRON"], M_STEEL)
+			# 尾部螺旋桨保护环 + 黄金螺旋桨
+			_cyl(0.0, Y + 1.65, -10.1, 2.15, 2.15, 0.36, 12, P["BRONZE"], M_GOLD)
+			_box(0.0, Y + 1.65, -10.3, 4.0, 0.50, 0.20, P["GOLD"], M_PROP)
+			_box(0.0, Y + 1.65, -10.3, 0.50, 4.0, 0.20, P["GOLD"], M_PROP)
 		"song_carrier":
-			_sculpt_hull(Y, 19.6, 5.8, 2.9, P["STEEL_D"], P["STEEL_D"], P["STEEL"], M_STEEL, M_STEEL)
-			_box(0.0, Y+4.05, 0.0, 7.8, 0.58, 18.8, P["WOOD"], M_WOOD)
-			_box(0.0, Y+4.38, 0.0, 0.34, 0.06, 17.6, P["WHITE"], M_PLAIN)
-			_box(2.95, Y+6.1, -0.8, 1.75, 3.6, 5.6, P["STEEL"], M_STEEL)
-			_box(2.95, Y+6.8,  2.05, 1.25, 0.55, 0.14, P["GLOW"], M_GLOW)
-			_tube(Vector3(2.95,Y+7.6,-2.4), Vector3(3.45,Y+10.2,-3.0), 0.52, 0.44, 8, P["IRON"], M_STEEL)
-			for pz in [5.4, 0.4, -4.6]:
-				_box(-1.3, Y+4.82, pz, 0.52, 0.46, 2.75, P["VERM"], M_STEEL)
-				_box(-1.3, Y+4.72, pz+0.45, 3.25, 0.12, 0.72, P["SAIL"], M_PLAIN)
-				_box(-1.3, Y+5.36, pz+0.45, 3.35, 0.12, 0.72, P["SAIL"], M_PLAIN)
-			_banner(2.95, Y+7.8, 0.8, 4.8, P["GOLD"], P["VERM"])
+			# 鲲鹏号蒸汽航空母舰：全通木质飞行甲板 + 白色中线/拦阻索/大宋红金徽标 + 右舷岛式舰桥/雷达桅/倾斜烟囱 + 4 架停机双翼战机
+			_sculpt_hull(Y, 20.4, 6.2, 3.0, P["STEEL_D"], P["STEEL_D"], P["STEEL"], M_STEEL, M_STEEL)
+			_box(0.0, Y + 4.10, 0.0, 8.4, 0.62, 19.6, P["WOOD"], M_WOOD)
+			_box(0.0, Y + 4.44, 0.0, 0.36, 0.06, 18.2, P["WHITE"], M_PLAIN)
+			# 飞行甲板拦阻索 + 舰首大宋起飞徽标
+			for az in [-7.6, -6.4, -5.2]:
+				_box(0.0, Y + 4.46, float(az), 6.2, 0.05, 0.12, P["IRON"], M_STEEL)
+			_cyl(-1.0, Y + 4.45, 7.6, 1.35, 1.35, 0.06, 12, P["VERM"], M_PLAIN)
+			_cyl(-1.0, Y + 4.48, 7.6, 0.72, 0.72, 0.06, 12, P["GOLD"], M_GOLD)
+			# 右舷岛式舰桥 + 雷达桅杆 + 倾斜烟囱 + 舷侧防空炮台
+			_box(3.15, Y + 6.25, -0.8, 1.85, 3.8, 6.2, P["STEEL"], M_STEEL)
+			_box(3.15, Y + 7.15,  2.35, 1.35, 0.58, 0.16, P["GLOW"], M_GLOW)
+			_cyl(3.15, Y + 9.6, 0.6, 0.12, 0.20, 3.6, 6, P["STEEL_D"], M_STEEL)
+			_box(3.15, Y + 10.6, 0.6, 1.65, 0.48, 0.16, P["GOLD"], M_GOLD)
+			_tube(Vector3(3.15, Y + 7.8, -2.5), Vector3(3.75, Y + 10.6, -3.2), 0.56, 0.46, 8, P["IRON"], M_STEEL)
+			for sz in [-4.5, 4.5]:
+				_box(-4.35, Y + 3.85, float(sz), 1.15, 0.72, 1.65, P["STEEL_D"], M_STEEL)
+				_tube(Vector3(-4.35, Y + 4.35, float(sz)), Vector3(-5.35, Y + 4.95, float(sz)), 0.12, 0.09, 5, P["BRONZE"], M_GOLD)
+			# 4 架精雕甲板舰载双翼机
+			for pz in [5.4, 1.6, -2.2, -6.0]:
+				var pzf: float = float(pz)
+				_box(-1.35, Y + 4.86, pzf, 0.54, 0.48, 2.85, P["VERM"], M_STEEL)
+				_box(-1.35, Y + 4.76, pzf + 0.45, 3.45, 0.12, 0.74, P["SAIL"], M_PLAIN)
+				_box(-1.35, Y + 5.42, pzf + 0.45, 3.55, 0.12, 0.74, P["SAIL"], M_PLAIN)
+				_box(-1.35, Y + 5.12, pzf - 1.25, 1.25, 0.10, 0.42, P["GOLD"], M_GOLD)
+				_box(-1.35, Y + 4.86, pzf + 1.52, 0.85, 0.16, 0.08, P["GOLD"], M_PROP)
+			_banner(3.15, Y + 8.2, 0.8, 5.2, P["GOLD"], P["VERM"])
 		"song_kite":
-			var ay := Y + 8.6
+			# 神火飞鸦载人战鸢：朱金凤凰竹骨双翼 + 翼下双联青铜喷火火箭 + 吊篮飞手与震天雷挂架 + 飘逸金绸尾带
+			var ay: float = Y + 8.8
 			for sx in [-1.0, 1.0]:
-				_box(sx*3.6, ay+0.45, 0.2, 7.2, 0.20, 4.6, P["VERM"], M_CLOTH, sx*0.18, sx*0.14)
-				_box(sx*3.6, ay+0.56, 0.4, 5.2, 0.16, 2.2, P["GOLD"], M_GOLD,  sx*0.18, sx*0.14)
-				_box(sx*1.4, ay-0.10,-5.0, 1.1, 0.12, 5.4, P["GOLD"], M_CLOTH,-sx*0.15)
-				_tube(Vector3(sx*3.6,ay-0.45,2.2), Vector3(sx*3.6,ay-0.55,-1.8), 0.38, 0.44, 8, P["BRONZE"], M_GOLD)
-				_tube(Vector3(sx*3.6,ay-0.55,-1.85), Vector3(sx*3.6,ay-0.60,-3.6), 0.44, 0.06, 6, P["FIRE"], M_GLOW)
-			_box(0.0, ay-3.0, 0.0, 2.5, 1.65, 2.4, P["WOOD"], M_WOOD)
+				var sxf: float = float(sx)
+				_box(sxf * 3.8, ay + 0.45, 0.2, 7.6, 0.20, 4.8, P["VERM"], M_CLOTH, sxf * 0.18, sxf * 0.14)
+				_box(sxf * 3.8, ay + 0.58, 0.4, 5.6, 0.16, 2.4, P["GOLD"], M_GOLD,  sxf * 0.18, sxf * 0.14)
+				# 竹骨加强筋 + 飘逸丝带双尾
+				_tube(Vector3(0.0, ay + 0.2, 1.8), Vector3(sxf * 7.2, ay + 1.1, -0.4), 0.12, 0.08, 6, P["WOOD_D"], M_WOOD)
+				_box(sxf * 1.5, ay - 0.10, -5.2, 1.2, 0.12, 5.8, P["GOLD"], M_CLOTH, -sxf * 0.15)
+				_box(sxf * 2.8, ay - 0.15, -4.4, 0.7, 0.10, 4.2, P["VERM"], M_CLOTH, -sxf * 0.22)
+				# 翼下青铜神火推进筒与尾焰
+				_tube(Vector3(sxf * 3.6, ay - 0.45, 2.4), Vector3(sxf * 3.6, ay - 0.55, -2.0), 0.40, 0.46, 8, P["BRONZE"], M_GOLD)
+				_tube(Vector3(sxf * 3.6, ay - 0.55, -2.05), Vector3(sxf * 3.6, ay - 0.62, -4.1), 0.46, 0.06, 6, P["FIRE"], M_GLOW)
+				# 吊篮牵引绳
+				_tube(Vector3(sxf * 2.4, ay + 0.1, 0.4), Vector3(sxf * 1.2, ay - 2.3, 0.2), 0.06, 0.06, 4, P["WOOD_D"], M_PLAIN)
+			# 凤首鸢头 + 竹编飞手吊篮 + 投弹架
+			_tube(Vector3(0.0, ay + 0.2, 2.2), Vector3(0.0, ay + 0.85, 4.8), 0.46, 0.14, 8, P["GOLD"], M_GOLD)
+			_box(0.0, ay - 3.05, 0.0, 2.7, 1.75, 2.6, P["WOOD"], M_WOOD)
+			_box(0.0, ay - 2.25, 0.0, 2.9, 0.26, 2.8, P["GOLD"], M_GOLD)
+			_ellipsoid(0.0, ay - 1.55, 0.2, 0.58, 0.62, 0.58, 8, 6, P["SONG_B"], M_PLAIN)
+			_ellipsoid(0.0, ay - 0.85, 0.2, 0.46, 0.46, 0.46, 8, 6, P["GOLD"], M_GOLD)
 		"song_balloon":
-			var ay := Y + 10.6
-			_ellipsoid(0.0, ay, 0.0, 5.2, 5.9, 5.2, 16, 10, P["VERM"], M_CLOTH, 1)
-			_ellipsoid(0.0, ay-6.0, 0.0, 1.15, 1.25, 1.15, 8, 6, P["FIRE"], M_GLOW)
-			for i in 8:
-				var a := float(i) / 8.0 * TAU
-				_tube(Vector3(cos(a)*5.25,ay,sin(a)*5.25), Vector3(cos(a)*1.45,ay-7.8,sin(a)*1.45), 0.06, 0.06, 4, P["WOOD_D"], M_PLAIN)
-			_box(0.0, ay-8.75, 0.0, 3.2, 2.0, 3.2, P["WOOD"], M_WOOD)
-			_box(0.0, ay-7.85, 0.0, 3.45, 0.34, 3.45, P["GOLD"], M_GOLD)
+			# 诸葛天灯浮空观测战球：赤金条纹球囊 + 鎏金赤道云纹带 + 炽焰燃烧器 + 8 根缆绳 + 装甲吊篮/沙袋/红宫灯 + 战旗
+			var ay: float = Y + 10.8
+			_ellipsoid(0.0, ay, 0.0, 5.4, 6.1, 5.4, 18, 12, P["VERM"], M_CLOTH, 1)
+			_cyl(0.0, ay, 0.0, 5.52, 5.52, 0.65, 18, P["GOLD"], M_GOLD)
+			_cyl(0.0, ay + 5.9, 0.0, 0.25, 1.25, 0.85, 10, P["GOLD"], M_GOLD)
+			_cyl(0.0, ay - 5.45, 0.0, 1.85, 1.45, 0.72, 12, P["BRONZE"], M_GOLD)
+			_ellipsoid(0.0, ay - 6.15, 0.0, 1.25, 1.35, 1.25, 10, 6, P["FIRE"], M_GLOW)
+			for i: int in range(8):
+				var a: float = float(i) / 8.0 * TAU
+				_tube(Vector3(cos(a) * 5.45, ay, sin(a) * 5.45), Vector3(cos(a) * 1.55, ay - 7.9, sin(a) * 1.55), 0.06, 0.06, 4, P["WOOD_D"], M_PLAIN)
+			# 吊篮 + 鎏金围栏 + 四角沙袋与发光红宫灯
+			_box(0.0, ay - 8.95, 0.0, 3.4, 2.1, 3.4, P["WOOD"], M_WOOD)
+			_box(0.0, ay - 7.95, 0.0, 3.68, 0.36, 3.68, P["GOLD"], M_GOLD)
+			for csx in [-1.85, 1.85]:
+				for csz in [-1.85, 1.85]:
+					_ellipsoid(float(csx), ay - 9.45, float(csz), 0.42, 0.52, 0.42, 6, 4, P["SAIL"], M_CLOTH)
+				_cyl(float(csx), ay - 8.2, 1.85, 0.28, 0.28, 0.65, 6, P["GLOW"], M_GLOW)
+			_banner(1.9, ay - 7.8, -1.6, 5.2, P["GOLD"], P["VERM"])
 		"song_airship":
-			var ay := Y + 10.6
-			_ellipsoid(0.0, ay, 0.0, 4.3, 4.3, 11.4, 18, 12, P["SAIL"], M_STEEL, 2)
-			_tube(Vector3(0,ay,11.1), Vector3(0,ay,12.6), 1.1, 0.06, 8, P["GOLD"], M_GOLD)
-			_box(0.0, ay, -9.6, 8.8, 0.24, 3.6, P["VERM"], M_PLAIN, 0.0, 0.0, 0.0, 0.72)
-			_box(0.0, ay, -9.6, 0.24, 8.6, 3.6, P["VERM"], M_PLAIN, 0.0, 0.0, 0.0, 0.72)
-			_box(0.0, ay-5.15, 0.8, 2.7, 2.1, 7.8, P["BRONZE"], M_GOLD, 0.0, 0.0, 0.0, 0.88)
-			_box(0.0, ay-5.05, 4.72, 1.95, 0.68, 0.14, P["GLOW"], M_GLOW)
+			# 镇海号刚性蒸汽战艇：巨型象牙金纹刚性气囊 + 金龙艇首 + 十字朱金尾翼 + 装甲指挥吊舱与投弹舱 + 四发铜翼推进吊舱与双桨
+			var ay: float = Y + 10.8
+			_ellipsoid(0.0, ay, 0.0, 4.45, 4.45, 11.8, 20, 12, P["SAIL"], M_STEEL, 2)
+			# 赤道鎏金腰带 + 腹部龙骨装甲
+			_box(0.0, ay - 3.95, 0.0, 2.2, 0.85, 15.2, P["VERM"], M_STEEL)
+			_box(0.0, ay - 4.25, 0.0, 2.4, 0.26, 15.6, P["GOLD"], M_GOLD)
+			_tube(Vector3(0, ay, 11.4), Vector3(0, ay, 13.2), 1.15, 0.08, 10, P["GOLD"], M_GOLD)
+			# 十字朱金尾翼
+			_box(0.0, ay, -9.9, 9.4, 0.26, 3.8, P["VERM"], M_PLAIN, 0.0, 0.0, 0.0, 0.72)
+			_box(0.0, ay, -9.9, 0.26, 9.0, 3.8, P["VERM"], M_PLAIN, 0.0, 0.0, 0.0, 0.72)
+			_box(0.0, ay, -9.9, 9.6, 0.30, 0.42, P["GOLD"], M_GOLD)
+			# 装甲青铜指挥吊舱 + 全景发光舰桥窗 + 底部投弹门
+			_box(0.0, ay - 5.35, 1.0, 2.9, 2.2, 8.2, P["BRONZE"], M_GOLD, 0.0, 0.0, 0.0, 0.88)
+			_box(0.0, ay - 5.25, 5.12, 2.15, 0.72, 0.16, P["GLOW"], M_GLOW)
+			_box(0.0, ay - 6.50, 0.4, 1.85, 0.28, 4.6, P["IRON"], M_STEEL)
+			# 四发蒸汽推进短舱 + 黄金双桨
 			for sx in [-1.0, 1.0]:
-				_ellipsoid(sx*3.95, ay-4.6, -0.6, 0.65, 0.65, 1.65, 8, 6, P["STEEL_D"], M_STEEL)
-				_box(sx*3.95, ay-4.6, -2.35, 0.22, 3.0, 0.16, P["GOLD"], M_PROP)
-				_box(sx*3.95, ay-4.6, -2.35, 3.0, 0.22, 0.16, P["GOLD"], M_PROP)
+				var sxf: float = float(sx)
+				for ez in [-3.2, 1.6]:
+					var ezf: float = float(ez)
+					_tube(Vector3(sxf * 1.4, ay - 4.8, ezf), Vector3(sxf * 4.2, ay - 4.7, ezf), 0.16, 0.16, 6, P["BRONZE"], M_GOLD)
+					_ellipsoid(sxf * 4.25, ay - 4.7, ezf, 0.72, 0.72, 1.85, 8, 6, P["STEEL_D"], M_STEEL)
+					_box(sxf * 4.25, ay - 4.7, ezf - 1.95, 0.22, 3.2, 0.16, P["GOLD"], M_PROP)
+					_box(sxf * 4.25, ay - 4.7, ezf - 1.95, 3.2, 0.22, 0.16, P["GOLD"], M_PROP)
+			_banner(0.0, ay + 4.4, -8.8, 5.6, P["GOLD"], P["VERM"])
 		"song_biplane":
-			var ay := Y + 8.6
-			_tube(Vector3(0,ay,4.6), Vector3(0,ay+0.15,-5.8), 1.05, 0.28, 10, P["VERM"], M_STEEL)
-			_tube(Vector3(0,ay,4.4), Vector3(0,ay,5.75), 1.12, 0.82, 10, P["GOLD"], M_GOLD)
-			_box(0.0, ay-0.55, 1.4, 15.0, 0.26, 2.5, P["SAIL"], M_PLAIN)
-			_box(0.0, ay+2.05, 1.7, 15.8, 0.26, 2.6, P["SAIL"], M_PLAIN)
-			for sx in [-5.4, 5.4]:
-				_cyl(sx, ay+2.22, 1.7, 0.92, 0.92, 0.08, 10, P["VERM"], M_PLAIN)
-				_tube(Vector3(sx*0.84,ay-0.55,1.4), Vector3(sx*0.84,ay+2.05,1.6), 0.09, 0.09, 5, P["WOOD_D"], M_WOOD)
-			_box(0.0, ay+0.35, -5.2, 5.6, 0.18, 1.65, P["SAIL"], M_PLAIN)
-			_box(0.0, ay+1.35, -5.2, 0.20, 2.25, 1.85, P["VERM"], M_PLAIN)
-			_box(0.0, ay, 6.05, 3.8, 0.36, 0.14, P["GOLD"], M_PROP)
-			_box(0.0, ay, 6.05, 0.36, 3.8, 0.14, P["GOLD"], M_PROP)
+			# 飞鸢双翼战机 3 机 V 字编队（长机朱金涂装 + 左右两翼宋青僚机，均含双翼撑杆、大宋红金机徽、尾翼与黄金螺旋桨）
+			var ay: float = Y + 8.8
+			var planes: Array = [
+				[ 0.0, ay + 0.8,  2.8, 0.92, P["VERM"]],
+				[-5.2, ay - 0.6, -2.6, 0.72, P["SONG_B"]],
+				[ 5.2, ay - 0.6, -2.6, 0.72, P["SONG_B"]],
+			]
+			for pl in planes:
+				var px: float = float(pl[0]); var py: float = float(pl[1]); var pz: float = float(pl[2])
+				var psc: float = float(pl[3]); var body_col: Color = pl[4]
+				_tube(Vector3(px, py, pz + 3.8 * psc), Vector3(px, py + 0.14 * psc, pz - 4.8 * psc), 0.92 * psc, 0.24 * psc, 10, body_col, M_STEEL)
+				_tube(Vector3(px, py, pz + 3.6 * psc), Vector3(px, py, pz + 4.8 * psc), 0.98 * psc, 0.72 * psc, 10, P["GOLD"], M_GOLD)
+				# 开放座舱 + 飞行员头盔
+				_ellipsoid(px, py + 0.92 * psc, pz + 0.4 * psc, 0.42 * psc, 0.44 * psc, 0.42 * psc, 6, 5, P["DARK"], M_PLAIN)
+				# 上下双翼 + 翼间双撑杆 + 红金大宋机徽
+				_box(px, py - 0.45 * psc, pz + 1.1 * psc, 12.6 * psc, 0.22 * psc, 2.1 * psc, P["SAIL"], M_PLAIN)
+				_box(px, py + 1.75 * psc, pz + 1.35 * psc, 13.4 * psc, 0.22 * psc, 2.2 * psc, P["SAIL"], M_PLAIN)
+				for wsx in [-4.5, 4.5]:
+					var wx: float = float(wsx) * psc
+					_cyl(px + wx, py + 1.90 * psc, pz + 1.35 * psc, 0.82 * psc, 0.82 * psc, 0.08 * psc, 10, P["VERM"], M_PLAIN)
+					_cyl(px + wx, py + 1.94 * psc, pz + 1.35 * psc, 0.42 * psc, 0.42 * psc, 0.08 * psc, 10, P["GOLD"], M_GOLD)
+					_tube(Vector3(px + wx * 0.82, py - 0.45 * psc, pz + 1.1 * psc), Vector3(px + wx * 0.82, py + 1.75 * psc, pz + 1.3 * psc), 0.08 * psc, 0.08 * psc, 5, P["WOOD_D"], M_WOOD)
+				# 尾翼 + 黄金螺旋桨
+				_box(px, py + 0.30 * psc, pz - 4.3 * psc, 4.6 * psc, 0.16 * psc, 1.35 * psc, P["SAIL"], M_PLAIN)
+				_box(px, py + 1.15 * psc, pz - 4.3 * psc, 0.18 * psc, 1.90 * psc, 1.50 * psc, body_col, M_PLAIN)
+				_box(px, py, pz + 5.05 * psc, 3.2 * psc, 0.30 * psc, 0.12 * psc, P["GOLD"], M_PROP)
+				_box(px, py, pz + 5.05 * psc, 0.30 * psc, 3.2 * psc, 0.12 * psc, P["GOLD"], M_PROP)
 		"mongol_kheshig":
 			var mc := {"armor":P["CRIM"],"cloth":P["WOOD_D"],"helm":P["STEEL_D"],"helm_style":"mongol","cape":P["WOOD_D"],"shield":true,"shield_style":"round","shield_col":P["BRONZE"],"weapon":"bow"}
 			_war_horse(-3.8, Y, 0.8, 0.15, P["HORSE_B"], true, P["WOOD_D"], mc, {"trim_col":P["BRONZE"]})
