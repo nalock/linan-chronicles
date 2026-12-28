@@ -3,6 +3,9 @@ extends Node
 ## 使用 Godot 4 AudioStreamGenerator 实时合成古筝/竹笛五声音阶背景音乐与点击/银币/战鼓/炮火音效
 
 var muted: bool = false
+var bgm_volume: float = 0.75
+var sfx_volume: float = 0.85
+var text_speed: float = 52.0
 var bgm_mode: String = "palace" # "palace" | "city" | "world" | "battle"
 var _bgm_player: AudioStreamPlayer
 var _bgm_pb: AudioStreamGeneratorPlayback
@@ -21,6 +24,7 @@ const PENTA_PALACE := [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 3
 const PENTA_CITY   := [329.63, 392.00, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 440.00, 523.25, 392.00, 329.63]
 const PENTA_WORLD  := [196.00, 220.00, 261.63, 293.66, 329.63, 392.00, 329.63, 293.66, 261.63, 220.00, 293.66, 261.63]
 const PENTA_BATTLE := [146.83, 146.83, 220.00, 196.00, 146.83, 261.63, 220.00, 196.00]
+const SETTINGS_PATH := "user://settings.cfg"
 
 func _ready() -> void:
 	_bgm_player = AudioStreamPlayer.new()
@@ -28,7 +32,6 @@ func _ready() -> void:
 	bgm_gen.mix_rate = _sample_rate
 	bgm_gen.buffer_length = 0.25
 	_bgm_player.stream = bgm_gen
-	_bgm_player.volume_db = -18.0
 	add_child(_bgm_player)
 	_bgm_player.play()
 	_bgm_pb = _bgm_player.get_stream_playback() as AudioStreamGeneratorPlayback
@@ -38,12 +41,53 @@ func _ready() -> void:
 	sfx_gen.mix_rate = _sample_rate
 	sfx_gen.buffer_length = 0.25
 	_sfx_player.stream = sfx_gen
-	_sfx_player.volume_db = -10.0
 	add_child(_sfx_player)
 	_sfx_player.play()
 	_sfx_pb = _sfx_player.get_stream_playback() as AudioStreamGeneratorPlayback
 
+	load_settings()
+	_apply_volumes()
 	EventBus.sound_requested.connect(play_sfx)
+
+func _apply_volumes() -> void:
+	if _bgm_player == null or _sfx_player == null:
+		return
+	if muted or bgm_volume <= 0.01:
+		_bgm_player.volume_db = -80.0
+	else:
+		_bgm_player.volume_db = linear_to_db(bgm_volume) - 14.0
+	if muted or sfx_volume <= 0.01:
+		_sfx_player.volume_db = -80.0
+	else:
+		_sfx_player.volume_db = linear_to_db(sfx_volume) - 8.0
+
+func set_bgm_volume(v: float) -> void:
+	bgm_volume = clampf(v, 0.0, 1.0)
+	_apply_volumes()
+
+func set_sfx_volume(v: float) -> void:
+	sfx_volume = clampf(v, 0.0, 1.0)
+	_apply_volumes()
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "muted", muted)
+	cfg.set_value("audio", "bgm_volume", bgm_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("ui", "text_speed", text_speed)
+	cfg.set_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
+	cfg.save(SETTINGS_PATH)
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return
+	muted = bool(cfg.get_value("audio", "muted", false))
+	bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.75)), 0.0, 1.0)
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.85)), 0.0, 1.0)
+	text_speed = clampf(float(cfg.get_value("ui", "text_speed", 52.0)), 20.0, 120.0)
+	if bool(cfg.get_value("display", "fullscreen", false)):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func set_bgm_mode(mode: String) -> void:
 	if bgm_mode != mode:
@@ -53,8 +97,8 @@ func set_bgm_mode(mode: String) -> void:
 
 func toggle_mute() -> bool:
 	muted = not muted
-	_bgm_player.volume_db = -80.0 if muted else -18.0
-	_sfx_player.volume_db = -80.0 if muted else -10.0
+	_apply_volumes()
+	save_settings()
 	return muted
 
 func play_sfx(sfx_name: String) -> void:

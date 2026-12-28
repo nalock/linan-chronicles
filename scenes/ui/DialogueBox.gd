@@ -283,7 +283,7 @@ func close_dialogue() -> void:
 func _process(delta: float) -> void:
 	if not visible or not _typing:
 		return
-	_shown_chars += delta * 52.0
+	_shown_chars += delta * AudioManager.text_speed
 	var count := mini(_full_text.length(), int(_shown_chars))
 	body_label.text = _full_text.substr(0, count)
 	if count >= _full_text.length():

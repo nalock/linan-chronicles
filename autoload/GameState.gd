@@ -725,3 +725,103 @@ func load_game(slot: int) -> bool:
 	EventBus.state_changed.emit()
 	EventBus.toast_message.emit("📂 已读取存档位 %d（%s）" % [slot, get_date_string()])
 	return true
+
+func has_any_save() -> bool:
+	for s in range(1, 4):
+		if FileAccess.file_exists("%sslot_%d.json" % [SAVE_DIR, s]):
+			return true
+	return false
+
+func get_latest_save_slot() -> int:
+	var best_slot := -1
+	var best_mtime: int = -1
+	for s in range(1, 4):
+		var path := "%sslot_%d.json" % [SAVE_DIR, s]
+		if FileAccess.file_exists(path):
+			var mt: int = int(FileAccess.get_modified_time(path))
+			if mt > best_mtime:
+				best_mtime = mt
+				best_slot = s
+	return best_slot
+
+func reset_new_game() -> void:
+	year = 1234
+	month = 1
+	time_slot = 0
+	era = 1
+	turn_count = 1
+	emperor_name = "赵昀"
+	is_incognito = false
+	current_capital = "临安"
+	stats = {"prestige": 55, "admin": 52, "martial": 48, "arts": 60, "health": 88, "benevolence": 55}
+	silver = 1800
+	huizi_credit = 78
+	tax_rate = 0.16
+	corruption = 0.18
+	city_prosperity = 52.0
+	city_focus = "balanced"
+	resources = {"food": 1200, "iron": 260, "coal": 80, "gunpowder": 180, "horses": 60, "timber": 220}
+	palace_levels = {"geology_hall": 1, "war_room": 1, "harem_wings": 1, "garden_med": 1, "foreign_hall": 0, "airship_tower": 0}
+	northern_palace_unlocked = false
+	northern_palace_rebuilt = false
+	northern_cities.clear()
+	unlocked_techs = ["tech_thunder_bomb", "tech_fuchuan_ship", "tech_kite_scout"]
+	unlocked_policies = ["pol_cut_redundant"]
+	eurekas.clear()
+	science_points = 65
+	policy_points = 45
+	war_faction_power = 52
+	peace_faction_power = 48
+	morning_debate_done = false
+	officials = [
+		{"id": "meng", "name": "孟珙", "role": "京湖制置使", "faction": "主战派", "side": "military", "ability": 95, "loyalty": 94, "corrupt": false, "assigned": ""},
+		{"id": "yujie", "name": "余玠", "role": "四川制置使", "faction": "主战派", "side": "military", "ability": 91, "loyalty": 90, "corrupt": false, "assigned": ""},
+		{"id": "qin", "name": "秦九韶", "role": "天工格物大宗师", "faction": "格物派", "side": "civil", "ability": 94, "loyalty": 88, "corrupt": false, "assigned": ""},
+		{"id": "lu", "name": "陆秀夫", "role": "中书舍人", "faction": "主战派", "side": "civil", "ability": 89, "loyalty": 92, "corrupt": false, "assigned": ""},
+		{"id": "wen", "name": "文天祥", "role": "太学待诏", "faction": "主战派", "side": "civil", "ability": 93, "loyalty": 96, "corrupt": false, "assigned": ""},
+		{"id": "jia", "name": "贾似道", "role": "权知临安府", "faction": "主和派", "side": "civil", "ability": 74, "loyalty": 54, "corrupt": true, "assigned": ""},
+		{"id": "shi", "name": "史嵩之", "role": "参知政事", "faction": "主和派", "side": "civil", "ability": 78, "loyalty": 58, "corrupt": true, "assigned": ""},
+		{"id": "ding", "name": "丁大全", "role": "殿前司都虞候", "faction": "主和派", "side": "military", "ability": 64, "loyalty": 46, "corrupt": true, "assigned": ""},
+	]
+	city_owners.clear()
+	world_units_snapshot.clear()
+	captured_capitals.clear()
+	battle_victory_shown = false
+	_generate_monthly_memorials()
+	_generate_morning_debate()
+	EventBus.time_advanced.emit(year, month, time_slot)
+	EventBus.state_changed.emit()
+
+func reward_official(idx: int) -> String:
+	if idx < 0 or idx >= officials.size():
+		return ""
+	if silver < 120:
+		EventBus.toast_message.emit("实银不足 120 贯，无法御赐赏银！")
+		return "实银不足"
+	silver -= 120
+	var o: Dictionary = officials[idx]
+	o["loyalty"] = mini(100, int(o.get("loyalty", 70)) + 12)
+	stats["benevolence"] = mini(100, int(stats["benevolence"]) + 2)
+	EventBus.sound_requested.emit("coin")
+	var msg := "已御赐【%s】锦帛实银 120 贯，忠诚度升至 %d！" % [str(o["name"]), int(o["loyalty"])]
+	EventBus.toast_message.emit(msg)
+	EventBus.state_changed.emit()
+	return msg
+
+func reprimand_official(idx: int) -> String:
+	if idx < 0 or idx >= officials.size():
+		return ""
+	var o: Dictionary = officials[idx]
+	o["loyalty"] = maxi(10, int(o.get("loyalty", 70)) - 10)
+	stats["prestige"] = mini(100, int(stats["prestige"]) + 3)
+	var extra := ""
+	if bool(o.get("corrupt", false)):
+		corruption = maxf(0.02, corruption - 0.03)
+		silver += 150
+		extra = "，震慑贪墨追回赃银 150 贯！"
+	EventBus.sound_requested.emit("drum")
+	var msg := "当朝训斥【%s】，皇威+3，忠诚降至 %d%s" % [str(o["name"]), int(o["loyalty"]), extra]
+	EventBus.toast_message.emit(msg)
+	EventBus.state_changed.emit()
+	return msg
+

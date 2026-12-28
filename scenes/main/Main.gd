@@ -1,15 +1,12 @@
 extends Node
 ## 《临安风云：山河与沧溟》总控主场景
-## 商业级战略模拟 HUD 布局：
-## - 左上角：大宋国家概况面板（时间/时代、金钱/会子/繁荣/科研/策略、矿石与粮木马、三军军备与领城）
-## - 右上角：可折叠【御前操作菜单】模块（场景切换、治国面板、换装、存档与音效）
-## - 右下角：醒目朱金【结束回合 / 推进时段】按钮（随皇宫/世界战棋/襄阳战术自动切换行为）
-## - 左下角：当前场景专属快捷栏 + 顶部居中事件捷报浮条 + 双人立绘对话页面
+## 整合：宋韵登录主界面 + 凤凰山皇宫 2D 殿宇室内 + 皇帝视角垂拱殿上朝系统 + 3D 临安皇城/二十坊 + 世界战略大舆图
 
 var palace_scene: Node3D
 var world_map: Node3D
 var hex_battle: Control
 var hud_layer: CanvasLayer
+var hud_root: Control
 
 var nation_panel: PanelContainer
 var nation_header_lbl: Label
@@ -30,6 +27,8 @@ var toast_panel: PanelContainer
 var toast_label: Label
 var toast_timer: float = 0.0
 
+var palace_room_view: Control
+var court_session_view: Control
 var dialogue_box: Control
 var world_battle_hud: Control
 var battle_cutscene: Control
@@ -38,12 +37,13 @@ var economy_panel: PanelContainer
 var court_panel: PanelContainer
 var harem_panel: PanelContainer
 var city_manage_panel: PanelContainer
-var main_menu: ColorRect
+var title_screen: Control
 
 var city_toolbar: HBoxContainer
 var battle_toolbar: HBoxContainer
 var world_toolbar: HBoxContainer
-var current_mode: String = "palace"
+var current_mode: String = "title"
+var _in_game_active: bool = false
 
 func _ready() -> void:
 	palace_scene = load("res://scenes/palace/PalaceLinan.gd").new()
@@ -57,6 +57,14 @@ func _ready() -> void:
 
 	hud_layer = CanvasLayer.new()
 	add_child(hud_layer)
+
+	hud_root = Control.new()
+	hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.theme = SongTheme.build_global_theme()
+	hud_layer.add_child(hud_root)
+
+	_build_2d_scenes()
 	_build_hud()
 	_build_modals()
 
@@ -66,37 +74,34 @@ func _ready() -> void:
 	EventBus.modal_requested.connect(_on_modal_requested)
 	EventBus.toast_message.connect(_show_toast)
 	_refresh_hud()
+	_set_hud_visible(false)
 	AudioManager.set_bgm_mode("palace")
 
-func _make_card_style(bg_col: Color, border_col: Color, bw: int = 2, radius: int = 8) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.border_width_left = bw
-	sb.border_width_right = bw
-	sb.border_width_top = bw
-	sb.border_width_bottom = bw
-	sb.corner_radius_top_left = radius
-	sb.corner_radius_top_right = radius
-	sb.corner_radius_bottom_left = radius
-	sb.corner_radius_bottom_right = radius
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
-	return sb
+func _build_2d_scenes() -> void:
+	# 皇宫 2D 殿宇室内场景（位于 HUD 下层，便于顶部国家概况与右上角菜单保持可见）
+	palace_room_view = load("res://scenes/palace/PalaceRoomView.gd").new()
+	palace_room_view.exit_to_3d_palace.connect(func(): _switch_mode("palace"))
+	palace_room_view.open_court_session.connect(_open_court_session)
+	palace_room_view.open_panel_requested.connect(func(pname: String):
+		if pname == "court": _toggle_modal(court_panel)
+		elif pname == "tech": _toggle_modal(tech_panel)
+		elif pname == "economy": _toggle_modal(economy_panel)
+		elif pname == "harem": _toggle_modal(harem_panel)
+	)
+	palace_room_view.switch_mode_requested.connect(func(mname: String): _switch_mode(mname))
+	hud_root.add_child(palace_room_view)
 
 func _build_hud() -> void:
 	# ========================================================================
-	# 1. 左上角：大宋国家概况面板（金钱、矿石、军备、领城、科研策略）
+	# 1. 左上角：大宋国家概况面板
 	# ========================================================================
 	nation_panel = PanelContainer.new()
 	nation_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	nation_panel.offset_left = 14
 	nation_panel.offset_top = 12
-	nation_panel.custom_minimum_size = Vector2(560, 0)
-	nation_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.07, 0.09, 0.13, 0.90), Color(0.84, 0.68, 0.30), 2, 8))
-	hud_layer.add_child(nation_panel)
+	nation_panel.custom_minimum_size = Vector2(540, 0)
+	nation_panel.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.91))
+	hud_root.add_child(nation_panel)
 
 	var nvb := VBoxContainer.new()
 	nvb.add_theme_constant_override("separation", 3)
@@ -104,22 +109,22 @@ func _build_hud() -> void:
 
 	nation_header_lbl = Label.new()
 	nation_header_lbl.add_theme_font_size_override("font_size", 15)
-	nation_header_lbl.modulate = Color(1.0, 0.90, 0.54)
+	nation_header_lbl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	nvb.add_child(nation_header_lbl)
 
 	nation_econ_lbl = Label.new()
 	nation_econ_lbl.add_theme_font_size_override("font_size", 13)
-	nation_econ_lbl.modulate = Color(0.95, 0.94, 0.88)
+	nation_econ_lbl.add_theme_color_override("font_color", SongTheme.COL_TEXT_LIGHT)
 	nvb.add_child(nation_econ_lbl)
 
 	nation_ore_lbl = Label.new()
 	nation_ore_lbl.add_theme_font_size_override("font_size", 13)
-	nation_ore_lbl.modulate = Color(0.84, 0.92, 0.96)
+	nation_ore_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.96))
 	nvb.add_child(nation_ore_lbl)
 
 	nation_mil_lbl = Label.new()
 	nation_mil_lbl.add_theme_font_size_override("font_size", 13)
-	nation_mil_lbl.modulate = Color(0.98, 0.86, 0.72)
+	nation_mil_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.72))
 	nvb.add_child(nation_mil_lbl)
 
 	# ========================================================================
@@ -128,11 +133,11 @@ func _build_hud() -> void:
 	action_menu_panel = PanelContainer.new()
 	action_menu_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	action_menu_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	action_menu_panel.offset_left = -500
+	action_menu_panel.offset_left = -520
 	action_menu_panel.offset_right = -14
 	action_menu_panel.offset_top = 12
-	action_menu_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.07, 0.09, 0.13, 0.90), Color(0.84, 0.68, 0.30), 2, 8))
-	hud_layer.add_child(action_menu_panel)
+	action_menu_panel.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.91))
+	hud_root.add_child(action_menu_panel)
 
 	var mvb := VBoxContainer.new()
 	mvb.add_theme_constant_override("separation", 5)
@@ -142,7 +147,7 @@ func _build_hud() -> void:
 	var mtitle := Label.new()
 	mtitle.text = "📜 御前操作菜单"
 	mtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mtitle.modulate = Color(1.0, 0.90, 0.54)
+	mtitle.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	mhead.add_child(mtitle)
 	action_toggle_btn = Button.new()
 	action_toggle_btn.text = "收起 ▴"
@@ -157,24 +162,24 @@ func _build_hud() -> void:
 	action_menu_body.add_theme_constant_override("separation", 4)
 	mvb.add_child(action_menu_body)
 
-	# 分组 1：疆域场景
+	# 分组 1：皇宫与疆域场景
 	var r1 := HBoxContainer.new()
-	_add_btn(r1, "🏛️ 皇宫", func(): _switch_mode("palace"))
+	_add_btn(r1, "🏛️ 皇宫殿内", func(): _open_palace_room("chuigong"), "crimson")
+	_add_btn(r1, "🏯 3D皇城", func(): _switch_mode("palace"))
 	_add_btn(r1, "🏮 二十坊", func(): _switch_mode("city"))
-	_add_btn(r1, "🦅 鸟瞰", func(): _switch_mode("panorama"))
 	_add_btn(r1, "🌍 世界战棋", func(): _switch_mode("world"))
 	_add_btn(r1, "⚔️ 襄阳战", func(): _switch_mode("battle"))
 	action_menu_body.add_child(r1)
 
-	# 分组 2：治国理政
+	# 分组 2：上朝与治国理政
 	var r2 := HBoxContainer.new()
-	_add_btn(r2, "🏛️ 朝堂奏折", func(): _toggle_modal(court_panel))
+	_add_btn(r2, "👑 升殿上朝", _open_court_session, "gold")
 	_add_btn(r2, "🔬 双树科技", func(): _toggle_modal(tech_panel))
 	_add_btn(r2, "💰 户部经济", func(): _toggle_modal(economy_panel))
 	_add_btn(r2, "🏮 后宫立储", func(): _toggle_modal(harem_panel))
 	action_menu_body.add_child(r2)
 
-	# 分组 3：装束、御档与音效
+	# 分组 3：装束、御档与设置
 	var r3 := HBoxContainer.new()
 	_add_btn(r3, "👘 龙袍/微服", func():
 		GameState.is_incognito = not GameState.is_incognito
@@ -184,31 +189,32 @@ func _build_hud() -> void:
 	)
 	_add_btn(r3, "💾 快速存档", func(): GameState.save_game(1))
 	mute_menu_btn = Button.new()
-	mute_menu_btn.text = "🔊 音效"
+	mute_menu_btn.text = "🔇 静音" if AudioManager.muted else "🔊 音效"
 	mute_menu_btn.pressed.connect(func():
 		var m := AudioManager.toggle_mute()
 		mute_menu_btn.text = "🔇 静音" if m else "🔊 音效"
 	)
 	r3.add_child(mute_menu_btn)
-	_add_btn(r3, "⚙️ 主菜单", func(): _close_all_modals(); main_menu.open_menu(true))
+	_add_btn(r3, "⚙️ 系统菜单", func(): _close_all_modals(); title_screen.open_pause())
 	action_menu_body.add_child(r3)
 
 	# ========================================================================
-	# 3. 顶部居中：事件捷报浮条（不遮挡左上角国家数据）
+	# 3. 顶部居中：宋式朱金事件捷报浮条
 	# ========================================================================
 	toast_panel = PanelContainer.new()
 	toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast_panel.offset_left = -280
 	toast_panel.offset_right = 280
-	toast_panel.offset_top = 122
+	toast_panel.offset_top = 126
 	toast_panel.visible = false
-	toast_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.08, 0.07, 0.94), Color(0.95, 0.78, 0.30), 2, 8))
+	toast_panel.z_index = 90
+	toast_panel.add_theme_stylebox_override("panel", SongTheme.make_crimson_panel())
 	toast_label = Label.new()
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	toast_label.modulate = Color(1.0, 0.94, 0.68)
+	toast_label.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	toast_panel.add_child(toast_label)
-	hud_layer.add_child(toast_panel)
+	hud_root.add_child(toast_panel)
 
 	# ========================================================================
 	# 4. 右下角：醒目朱金【回合结束】功能区
@@ -217,10 +223,10 @@ func _build_hud() -> void:
 	end_turn_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	end_turn_panel.offset_left = -236
 	end_turn_panel.offset_right = -14
-	end_turn_panel.offset_top = -104
+	end_turn_panel.offset_top = -108
 	end_turn_panel.offset_bottom = -14
-	end_turn_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.28, 0.08, 0.08, 0.94), Color(0.95, 0.78, 0.30), 2, 10))
-	hud_layer.add_child(end_turn_panel)
+	end_turn_panel.add_theme_stylebox_override("panel", SongTheme.make_crimson_panel())
+	hud_root.add_child(end_turn_panel)
 
 	var evb := VBoxContainer.new()
 	evb.add_theme_constant_override("separation", 4)
@@ -229,13 +235,14 @@ func _build_hud() -> void:
 	end_turn_btn = Button.new()
 	end_turn_btn.custom_minimum_size = Vector2(200, 44)
 	end_turn_btn.add_theme_font_size_override("font_size", 15)
-	end_turn_btn.modulate = Color(1.0, 0.92, 0.62)
+	SongTheme.style_button(end_turn_btn, "gold")
 	end_turn_btn.pressed.connect(_on_end_turn_pressed)
 	evb.add_child(end_turn_btn)
 
 	end_month_btn = Button.new()
 	end_month_btn.text = "⏭️ 直接结束本月（结算财政）"
 	end_month_btn.custom_minimum_size = Vector2(200, 26)
+	SongTheme.style_button(end_month_btn, "ink")
 	end_month_btn.pressed.connect(func():
 		EventBus.sound_requested.emit("drum")
 		GameState.time_slot = 3
@@ -244,15 +251,17 @@ func _build_hud() -> void:
 	evb.add_child(end_month_btn)
 
 	# ========================================================================
-	# 5. 左下角：当前场景专属快捷底栏（避开右下角回合结束按钮）
+	# 5. 左下角：当前场景专属快捷底栏
 	# ========================================================================
 	city_toolbar = HBoxContainer.new()
 	city_toolbar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	city_toolbar.offset_left = 14
-	city_toolbar.offset_top = -46
+	city_toolbar.offset_top = -48
 	city_toolbar.offset_bottom = -14
-	city_toolbar.visible = true
-	_add_btn(city_toolbar, "🌍 世界战棋(M)", func(): _switch_mode("world"))
+	city_toolbar.visible = false
+	_add_btn(city_toolbar, "👑 上朝", _open_court_session, "crimson")
+	_add_btn(city_toolbar, "🏛️ 进殿(2D)", func(): _open_palace_room("chuigong"), "gold")
+	_add_btn(city_toolbar, "🌍 世界战棋(M)", func(): _switch_mode("world"), "celadon")
 	_add_btn(city_toolbar, "大庆殿", func(): palace_scene.route_to_zone("daqing"))
 	_add_btn(city_toolbar, "和宁门", func(): palace_scene.route_to_zone("hening"))
 	_add_btn(city_toolbar, "御街", func(): palace_scene.route_to_zone("yujie"))
@@ -261,18 +270,15 @@ func _build_hud() -> void:
 	_add_btn(city_toolbar, "军器监", func(): palace_scene.route_to_zone("arsenal"))
 	_add_btn(city_toolbar, "船坞", func(): palace_scene.route_to_zone("shipyard"))
 	_add_btn(city_toolbar, "禁军营", func(): palace_scene.route_to_zone("camp"))
-	_add_btn(city_toolbar, "重商", func(): palace_scene.set_policy_guidance("trade"))
-	_add_btn(city_toolbar, "重工", func(): palace_scene.set_policy_guidance("industry"))
-	_add_btn(city_toolbar, "重文", func(): palace_scene.set_policy_guidance("culture"))
-	hud_layer.add_child(city_toolbar)
+	hud_root.add_child(city_toolbar)
 
 	world_toolbar = HBoxContainer.new()
 	world_toolbar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	world_toolbar.offset_left = 14
-	world_toolbar.offset_top = -46
+	world_toolbar.offset_top = -48
 	world_toolbar.offset_bottom = -14
 	world_toolbar.visible = false
-	_add_btn(world_toolbar, "🏛️ 返回临安(M)", func(): _switch_mode("palace"))
+	_add_btn(world_toolbar, "🏛️ 返回临安(M)", func(): _switch_mode("palace"), "gold")
 	_add_btn(world_toolbar, "🎯 下一部队(Tab)", func(): world_map.select_next_ready_unit())
 	_add_btn(world_toolbar, "➕ 放大", func(): world_map.zoom_in())
 	_add_btn(world_toolbar, "➖ 缩小", func(): world_map.zoom_out())
@@ -281,13 +287,13 @@ func _build_hud() -> void:
 	_add_btn(world_toolbar, "☀️ 昼夜(L)", func(): world_map.cycle_lighting())
 	_add_btn(world_toolbar, "🗺️ 地标", func(): world_map.toggle_fog())
 	_add_btn(world_toolbar, "📖 指引", func(): world_map.explore_all_nearby())
-	hud_layer.add_child(world_toolbar)
+	hud_root.add_child(world_toolbar)
 
 	world_battle_hud = load("res://scenes/ui/WorldBattleHUD.gd").new()
 	world_battle_hud.visible = false
-	hud_layer.add_child(world_battle_hud)
+	hud_root.add_child(world_battle_hud)
 	battle_cutscene = load("res://scenes/ui/BattleCutsceneOverlay.gd").new()
-	hud_layer.add_child(battle_cutscene)
+	hud_root.add_child(battle_cutscene)
 	if world_map != null:
 		world_battle_hud.bind_world_map(world_map)
 		world_map.unit_selected.connect(func(info: Dictionary): world_battle_hud.show_unit(info))
@@ -298,55 +304,120 @@ func _build_hud() -> void:
 	hex_battle = load("res://scenes/hex_battle/HexBattle.gd").new()
 	hex_battle.position = Vector2(120, 120)
 	hex_battle.visible = false
-	hud_layer.add_child(hex_battle)
+	hud_root.add_child(hex_battle)
 
 	battle_toolbar = HBoxContainer.new()
 	battle_toolbar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	battle_toolbar.offset_left = 14
-	battle_toolbar.offset_top = -46
+	battle_toolbar.offset_top = -48
 	battle_toolbar.offset_bottom = -14
 	battle_toolbar.visible = false
-	_add_btn(battle_toolbar, "发动军势技《孟珙·机动救火》", func(): hex_battle.use_co_power())
+	_add_btn(battle_toolbar, "🏛️ 返回皇宫", func(): _open_palace_room("shumiyuan"), "gold")
+	_add_btn(battle_toolbar, "发动军势技《孟珙·机动救火》", func(): hex_battle.use_co_power(), "crimson")
 	_add_btn(battle_toolbar, "重置示范战役", func(): hex_battle.setup_xiangyang_campaign())
-	hud_layer.add_child(battle_toolbar)
+	hud_root.add_child(battle_toolbar)
 
 	# 宋韵双人立绘对话页面
 	dialogue_box = load("res://scenes/ui/DialogueBox.gd").new()
-	hud_layer.add_child(dialogue_box)
+	hud_root.add_child(dialogue_box)
 
 func _build_modals() -> void:
 	tech_panel = load("res://scenes/ui/TechPolicyPanel.gd").new()
-	hud_layer.add_child(tech_panel)
+	hud_root.add_child(tech_panel)
 
 	economy_panel = load("res://scenes/ui/EconomyPanel.gd").new()
-	hud_layer.add_child(economy_panel)
+	hud_root.add_child(economy_panel)
 
 	court_panel = load("res://scenes/ui/CourtPanel.gd").new()
-	hud_layer.add_child(court_panel)
+	hud_root.add_child(court_panel)
 
 	harem_panel = load("res://scenes/ui/HaremPanel.gd").new()
-	hud_layer.add_child(harem_panel)
+	hud_root.add_child(harem_panel)
 
 	city_manage_panel = load("res://scenes/ui/CityManagePanel.gd").new()
-	hud_layer.add_child(city_manage_panel)
+	hud_root.add_child(city_manage_panel)
 
-	main_menu = load("res://scenes/ui/MainMenuOverlay.gd").new()
-	main_menu.game_loaded.connect(func():
-		world_map._load_data()
-		world_map._build_all_3d_units()
+	# 垂拱殿皇帝第一人称上朝全屏界面
+	court_session_view = load("res://scenes/ui/CourtSessionView.gd").new()
+	court_session_view.z_index = 60
+	court_session_view.court_closed.connect(func():
 		_refresh_hud()
 	)
-	hud_layer.add_child(main_menu)
-	main_menu.open_menu(false)
+	hud_root.add_child(court_session_view)
 
-func _add_btn(parent: Node, label: String, cb: Callable) -> void:
+	# 全屏宋韵登录页面 & 暂停菜单
+	title_screen = load("res://scenes/ui/TitleScreen.gd").new()
+	title_screen.z_index = 120
+	title_screen.new_game_started.connect(func():
+		_in_game_active = true
+		if world_map != null:
+			world_map._load_data()
+			world_map._build_all_3d_units()
+		_set_hud_visible(true)
+		_open_palace_room("chuigong")
+		EventBus.toast_message.emit("👑 端平元年正月卯时，陛下驾临【垂拱殿】！点击下方【升殿上朝】可临朝听政，或步出殿外巡幸 3D 临安皇城。")
+	)
+	title_screen.game_loaded.connect(func():
+		_in_game_active = true
+		if world_map != null:
+			world_map._load_data()
+			world_map._build_all_3d_units()
+		_set_hud_visible(true)
+		_open_palace_room("chuigong")
+		_refresh_hud()
+	)
+	title_screen.returned_to_title.connect(func():
+		_in_game_active = false
+		_close_all_modals()
+		court_session_view.visible = false
+		palace_room_view.visible = false
+		_set_hud_visible(false)
+		current_mode = "title"
+	)
+	hud_root.add_child(title_screen)
+	title_screen.open_title()
+
+func _set_hud_visible(v: bool) -> void:
+	nation_panel.visible = v
+	action_menu_panel.visible = v
+	end_turn_panel.visible = v
+	if not v:
+		city_toolbar.visible = false
+		world_toolbar.visible = false
+		world_battle_hud.visible = false
+		battle_toolbar.visible = false
+
+func _add_btn(parent: Node, label: String, cb: Callable, kind: String = "ink") -> void:
 	var b := Button.new()
 	b.text = label
+	SongTheme.style_button(b, kind)
 	b.pressed.connect(func():
 		EventBus.sound_requested.emit("click")
 		cb.call()
 	)
 	parent.add_child(b)
+
+func _open_palace_room(room_id: String) -> void:
+	_close_all_modals()
+	court_session_view.visible = false
+	current_mode = "room"
+	palace_scene.visible = false
+	if world_map != null:
+		world_map.visible = false
+		world_map.set_env_active(false)
+	palace_scene.set_env_active(false)
+	hex_battle.visible = false
+	city_toolbar.visible = false
+	world_toolbar.visible = false
+	world_battle_hud.visible = false
+	battle_toolbar.visible = false
+	palace_room_view.open_room(room_id)
+	AudioManager.set_bgm_mode("palace")
+	_refresh_hud()
+
+func _open_court_session() -> void:
+	_close_all_modals()
+	court_session_view.open_court()
 
 func _on_end_turn_pressed() -> void:
 	EventBus.sound_requested.emit("drum")
@@ -436,12 +507,15 @@ func _refresh_hud() -> void:
 func _switch_mode(mode: String) -> void:
 	current_mode = mode
 	_close_all_modals()
+	court_session_view.visible = false
+	palace_room_view.visible = false
 	var in_linan := (mode == "palace" or mode == "city" or mode == "panorama")
 	palace_scene.visible = in_linan
-	world_map.visible = (mode == "world")
+	if world_map != null:
+		world_map.visible = (mode == "world")
+		world_map.set_env_active(mode == "world")
 	hex_battle.visible = (mode == "battle")
 	palace_scene.set_env_active(in_linan)
-	world_map.set_env_active(mode == "world")
 	city_toolbar.visible = in_linan
 	world_toolbar.visible = (mode == "world")
 	world_battle_hud.visible = (mode == "world")
@@ -457,7 +531,7 @@ func _switch_mode(mode: String) -> void:
 		elif mode == "panorama":
 			palace_scene.focus_panorama()
 			AudioManager.set_bgm_mode("city")
-	elif mode == "world" and world_map.camera:
+	elif mode == "world" and world_map != null and world_map.camera:
 		world_map.camera.make_current()
 		world_map._update_camera()
 		AudioManager.set_bgm_mode("world")
@@ -475,13 +549,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			if dialogue_box.visible:
 				dialogue_box.close_dialogue()
+			elif court_session_view.visible:
+				court_session_view._on_dismiss_court()
 			elif tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible:
 				_close_all_modals()
-			else:
-				if main_menu.visible:
-					main_menu.visible = false
-				else:
-					main_menu.open_menu(true)
+			elif title_screen.visible:
+				if title_screen.is_pause_mode:
+					title_screen.visible = false
+			elif _in_game_active:
+				title_screen.open_pause()
 		elif event.keycode == KEY_M:
-			if not dialogue_box.visible and not main_menu.visible:
+			if _in_game_active and not dialogue_box.visible and not title_screen.visible and not court_session_view.visible:
 				_switch_mode("palace" if current_mode == "world" else "world")
