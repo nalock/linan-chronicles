@@ -31,34 +31,49 @@ var deck_content: VBoxContainer
 var selected_official_idx: int = -1
 var session_records: Array[String] = []
 var _decree_used_this_slot: Dictionary = {}
-var _standing_nodes: Dictionary = {} # off_idx -> {holder, tex, home_pos, home_scale, phase}
+var _standing_nodes: Dictionary = {} # off_idx -> {holder, tex, home_pos, base_z, phase}
 var _stepped_out_idx: int = -1
 var _anim_t: float = 0.0
 var _cur_parallax: Vector2 = Vector2.ZERO
+var _foot_shadow_tex: ImageTexture
 
-# 单排纵深透视站位（由远及近沿地毯两侧错落排开，绝不遮挡彼此姓名牌！）
+# 真实地板透视站位（foot_x/foot_y 为双脚朝靴落点：紧贴中央红毯两侧青砖地，由远及近，绝不浮空或踩香炉！）
 const LEFT_SLOTS := [
-	{"x": 0.34, "y": 0.48, "w": 148, "h": 190},
-	{"x": 0.27, "y": 0.54, "w": 168, "h": 216},
-	{"x": 0.20, "y": 0.60, "w": 190, "h": 244},
-	{"x": 0.13, "y": 0.66, "w": 212, "h": 272},
-	{"x": 0.06, "y": 0.72, "w": 230, "h": 294},
+	{"fx": 0.375, "fy": 0.680, "h": 215.0},
+	{"fx": 0.330, "fy": 0.728, "h": 248.0},
+	{"fx": 0.282, "fy": 0.778, "h": 284.0},
+	{"fx": 0.232, "fy": 0.830, "h": 318.0},
+	{"fx": 0.178, "fy": 0.882, "h": 352.0},
 ]
 const RIGHT_SLOTS := [
-	{"x": 0.66, "y": 0.48, "w": 148, "h": 190},
-	{"x": 0.73, "y": 0.54, "w": 168, "h": 216},
-	{"x": 0.80, "y": 0.60, "w": 190, "h": 244},
-	{"x": 0.87, "y": 0.66, "w": 212, "h": 272},
-	{"x": 0.94, "y": 0.72, "w": 230, "h": 294},
+	{"fx": 0.625, "fy": 0.680, "h": 215.0},
+	{"fx": 0.670, "fy": 0.728, "h": 248.0},
+	{"fx": 0.718, "fy": 0.778, "h": 284.0},
+	{"fx": 0.768, "fy": 0.830, "h": 318.0},
+	{"fx": 0.822, "fy": 0.882, "h": 352.0},
 ]
+
+func _make_soft_shadow_tex() -> ImageTexture:
+	var w := 64
+	var h := 32
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var dx := (float(x) + 0.5 - 32.0) / 32.0
+			var dy := (float(y) + 0.5 - 16.0) / 16.0
+			var r2 := dx * dx + dy * dy
+			var a := exp(-r2 * 3.4) * maxf(0.0, 1.0 - r2) * 0.58
+			img.set_pixel(x, y, Color(0.03, 0.02, 0.02, a))
+	return ImageTexture.create_from_image(img)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
+	_foot_shadow_tex = _make_soft_shadow_tex()
 
-	# 1. 全屏垂拱殿 2.5D 视差背景（四周外扩 44px 供鼠标微动视差，绝不露黑边）
+	# 1. 全屏垂拱殿 2.5D 视差背景
 	bg_rect = TextureRect.new()
 	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_rect.offset_left = -44
@@ -72,24 +87,21 @@ func _ready() -> void:
 		bg_rect.texture = tex
 	add_child(bg_rect)
 
-	# 2. 动态氛围特效层（香炉青烟 / 流动晨光 / 宫灯呼吸 / 金尘微光 / 四时段色调）
+	# 2. 动态氛围特效层（柔羽香炉青烟 / 流动晨光 / 宫灯暖晕 / 金尘微光 / 四时段色调）
 	atmosphere_fx = load("res://scenes/ui/CourtAtmosphereFX.gd").new()
 	add_child(atmosphere_fx)
 
-	# 3. 百官全身像站立舞台层（左右单排纵深站立，带脚底投影、呼吸微动与出班动画）
+	# 3. 百官全身像站立舞台层
 	stage_layer = Control.new()
 	stage_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(stage_layer)
 
-	# 4. 顶部极简眉栏（48px 高，仅核心数据 + 退朝钮）
+	# 4. 顶部极简眉栏（使用 set_anchors_and_offsets_preset 确保 100% 满宽可见）
 	var top_bar := PanelContainer.new()
-	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 0
-	top_bar.offset_right = 0
-	top_bar.offset_top = 0
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_bottom = 48
-	var bar_sb := SongTheme.make_panel_style(Color(0.24, 0.06, 0.06, 0.92), SongTheme.COL_GOLD, 0, 0, 14, 6)
+	var bar_sb := SongTheme.make_panel_style(Color(0.24, 0.06, 0.06, 0.94), SongTheme.COL_GOLD, 0, 0, 14, 6)
 	bar_sb.border_width_bottom = 2
 	top_bar.add_theme_stylebox_override("panel", bar_sb)
 	add_child(top_bar)
@@ -122,6 +134,7 @@ func _ready() -> void:
 	bottom_bar.offset_right = 360
 	bottom_bar.offset_top = -66
 	bottom_bar.offset_bottom = -12
+	bottom_bar.z_index = 18
 	var bsb := SongTheme.make_panel_style(Color(0.08, 0.09, 0.12, 0.90), SongTheme.COL_GOLD, 2, 10, 12, 8)
 	bottom_bar.add_theme_stylebox_override("panel", bsb)
 	add_child(bottom_bar)
@@ -149,11 +162,12 @@ func _ready() -> void:
 		b_row.add_child(btn)
 		deck_buttons[k] = btn
 
-	# 6. 点击弹窗遮罩 + 大臣奏对详卡（靠右弹出，让出班大臣立在红毯左侧！） + 朝政弹窗
+	# 6. 点击弹窗遮罩 + 大臣奏对详卡 + 朝政弹窗
 	popup_scrim = ColorRect.new()
 	popup_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	popup_scrim.color = Color(0.02, 0.03, 0.05, 0.42)
 	popup_scrim.visible = false
+	popup_scrim.z_index = 20
 	popup_scrim.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_close_popups()
@@ -170,27 +184,28 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_anim_t += delta
-	# 1. 皇帝视角 2.5D 鼠标微动视差
 	var vp := get_viewport_rect().size
 	if vp.x > 10.0 and vp.y > 10.0:
 		var mp := get_viewport().get_mouse_position()
 		var nx := clampf((mp.x / vp.x) * 2.0 - 1.0, -1.0, 1.0)
 		var ny := clampf((mp.y / vp.y) * 2.0 - 1.0, -1.0, 1.0)
-		var target := Vector2(-nx * 20.0, -ny * 10.0)
+		var target := Vector2(-nx * 18.0, -ny * 9.0)
 		_cur_parallax = _cur_parallax.lerp(target, minf(1.0, delta * 4.5))
 		bg_rect.position = Vector2(-44.0, -26.0) + _cur_parallax
 		if atmosphere_fx != null and atmosphere_fx.has_method("set_parallax"):
 			atmosphere_fx.set_parallax(_cur_parallax)
-		stage_layer.position = -_cur_parallax * 0.45
+		stage_layer.position = -_cur_parallax * 0.40
 
-	# 2. 站立百官轻柔呼吸微动（底部中心为支点，不漂浮）
+	# 站立百官自然呼吸与微弱身姿摇曳（底部双脚稳踩地面）
 	for k in _standing_nodes:
 		var item: Dictionary = _standing_nodes[k]
 		var tr_node: TextureRect = item["tex"]
 		if is_instance_valid(tr_node):
 			var ph: float = float(item["phase"])
-			var breath := 1.0 + sin(_anim_t * 1.85 + ph) * 0.013
+			var breath := 1.0 + sin(_anim_t * 1.75 + ph) * 0.011
+			var sway := sin(_anim_t * 0.95 + ph * 1.3) * 0.008
 			tr_node.scale = Vector2(1.0, breath)
+			tr_node.rotation = sway
 
 func _add_side_tag(txt: String, is_left: bool) -> void:
 	var p := PanelContainer.new()
@@ -217,8 +232,8 @@ func _add_side_tag(txt: String, is_left: bool) -> void:
 func _build_minister_popup() -> void:
 	minister_popup = PanelContainer.new()
 	minister_popup.set_anchors_preset(Control.PRESET_CENTER)
-	minister_popup.offset_left = -120
-	minister_popup.offset_right = 490
+	minister_popup.offset_left = -100
+	minister_popup.offset_right = 500
 	minister_popup.offset_top = -175
 	minister_popup.offset_bottom = 175
 	minister_popup.visible = false
@@ -380,7 +395,7 @@ func _open_minister_popup(idx: int) -> void:
 	minister_popup.visible = true
 	_refresh_minister_popup()
 
-	# 出班上前动画：该大臣平滑迈步至红毯中央左侧并微放大奏对！
+	# 出班上前动画：该大臣全身像平滑迈步至红毯中央左侧并微放大奏对！
 	if _standing_nodes.has(idx):
 		_stepped_out_idx = idx
 		var item: Dictionary = _standing_nodes[idx]
@@ -388,11 +403,11 @@ func _open_minister_popup(idx: int) -> void:
 		if is_instance_valid(holder):
 			var vp := get_viewport_rect().size
 			if vp.x < 100.0: vp = Vector2(1280.0, 720.0)
-			var dst := Vector2(vp.x * 0.28 - holder.size.x * 0.5, vp.y * 0.56 - holder.size.y * 0.5)
+			var dst := Vector2(vp.x * 0.28 - holder.size.x * 0.5, vp.y * 0.85 - holder.size.y)
 			holder.z_index = 22
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_property(holder, "position", dst, 0.36)
-			tw.tween_property(holder, "scale", Vector2(1.16, 1.16), 0.36)
+			tw.tween_property(holder, "scale", Vector2(1.15, 1.15), 0.36)
 
 func refresh() -> void:
 	header_stats_lbl.text = "精力 %d/%d  |  主战 %d%% · 主和 %d%% · 格物 %d%%  |  实银 %d 贯  |  贪腐 %.0f%%" % [
@@ -408,12 +423,8 @@ func refresh() -> void:
 		_rebuild_deck_content()
 
 func _portrait_for_official(oid: String) -> String:
-	if oid in ["meng", "qin", "wen", "lu", "jia", "lin", "xie", "liu"]:
+	if oid in ["meng", "yujie", "ding", "qin", "wen", "lu", "jia", "shi", "lin", "xie", "liu"]:
 		return oid
-	if oid == "yujie" or oid == "ding":
-		return "meng"
-	if oid == "shi":
-		return "jia"
 	return "wen"
 
 func _get_official_post_label(oid: String) -> String:
@@ -447,41 +458,36 @@ func _rebuild_standing_ministers() -> void:
 		vp_size = Vector2(1280.0, 720.0)
 
 	for ci in mini(civils.size(), LEFT_SLOTS.size()):
-		_spawn_standing_figure(civils[ci], LEFT_SLOTS[ci], vp_size, false, ci + 1)
+		_spawn_standing_figure(civils[ci], LEFT_SLOTS[ci], vp_size, ci + 1)
 	for mi in mini(mils.size(), RIGHT_SLOTS.size()):
-		_spawn_standing_figure(mils[mi], RIGHT_SLOTS[mi], vp_size, true, mi + 1)
+		_spawn_standing_figure(mils[mi], RIGHT_SLOTS[mi], vp_size, mi + 1)
 
-func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, flip_h: bool, depth_z: int) -> void:
+func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, depth_z: int) -> void:
 	var o: Dictionary = GameState.officials[off_idx]
-	var w: float = float(slot["w"])
 	var h: float = float(slot["h"])
-	var cx: float = vp_size.x * float(slot["x"])
-	var cy: float = vp_size.y * float(slot["y"])
+	var w: float = h * 0.667 # 严格匹配 2:3 全身像比例（460x690）
+	var foot_x: float = vp_size.x * float(slot["fx"])
+	var foot_y: float = vp_size.y * float(slot["fy"])
 
 	var holder := Control.new()
-	var home_pos := Vector2(cx - w * 0.5, cy - h * 0.5)
+	var home_pos := Vector2(foot_x - w * 0.5, foot_y - h)
 	holder.position = home_pos
-	holder.size = Vector2(w, h + 28.0)
+	holder.size = Vector2(w, h)
 	holder.pivot_offset = Vector2(w * 0.5, h)
 	holder.z_index = depth_z
 	holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	stage_layer.add_child(holder)
 
-	# 脚底柔和椭圆接地投影
-	var shadow := Panel.new()
-	shadow.position = Vector2(w * 0.16, h - 18.0)
-	shadow.size = Vector2(w * 0.68, 22.0)
-	var sh_sb := StyleBoxFlat.new()
-	sh_sb.bg_color = Color(0.02, 0.02, 0.03, 0.46)
-	sh_sb.corner_radius_top_left = 14
-	sh_sb.corner_radius_top_right = 14
-	sh_sb.corner_radius_bottom_left = 14
-	sh_sb.corner_radius_bottom_right = 14
-	shadow.add_theme_stylebox_override("panel", sh_sb)
+	# 脚底高斯柔化接地投影（绝无生硬黑块）
+	var shadow := TextureRect.new()
+	shadow.texture = _foot_shadow_tex
+	shadow.position = Vector2(w * 0.14, h - 18.0)
+	shadow.size = Vector2(w * 0.72, 26.0)
+	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(shadow)
 
-	# 优先加载全身像（assets/portraits_full/<key>.png），未生成前自动平滑回退现役高清工笔像
+	# 全身立绘（双脚稳踩青砖地，自然朝向中央红毯）
 	var tex_rect := TextureRect.new()
 	tex_rect.position = Vector2(0, 0)
 	tex_rect.size = Vector2(w, h)
@@ -489,31 +495,30 @@ func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, fl
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tex_rect.flip_h = flip_h
 	tex_rect.texture = PixelArtFactory.make_fullbody_texture(_portrait_for_official(str(o.get("id", ""))))
 	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(tex_rect)
 
-	# 脚下极简姓名牌（仅姓名，零重叠）
+	# 脚下极简姓名牌
 	var tag := PanelContainer.new()
-	tag.position = Vector2(w * 0.5 - 42.0, h - 6.0)
-	tag.custom_minimum_size = Vector2(84, 24)
-	var tag_bg := Color(0.46, 0.11, 0.10, 0.92) if bool(o.get("corrupt", false)) else Color(0.08, 0.10, 0.14, 0.88)
-	var sb := SongTheme.make_panel_style(tag_bg, SongTheme.COL_GOLD, 1, 5, 8, 2)
+	tag.position = Vector2(w * 0.5 - 38.0, h - 4.0)
+	tag.custom_minimum_size = Vector2(76, 22)
+	var tag_bg := Color(0.46, 0.11, 0.10, 0.90) if bool(o.get("corrupt", false)) else Color(0.08, 0.10, 0.14, 0.86)
+	var sb := SongTheme.make_panel_style(tag_bg, SongTheme.COL_GOLD, 1, 5, 6, 1)
 	sb.shadow_size = 2
 	tag.add_theme_stylebox_override("panel", sb)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nl := Label.new()
 	nl.text = str(o["name"])
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.add_theme_font_size_override("font_size", 13)
+	nl.add_theme_font_size_override("font_size", 12)
 	nl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	tag.add_child(nl)
 	holder.add_child(tag)
 
 	_standing_nodes[off_idx] = {
 		"holder": holder, "tex": tex_rect, "home_pos": home_pos,
-		"base_z": depth_z, "phase": float(off_idx) * 1.15
+		"base_z": depth_z, "phase": float(off_idx) * 1.25
 	}
 
 	var pick_i: int = off_idx
