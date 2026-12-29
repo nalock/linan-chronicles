@@ -36,20 +36,49 @@ var _stepped_out_idx: int = -1
 var _foot_shadow_tex: ImageTexture
 var _figure_script: GDScript
 
-# 真实地板透视站位（双靴稳踩中央红毯两侧青砖地，全部位于前景朱红龙栏杆之后！）
+# 参考《清平乐》宋代垂拱殿真实朝会站位：
+# - 远景：后排百官仪仗方阵（营造满朝文武气势）
+# - 中景红毯两侧（fy 0.68..0.75，真实建筑比例 h=174..210）：命名文武重臣双排错落站立，中央红毯完全留空
+# - 前景御阶两侧（fy 0.82 & 0.99）：蓝衣内侍太监对称侍立，构成纵深电影构图
 const LEFT_SLOTS := [
-	{"fx": 0.375, "fy": 0.665, "h": 205.0, "dim": 0.14},
-	{"fx": 0.330, "fy": 0.710, "h": 235.0, "dim": 0.10},
-	{"fx": 0.282, "fy": 0.756, "h": 266.0, "dim": 0.06},
-	{"fx": 0.232, "fy": 0.802, "h": 298.0, "dim": 0.03},
-	{"fx": 0.178, "fy": 0.848, "h": 328.0, "dim": 0.00},
+	{"fx": 0.365, "fy": 0.742, "h": 210.0, "dim": 0.04, "z": 8},
+	{"fx": 0.285, "fy": 0.738, "h": 204.0, "dim": 0.05, "z": 7},
+	{"fx": 0.208, "fy": 0.734, "h": 198.0, "dim": 0.07, "z": 6},
+	{"fx": 0.325, "fy": 0.684, "h": 176.0, "dim": 0.13, "z": 4},
+	{"fx": 0.245, "fy": 0.680, "h": 172.0, "dim": 0.15, "z": 3},
 ]
 const RIGHT_SLOTS := [
-	{"fx": 0.625, "fy": 0.665, "h": 205.0, "dim": 0.14},
-	{"fx": 0.670, "fy": 0.710, "h": 235.0, "dim": 0.10},
-	{"fx": 0.718, "fy": 0.756, "h": 266.0, "dim": 0.06},
-	{"fx": 0.768, "fy": 0.802, "h": 298.0, "dim": 0.03},
-	{"fx": 0.822, "fy": 0.848, "h": 328.0, "dim": 0.00},
+	{"fx": 0.635, "fy": 0.742, "h": 210.0, "dim": 0.04, "z": 8},
+	{"fx": 0.715, "fy": 0.738, "h": 204.0, "dim": 0.05, "z": 7},
+	{"fx": 0.792, "fy": 0.734, "h": 198.0, "dim": 0.07, "z": 6},
+	{"fx": 0.675, "fy": 0.684, "h": 176.0, "dim": 0.13, "z": 4},
+	{"fx": 0.755, "fy": 0.680, "h": 172.0, "dim": 0.15, "z": 3},
+]
+
+# 远景后排文武百官站位（纯氛围衬托，烘托满朝百官肃穆感）
+const BG_CROWD_SLOTS := [
+	{"fx": 0.365, "fy": 0.642, "h": 146.0},
+	{"fx": 0.318, "fy": 0.640, "h": 144.0},
+	{"fx": 0.272, "fy": 0.638, "h": 142.0},
+	{"fx": 0.226, "fy": 0.636, "h": 140.0},
+	{"fx": 0.342, "fy": 0.614, "h": 126.0},
+	{"fx": 0.295, "fy": 0.612, "h": 124.0},
+	{"fx": 0.248, "fy": 0.610, "h": 122.0},
+	{"fx": 0.635, "fy": 0.642, "h": 146.0},
+	{"fx": 0.682, "fy": 0.640, "h": 144.0},
+	{"fx": 0.728, "fy": 0.638, "h": 142.0},
+	{"fx": 0.774, "fy": 0.636, "h": 140.0},
+	{"fx": 0.658, "fy": 0.614, "h": 126.0},
+	{"fx": 0.705, "fy": 0.612, "h": 124.0},
+	{"fx": 0.752, "fy": 0.610, "h": 122.0},
+]
+
+# 前景御阶两侧蓝衣内侍（太监）侍立位置
+const EUNUCH_SLOTS := [
+	{"fx": 0.165, "fy": 0.818, "h": 215.0, "left": true,  "z": 12, "dim": 0.04},
+	{"fx": 0.835, "fy": 0.818, "h": 215.0, "left": false, "z": 12, "dim": 0.04},
+	{"fx": 0.082, "fy": 1.015, "h": 370.0, "left": true,  "z": 15, "dim": 0.00},
+	{"fx": 0.918, "fy": 1.015, "h": 370.0, "left": false, "z": 15, "dim": 0.00},
 ]
 
 func _make_soft_shadow_tex() -> ImageTexture:
@@ -201,8 +230,8 @@ func _add_side_tag(txt: String, is_left: bool) -> void:
 func _build_minister_popup() -> void:
 	minister_popup = PanelContainer.new()
 	minister_popup.set_anchors_preset(Control.PRESET_CENTER)
-	minister_popup.offset_left = -100
-	minister_popup.offset_right = 500
+	minister_popup.offset_left = -60
+	minister_popup.offset_right = 520
 	minister_popup.offset_top = -175
 	minister_popup.offset_bottom = 175
 	minister_popup.visible = false
@@ -314,7 +343,6 @@ func open_court(tab_idx: int = -1) -> void:
 	visible = true
 	EventBus.sound_requested.emit("drum")
 	refresh()
-	# 开朝百官依次拱手作揖拜见演出！
 	var idx_wave := 0
 	for k in _standing_figs:
 		var fig: Control = _standing_figs[k]
@@ -337,8 +365,8 @@ func _return_stepped_out_minister() -> void:
 		if is_instance_valid(fig):
 			fig.z_index = int(fig.get("base_z"))
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(fig, "position", fig.get("home_pos"), 0.30)
-			tw.tween_property(fig, "scale", Vector2.ONE, 0.30)
+			tw.tween_property(fig, "position", fig.get("home_pos"), 0.32)
+			tw.tween_property(fig, "scale", Vector2.ONE, 0.32)
 	_stepped_out_idx = -1
 
 func _close_popups() -> void:
@@ -373,18 +401,18 @@ func _open_minister_popup(idx: int) -> void:
 	minister_popup.visible = true
 	_refresh_minister_popup()
 
-	# 出班上前拱手奏对动画！
+	# 出班上前至中央红毯近前奏对！
 	if _standing_figs.has(idx):
 		_stepped_out_idx = idx
 		var fig: Control = _standing_figs[idx]
 		if is_instance_valid(fig):
 			var vp := get_viewport_rect().size
 			if vp.x < 100.0: vp = Vector2(1280.0, 720.0)
-			var dst := Vector2(vp.x * 0.28 - fig.size.x * 0.5, vp.y * 0.85 - fig.size.y)
+			var dst := Vector2(vp.x * 0.33 - fig.size.x * 0.5, vp.y * 0.82 - fig.size.y)
 			fig.z_index = 22
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(fig, "position", dst, 0.36)
-			tw.tween_property(fig, "scale", Vector2(1.15, 1.15), 0.36)
+			tw.tween_property(fig, "position", dst, 0.38)
+			tw.tween_property(fig, "scale", Vector2(1.42, 1.42), 0.38)
 			var oname: String = str(GameState.officials[idx]["name"])
 			fig.speak_with_salute("臣%s听候圣裁！" % oname, 2.6)
 
@@ -419,6 +447,31 @@ func _rebuild_standing_ministers() -> void:
 	_standing_figs.clear()
 	_stepped_out_idx = -1
 
+	var vp_size := get_viewport_rect().size
+	if vp_size.x < 100.0:
+		vp_size = Vector2(1280.0, 720.0)
+
+	# 1. 远景后排文武百官仪仗方阵（烘托满朝百官气势）
+	var bg_tex := SongTheme.load_texture("res://assets/portraits_full/bg_official.png")
+	if bg_tex != null:
+		for bs in BG_CROWD_SLOTS:
+			var bh: float = float(bs["h"])
+			var bw: float = bh * 0.64
+			var bfx: float = vp_size.x * float(bs["fx"])
+			var bfy: float = vp_size.y * float(bs["fy"])
+			var tr_bg := TextureRect.new()
+			tr_bg.texture = bg_tex
+			tr_bg.position = Vector2(bfx - bw * 0.5, bfy - bh)
+			tr_bg.size = Vector2(bw, bh)
+			tr_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tr_bg.modulate = Color(0.76, 0.72, 0.66, 0.90)
+			tr_bg.z_index = 1 if bfy < vp_size.y * 0.625 else 2
+			tr_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			stage_layer.add_child(tr_bg)
+
+	# 2. 中景红毯两侧命名文武重臣（可点击出班奏对）
 	var civils: Array[int] = []
 	var mils: Array[int] = []
 	for i in GameState.officials.size():
@@ -432,22 +485,44 @@ func _rebuild_standing_ministers() -> void:
 		else:
 			civils.append(i)
 
-	var vp_size := get_viewport_rect().size
-	if vp_size.x < 100.0:
-		vp_size = Vector2(1280.0, 720.0)
-
 	for ci in mini(civils.size(), LEFT_SLOTS.size()):
-		_spawn_standing_figure(civils[ci], LEFT_SLOTS[ci], vp_size, ci + 1)
+		_spawn_standing_figure(civils[ci], LEFT_SLOTS[ci], vp_size)
 	for mi in mini(mils.size(), RIGHT_SLOTS.size()):
-		_spawn_standing_figure(mils[mi], RIGHT_SLOTS[mi], vp_size, mi + 1)
+		_spawn_standing_figure(mils[mi], RIGHT_SLOTS[mi], vp_size)
 
-func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, depth_z: int) -> void:
+	# 3. 前景御阶两侧侍立蓝衣内侍（太监，持白拂尘，构建电影级前景景深）
+	var e_left_tex := SongTheme.load_texture("res://assets/portraits_full/eunuch_left.png")
+	var e_right_tex := SongTheme.load_texture("res://assets/portraits_full/eunuch_right.png")
+	for es in EUNUCH_SLOTS:
+		var is_l: bool = bool(es["left"])
+		var etex: Texture2D = e_left_tex if is_l else e_right_tex
+		if etex == null:
+			continue
+		var eh: float = float(es["h"])
+		var ew: float = eh * 0.59
+		var efx: float = vp_size.x * float(es["fx"])
+		var efy: float = vp_size.y * float(es["fy"])
+		var er := TextureRect.new()
+		er.texture = etex
+		er.position = Vector2(efx - ew * 0.5, efy - eh)
+		er.size = Vector2(ew, eh)
+		er.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		er.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		er.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var dim_v: float = 1.0 - float(es["dim"])
+		er.modulate = Color(dim_v, dim_v * 0.96, dim_v * 0.90, 0.96)
+		er.z_index = int(es["z"])
+		er.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage_layer.add_child(er)
+
+func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2) -> void:
 	var o: Dictionary = GameState.officials[off_idx]
 	var h: float = float(slot["h"])
 	var w: float = h * 0.667
 	var foot_x: float = vp_size.x * float(slot["fx"])
 	var foot_y: float = vp_size.y * float(slot["fy"])
 	var depth_dim: float = float(slot.get("dim", 0.0))
+	var depth_z: int = int(slot.get("z", 5))
 
 	var fig: Control = _figure_script.new()
 	var home_pos := Vector2(foot_x - w * 0.5, foot_y - h)
