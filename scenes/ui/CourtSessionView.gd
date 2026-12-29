@@ -31,26 +31,25 @@ var deck_content: VBoxContainer
 var selected_official_idx: int = -1
 var session_records: Array[String] = []
 var _decree_used_this_slot: Dictionary = {}
-var _standing_nodes: Dictionary = {} # off_idx -> {holder, tex, home_pos, base_z, phase}
+var _standing_figs: Dictionary = {} # off_idx -> CourtFigureLive2D
 var _stepped_out_idx: int = -1
-var _anim_t: float = 0.0
-var _cur_parallax: Vector2 = Vector2.ZERO
 var _foot_shadow_tex: ImageTexture
+var _figure_script: GDScript
 
-# 真实地板透视站位（foot_x/foot_y 为双脚朝靴落点：紧贴中央红毯两侧青砖地，由远及近，绝不浮空或踩香炉！）
+# 真实地板透视站位（双靴稳踩中央红毯两侧青砖地，全部位于前景朱红龙栏杆之后！）
 const LEFT_SLOTS := [
-	{"fx": 0.375, "fy": 0.680, "h": 215.0},
-	{"fx": 0.330, "fy": 0.728, "h": 248.0},
-	{"fx": 0.282, "fy": 0.778, "h": 284.0},
-	{"fx": 0.232, "fy": 0.830, "h": 318.0},
-	{"fx": 0.178, "fy": 0.882, "h": 352.0},
+	{"fx": 0.375, "fy": 0.665, "h": 205.0, "dim": 0.14},
+	{"fx": 0.330, "fy": 0.710, "h": 235.0, "dim": 0.10},
+	{"fx": 0.282, "fy": 0.756, "h": 266.0, "dim": 0.06},
+	{"fx": 0.232, "fy": 0.802, "h": 298.0, "dim": 0.03},
+	{"fx": 0.178, "fy": 0.848, "h": 328.0, "dim": 0.00},
 ]
 const RIGHT_SLOTS := [
-	{"fx": 0.625, "fy": 0.680, "h": 215.0},
-	{"fx": 0.670, "fy": 0.728, "h": 248.0},
-	{"fx": 0.718, "fy": 0.778, "h": 284.0},
-	{"fx": 0.768, "fy": 0.830, "h": 318.0},
-	{"fx": 0.822, "fy": 0.882, "h": 352.0},
+	{"fx": 0.625, "fy": 0.665, "h": 205.0, "dim": 0.14},
+	{"fx": 0.670, "fy": 0.710, "h": 235.0, "dim": 0.10},
+	{"fx": 0.718, "fy": 0.756, "h": 266.0, "dim": 0.06},
+	{"fx": 0.768, "fy": 0.802, "h": 298.0, "dim": 0.03},
+	{"fx": 0.822, "fy": 0.848, "h": 328.0, "dim": 0.00},
 ]
 
 func _make_soft_shadow_tex() -> ImageTexture:
@@ -72,6 +71,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
 	_foot_shadow_tex = _make_soft_shadow_tex()
+	_figure_script = load("res://scenes/ui/CourtFigureLive2D.gd") as GDScript
 
 	# 1. 全屏垂拱殿稳重静谧背景（不随鼠标晃动）
 	bg_rect = TextureRect.new()
@@ -87,13 +87,13 @@ func _ready() -> void:
 	atmosphere_fx = load("res://scenes/ui/CourtAtmosphereFX.gd").new()
 	add_child(atmosphere_fx)
 
-	# 3. 百官全身像站立舞台层
+	# 3. 百官 2D 假 Live2D 全身像站立舞台层
 	stage_layer = Control.new()
 	stage_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(stage_layer)
 
-	# 4. 顶部极简眉栏（使用 set_anchors_and_offsets_preset 确保 100% 满宽可见）
+	# 4. 顶部极简眉栏
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_bottom = 48
@@ -175,19 +175,6 @@ func _ready() -> void:
 
 	EventBus.time_advanced.connect(func(_y: int, _m: int, _s: int): _decree_used_this_slot.clear())
 	EventBus.state_changed.connect(func(): if visible: refresh())
-
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	_anim_t += delta
-	# 站立百官仅保留极轻柔的自然呼吸起伏（稳立原地，绝不跟随鼠标移动！）
-	for k in _standing_nodes:
-		var item: Dictionary = _standing_nodes[k]
-		var tr_node: TextureRect = item["tex"]
-		if is_instance_valid(tr_node):
-			var ph: float = float(item["phase"])
-			var breath := 1.0 + sin(_anim_t * 1.65 + ph) * 0.008
-			tr_node.scale = Vector2(1.0, breath)
 
 func _add_side_tag(txt: String, is_left: bool) -> void:
 	var p := PanelContainer.new()
@@ -327,6 +314,16 @@ func open_court(tab_idx: int = -1) -> void:
 	visible = true
 	EventBus.sound_requested.emit("drum")
 	refresh()
+	# 开朝百官依次拱手作揖拜见演出！
+	var idx_wave := 0
+	for k in _standing_figs:
+		var fig: Control = _standing_figs[k]
+		if is_instance_valid(fig):
+			if idx_wave == 0:
+				fig.speak_with_salute("臣等恭请圣安！", 2.8)
+			else:
+				fig.play_bow(0.85, float(idx_wave) * 0.08)
+			idx_wave += 1
 	if tab_idx == 1:
 		_toggle_deck_popup("memorial")
 	elif tab_idx == 2:
@@ -335,14 +332,13 @@ func open_court(tab_idx: int = -1) -> void:
 		_toggle_deck_popup("exam")
 
 func _return_stepped_out_minister() -> void:
-	if _stepped_out_idx >= 0 and _standing_nodes.has(_stepped_out_idx):
-		var item: Dictionary = _standing_nodes[_stepped_out_idx]
-		var holder: Control = item["holder"]
-		if is_instance_valid(holder):
-			holder.z_index = int(item["base_z"])
+	if _stepped_out_idx >= 0 and _standing_figs.has(_stepped_out_idx):
+		var fig: Control = _standing_figs[_stepped_out_idx]
+		if is_instance_valid(fig):
+			fig.z_index = int(fig.get("base_z"))
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(holder, "position", item["home_pos"], 0.30)
-			tw.tween_property(holder, "scale", Vector2.ONE, 0.30)
+			tw.tween_property(fig, "position", fig.get("home_pos"), 0.30)
+			tw.tween_property(fig, "scale", Vector2.ONE, 0.30)
 	_stepped_out_idx = -1
 
 func _close_popups() -> void:
@@ -377,19 +373,20 @@ func _open_minister_popup(idx: int) -> void:
 	minister_popup.visible = true
 	_refresh_minister_popup()
 
-	# 出班上前动画：该大臣全身像平滑迈步至红毯中央左侧并微放大奏对！
-	if _standing_nodes.has(idx):
+	# 出班上前拱手奏对动画！
+	if _standing_figs.has(idx):
 		_stepped_out_idx = idx
-		var item: Dictionary = _standing_nodes[idx]
-		var holder: Control = item["holder"]
-		if is_instance_valid(holder):
+		var fig: Control = _standing_figs[idx]
+		if is_instance_valid(fig):
 			var vp := get_viewport_rect().size
 			if vp.x < 100.0: vp = Vector2(1280.0, 720.0)
-			var dst := Vector2(vp.x * 0.28 - holder.size.x * 0.5, vp.y * 0.85 - holder.size.y)
-			holder.z_index = 22
+			var dst := Vector2(vp.x * 0.28 - fig.size.x * 0.5, vp.y * 0.85 - fig.size.y)
+			fig.z_index = 22
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(holder, "position", dst, 0.36)
-			tw.tween_property(holder, "scale", Vector2(1.15, 1.15), 0.36)
+			tw.tween_property(fig, "position", dst, 0.36)
+			tw.tween_property(fig, "scale", Vector2(1.15, 1.15), 0.36)
+			var oname: String = str(GameState.officials[idx]["name"])
+			fig.speak_with_salute("臣%s听候圣裁！" % oname, 2.6)
 
 func refresh() -> void:
 	header_stats_lbl.text = "精力 %d/%d  |  主战 %d%% · 主和 %d%% · 格物 %d%%  |  实银 %d 贯  |  贪腐 %.0f%%" % [
@@ -419,7 +416,7 @@ func _get_official_post_label(oid: String) -> String:
 func _rebuild_standing_ministers() -> void:
 	for ch in stage_layer.get_children():
 		ch.queue_free()
-	_standing_nodes.clear()
+	_standing_figs.clear()
 	_stepped_out_idx = -1
 
 	var civils: Array[int] = []
@@ -447,73 +444,29 @@ func _rebuild_standing_ministers() -> void:
 func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, depth_z: int) -> void:
 	var o: Dictionary = GameState.officials[off_idx]
 	var h: float = float(slot["h"])
-	var w: float = h * 0.667 # 严格匹配 2:3 全身像比例（460x690）
+	var w: float = h * 0.667
 	var foot_x: float = vp_size.x * float(slot["fx"])
 	var foot_y: float = vp_size.y * float(slot["fy"])
+	var depth_dim: float = float(slot.get("dim", 0.0))
 
-	var holder := Control.new()
+	var fig: Control = _figure_script.new()
 	var home_pos := Vector2(foot_x - w * 0.5, foot_y - h)
-	holder.position = home_pos
-	holder.size = Vector2(w, h)
-	holder.pivot_offset = Vector2(w * 0.5, h)
-	holder.z_index = depth_z
-	holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	stage_layer.add_child(holder)
-
-	# 脚底高斯柔化接地投影（绝无生硬黑块）
-	var shadow := TextureRect.new()
-	shadow.texture = _foot_shadow_tex
-	shadow.position = Vector2(w * 0.14, h - 18.0)
-	shadow.size = Vector2(w * 0.72, 26.0)
-	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(shadow)
-
-	# 全身立绘（双脚稳踩青砖地，自然朝向中央红毯）
-	var tex_rect := TextureRect.new()
-	tex_rect.position = Vector2(0, 0)
-	tex_rect.size = Vector2(w, h)
-	tex_rect.pivot_offset = Vector2(w * 0.5, h)
-	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tex_rect.texture = PixelArtFactory.make_fullbody_texture(_portrait_for_official(str(o.get("id", ""))))
-	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(tex_rect)
-
-	# 脚下极简姓名牌
-	var tag := PanelContainer.new()
-	tag.position = Vector2(w * 0.5 - 38.0, h - 4.0)
-	tag.custom_minimum_size = Vector2(76, 22)
-	var tag_bg := Color(0.46, 0.11, 0.10, 0.90) if bool(o.get("corrupt", false)) else Color(0.08, 0.10, 0.14, 0.86)
-	var sb := SongTheme.make_panel_style(tag_bg, SongTheme.COL_GOLD, 1, 5, 6, 1)
-	sb.shadow_size = 2
-	tag.add_theme_stylebox_override("panel", sb)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nl := Label.new()
-	nl.text = str(o["name"])
-	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.add_theme_font_size_override("font_size", 12)
-	nl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
-	tag.add_child(nl)
-	holder.add_child(tag)
-
-	_standing_nodes[off_idx] = {
-		"holder": holder, "tex": tex_rect, "home_pos": home_pos,
-		"base_z": depth_z, "phase": float(off_idx) * 1.25
-	}
-
-	var pick_i: int = off_idx
-	holder.mouse_entered.connect(func():
-		tex_rect.modulate = Color(1.14, 1.12, 1.05, 1.0)
+	fig.position = home_pos
+	fig.set("home_pos", home_pos)
+	fig.set("base_z", depth_z)
+	fig.z_index = depth_z
+	stage_layer.add_child(fig)
+	fig.setup(
+		off_idx,
+		str(o["name"]),
+		bool(o.get("corrupt", false)),
+		PixelArtFactory.make_fullbody_texture(_portrait_for_official(str(o.get("id", "")))),
+		_foot_shadow_tex,
+		w, h, depth_dim,
+		float(off_idx) * 1.37
 	)
-	holder.mouse_exited.connect(func():
-		tex_rect.modulate = Color.WHITE
-	)
-	holder.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			_open_minister_popup(pick_i)
-	)
+	fig.figure_clicked.connect(_open_minister_popup)
+	_standing_figs[off_idx] = fig
 
 func _refresh_minister_popup() -> void:
 	for ch in mp_actions_row.get_children(): ch.queue_free()
@@ -541,6 +494,8 @@ func _refresh_minister_popup() -> void:
 	b_rew.pressed.connect(func():
 		var r := GameState.reward_official(cur_i)
 		if not r.is_empty(): session_records.append("• " + r)
+		if _standing_figs.has(cur_i) and is_instance_valid(_standing_figs[cur_i]):
+			(_standing_figs[cur_i] as Control).speak_with_salute("谢陛下隆恩！", 2.5)
 		refresh()
 	)
 	mp_actions_row.add_child(b_rew)
@@ -551,6 +506,8 @@ func _refresh_minister_popup() -> void:
 	b_rep.pressed.connect(func():
 		var r := GameState.reprimand_official(cur_i)
 		if not r.is_empty(): session_records.append("• " + r)
+		if _standing_figs.has(cur_i) and is_instance_valid(_standing_figs[cur_i]):
+			(_standing_figs[cur_i] as Control).speak_with_salute("微臣惶恐请罪！", 2.5)
 		refresh()
 	)
 	mp_actions_row.add_child(b_rep)
@@ -566,7 +523,6 @@ func _refresh_minister_popup() -> void:
 	)
 	mp_actions_row.add_child(b_aud)
 
-	# 快捷授官按钮
 	for pdef in DomesticSystem.COURT_POSTS:
 		var pid: String = str(pdef["id"])
 		var is_cur: bool = (str(GameState.court_posts.get(pid, "")) == oid)
@@ -576,6 +532,8 @@ func _refresh_minister_popup() -> void:
 		var post_key: String = pid
 		pb.pressed.connect(func():
 			GameState.assign_court_post(post_key, "" if is_cur else oid)
+			if _standing_figs.has(cur_i) and is_instance_valid(_standing_figs[cur_i]):
+				(_standing_figs[cur_i] as Control).speak_with_salute("臣领旨谢恩！", 2.4)
 			refresh()
 		)
 		mp_assign_row.add_child(pb)
