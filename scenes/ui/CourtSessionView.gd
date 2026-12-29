@@ -73,13 +73,9 @@ func _ready() -> void:
 	theme = SongTheme.build_global_theme()
 	_foot_shadow_tex = _make_soft_shadow_tex()
 
-	# 1. 全屏垂拱殿 2.5D 视差背景
+	# 1. 全屏垂拱殿稳重静谧背景（不随鼠标晃动）
 	bg_rect = TextureRect.new()
 	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_rect.offset_left = -44
-	bg_rect.offset_right = 44
-	bg_rect.offset_top = -26
-	bg_rect.offset_bottom = 26
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var tex := SongTheme.load_texture("res://assets/palace_rooms/chuigong.jpg")
@@ -184,28 +180,14 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_anim_t += delta
-	var vp := get_viewport_rect().size
-	if vp.x > 10.0 and vp.y > 10.0:
-		var mp := get_viewport().get_mouse_position()
-		var nx := clampf((mp.x / vp.x) * 2.0 - 1.0, -1.0, 1.0)
-		var ny := clampf((mp.y / vp.y) * 2.0 - 1.0, -1.0, 1.0)
-		var target := Vector2(-nx * 18.0, -ny * 9.0)
-		_cur_parallax = _cur_parallax.lerp(target, minf(1.0, delta * 4.5))
-		bg_rect.position = Vector2(-44.0, -26.0) + _cur_parallax
-		if atmosphere_fx != null and atmosphere_fx.has_method("set_parallax"):
-			atmosphere_fx.set_parallax(_cur_parallax)
-		stage_layer.position = -_cur_parallax * 0.40
-
-	# 站立百官自然呼吸与微弱身姿摇曳（底部双脚稳踩地面）
+	# 站立百官仅保留极轻柔的自然呼吸起伏（稳立原地，绝不跟随鼠标移动！）
 	for k in _standing_nodes:
 		var item: Dictionary = _standing_nodes[k]
 		var tr_node: TextureRect = item["tex"]
 		if is_instance_valid(tr_node):
 			var ph: float = float(item["phase"])
-			var breath := 1.0 + sin(_anim_t * 1.75 + ph) * 0.011
-			var sway := sin(_anim_t * 0.95 + ph * 1.3) * 0.008
+			var breath := 1.0 + sin(_anim_t * 1.65 + ph) * 0.008
 			tr_node.scale = Vector2(1.0, breath)
-			tr_node.rotation = sway
 
 func _add_side_tag(txt: String, is_left: bool) -> void:
 	var p := PanelContainer.new()
