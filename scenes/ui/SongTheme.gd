@@ -18,6 +18,17 @@ const COL_TEXT_SUB     := Color(0.78, 0.76, 0.70, 1.0)
 const COL_TEXT_INK     := Color(0.14, 0.11, 0.09, 1.0)
 
 static var _tex_cache: Dictionary = {}
+static var _song_font: SystemFont = null
+
+static func get_song_font() -> Font:
+	if _song_font == null:
+		_song_font = SystemFont.new()
+		_song_font.font_names = PackedStringArray([
+			"Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong",
+			"SimSun", "FangSong", "KaiTi", "Microsoft YaHei", "PingFang SC"
+		])
+		_song_font.antialiasing = TextServer.FONT_ANTIALIASING_LCD
+	return _song_font
 
 static func load_texture(res_path: String) -> Texture2D:
 	if _tex_cache.has(res_path):
@@ -35,6 +46,23 @@ static func load_texture(res_path: String) -> Texture2D:
 			_tex_cache[res_path] = tex
 			return tex
 	return null
+
+static func make_9slice_style(res_path: String, margin: float = 36.0, pad_x: int = 14, pad_y: int = 10, modulate_col: Color = Color.WHITE) -> StyleBox:
+	var tex := load_texture(res_path)
+	if tex != null:
+		var st := StyleBoxTexture.new()
+		st.texture = tex
+		st.texture_margin_left = margin
+		st.texture_margin_right = margin
+		st.texture_margin_top = margin
+		st.texture_margin_bottom = margin
+		st.content_margin_left = float(pad_x)
+		st.content_margin_right = float(pad_x)
+		st.content_margin_top = float(pad_y)
+		st.content_margin_bottom = float(pad_y)
+		st.modulate_color = modulate_col
+		return st
+	return make_panel_style(COL_INK_BG, COL_GOLD, 2, 8, pad_x, pad_y)
 
 static func make_panel_style(bg: Color, border: Color, bw: int = 2, radius: int = 8, pad_x: int = 12, pad_y: int = 9) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -57,38 +85,48 @@ static func make_panel_style(bg: Color, border: Color, bw: int = 2, radius: int 
 	sb.shadow_offset = Vector2(0, 3)
 	return sb
 
-static func make_lacquer_panel(alpha: float = 0.93) -> StyleBoxFlat:
-	return make_panel_style(Color(0.08, 0.09, 0.12, alpha), COL_GOLD, 2, 8, 12, 9)
+static func make_lacquer_panel(alpha: float = 0.93) -> StyleBox:
+	return make_9slice_style("res://assets/ui/panel_lacquer_9slice.png", 36.0, 14, 10, Color(1.0, 1.0, 1.0, alpha))
 
-static func make_crimson_panel() -> StyleBoxFlat:
-	return make_panel_style(COL_CRIMSON_BG, COL_GOLD_BRIGHT, 2, 10, 14, 10)
+static func make_crimson_panel() -> StyleBox:
+	return make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 36.0, 14, 10, Color.WHITE)
 
-static func make_parchment_panel() -> StyleBoxFlat:
-	return make_panel_style(COL_PARCHMENT_BG, Color(0.56, 0.40, 0.18), 3, 6, 16, 12)
+static func make_parchment_panel() -> StyleBox:
+	return make_9slice_style("res://assets/ui/panel_parchment_9slice.png", 36.0, 18, 13, Color.WHITE)
 
 static func make_celadon_panel() -> StyleBoxFlat:
 	return make_panel_style(COL_CELADON_BG, COL_CELADON, 2, 8, 12, 9)
 
 static func style_button(btn: Button, kind: String = "ink") -> void:
 	var bg_norm := Color(0.14, 0.15, 0.19, 0.94)
-	var bg_hov  := Color(0.22, 0.19, 0.15, 0.98)
-	var bg_prs  := Color(0.32, 0.12, 0.10, 0.98)
-	var bd_norm := Color(0.68, 0.55, 0.26, 0.90)
+	var bg_hov  := Color(0.24, 0.20, 0.14, 0.98)
+	var bg_prs  := Color(0.36, 0.12, 0.10, 0.98)
+	var bd_norm := Color(0.72, 0.58, 0.28, 0.92)
 	var bd_hov  := COL_GOLD_BRIGHT
 	var txt_col := COL_TEXT_LIGHT
 
 	if kind == "crimson":
-		bg_norm = Color(0.46, 0.11, 0.10, 0.96)
-		bg_hov  = Color(0.58, 0.15, 0.13, 1.0)
-		bg_prs  = Color(0.34, 0.07, 0.07, 1.0)
-		bd_norm = COL_GOLD
-		txt_col = COL_GOLD_BRIGHT
+		var st_n := make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 28.0, 12, 7, Color(1.0, 1.0, 1.0, 0.96))
+		var st_h := make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 28.0, 12, 7, Color(1.18, 1.12, 1.05, 1.0))
+		var st_p := make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 28.0, 12, 7, Color(0.84, 0.78, 0.75, 1.0))
+		var st_d := make_panel_style(Color(0.14, 0.12, 0.12, 0.55), Color(0.38, 0.34, 0.30, 0.50), 1, 6, 10, 6)
+		st_d.shadow_size = 0
+		btn.add_theme_stylebox_override("normal", st_n)
+		btn.add_theme_stylebox_override("hover", st_h)
+		btn.add_theme_stylebox_override("pressed", st_p)
+		btn.add_theme_stylebox_override("disabled", st_d)
+		btn.add_theme_stylebox_override("focus", st_h)
+		btn.add_theme_color_override("font_color", COL_GOLD_BRIGHT)
+		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.78))
+		btn.add_theme_color_override("font_pressed_color", COL_GOLD_BRIGHT)
+		btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.54, 0.52, 0.75))
+		return
 	elif kind == "gold":
-		bg_norm = Color(0.58, 0.42, 0.14, 0.96)
-		bg_hov  = Color(0.72, 0.54, 0.18, 1.0)
-		bg_prs  = Color(0.44, 0.31, 0.10, 1.0)
+		bg_norm = Color(0.62, 0.45, 0.15, 0.97)
+		bg_hov  = Color(0.76, 0.57, 0.20, 1.0)
+		bg_prs  = Color(0.46, 0.32, 0.10, 1.0)
 		bd_norm = COL_GOLD_BRIGHT
-		txt_col = Color(0.08, 0.06, 0.04, 1.0)
+		txt_col = Color(0.09, 0.06, 0.04, 1.0)
 	elif kind == "celadon":
 		bg_norm = Color(0.13, 0.27, 0.29, 0.95)
 		bg_hov  = Color(0.18, 0.36, 0.38, 1.0)
@@ -123,7 +161,9 @@ static func style_button(btn: Button, kind: String = "ink") -> void:
 
 static func build_global_theme() -> Theme:
 	var th := Theme.new()
-	th.set_stylebox("panel", "PanelContainer", make_lacquer_panel(0.93))
+	th.default_font = get_song_font()
+	th.default_font_size = 14
+	th.set_stylebox("panel", "PanelContainer", make_lacquer_panel(0.95))
 
 	var b_norm := make_panel_style(Color(0.14, 0.15, 0.19, 0.94), Color(0.68, 0.55, 0.26, 0.88), 2, 6, 10, 6)
 	b_norm.shadow_size = 2

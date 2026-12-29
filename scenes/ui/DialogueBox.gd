@@ -38,29 +38,30 @@ func _ready() -> void:
 	card_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	card_panel.offset_left = 68
 	card_panel.offset_right = -68
-	card_panel.offset_top = -258
-	card_panel.offset_bottom = -20
-	card_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.10, 0.14, 0.95), Color(0.84, 0.68, 0.30), 3, 10))
+	card_panel.offset_top = -246
+	card_panel.offset_bottom = -18
+	card_panel.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.96))
 	add_child(card_panel)
 
 	var main_row := HBoxContainer.new()
 	main_row.add_theme_constant_override("separation", 18)
 	card_panel.add_child(main_row)
 
-	# 左侧：皇帝头像区
+	# 左侧：皇帝高清立绘区
 	var left_col := VBoxContainer.new()
 	left_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	left_portrait_box = PanelContainer.new()
-	left_portrait_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.14, 0.11, 0.09), Color(0.90, 0.74, 0.30), 2, 6))
+	left_portrait_box.add_theme_stylebox_override("panel", SongTheme.make_panel_style(Color(0.14, 0.10, 0.08, 0.85), SongTheme.COL_GOLD, 2, 8, 4, 4))
 	left_portrait = TextureRect.new()
-	left_portrait.custom_minimum_size = Vector2(138, 138)
+	left_portrait.custom_minimum_size = Vector2(168, 168)
+	left_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	left_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	left_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	left_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	left_portrait_box.add_child(left_portrait)
 	left_col.add_child(left_portrait_box)
 	left_name_lbl = Label.new()
 	left_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left_name_lbl.modulate = Color(1.0, 0.90, 0.56)
+	left_name_lbl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	left_col.add_child(left_name_lbl)
 	main_row.add_child(left_col)
 
@@ -72,14 +73,14 @@ func _ready() -> void:
 
 	speaker_badge = Label.new()
 	speaker_badge.add_theme_font_size_override("font_size", 20)
-	speaker_badge.modulate = Color(1.0, 0.90, 0.52)
+	speaker_badge.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	mid_col.add_child(speaker_badge)
 
 	body_label = RichTextLabel.new()
 	body_label.bbcode_enabled = true
 	body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_label.add_theme_font_size_override("normal_font_size", 18)
-	body_label.add_theme_color_override("default_color", Color(0.95, 0.93, 0.87))
+	body_label.add_theme_font_size_override("normal_font_size", 17)
+	body_label.add_theme_color_override("default_color", SongTheme.COL_TEXT_LIGHT)
 	mid_col.add_child(body_label)
 
 	choices_box = VBoxContainer.new()
@@ -89,31 +90,34 @@ func _ready() -> void:
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
 	next_btn = Button.new()
-	next_btn.text = "继续对话 ▶ [Space]"
-	next_btn.custom_minimum_size = Vector2(180, 34)
+	next_btn.text = "继续对话 [Space]"
+	next_btn.custom_minimum_size = Vector2(160, 34)
+	SongTheme.style_button(next_btn, "crimson")
 	next_btn.pressed.connect(_on_next_pressed)
 	btn_row.add_child(next_btn)
 	var close_btn := Button.new()
 	close_btn.text = "告辞 [ESC]"
 	close_btn.custom_minimum_size = Vector2(110, 34)
+	SongTheme.style_button(close_btn, "ink")
 	close_btn.pressed.connect(close_dialogue)
 	btn_row.add_child(close_btn)
 	mid_col.add_child(btn_row)
 
-	# 右侧：受访人物头像区
+	# 右侧：受访人物高清立绘区
 	var right_col := VBoxContainer.new()
 	right_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	right_portrait_box = PanelContainer.new()
-	right_portrait_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.11, 0.13, 0.18), Color(0.84, 0.68, 0.30), 2, 6))
+	right_portrait_box.add_theme_stylebox_override("panel", SongTheme.make_panel_style(Color(0.11, 0.13, 0.16, 0.85), SongTheme.COL_GOLD, 2, 8, 4, 4))
 	right_portrait = TextureRect.new()
-	right_portrait.custom_minimum_size = Vector2(138, 138)
+	right_portrait.custom_minimum_size = Vector2(168, 168)
+	right_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	right_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	right_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	right_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	right_portrait_box.add_child(right_portrait)
 	right_col.add_child(right_portrait_box)
 	right_name_lbl = Label.new()
 	right_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	right_name_lbl.modulate = Color(0.94, 0.90, 0.82)
+	right_name_lbl.add_theme_color_override("font_color", SongTheme.COL_TEXT_LIGHT)
 	right_col.add_child(right_name_lbl)
 	main_row.add_child(right_col)
 

@@ -104,29 +104,36 @@ func _ready() -> void:
 	l_scroll.add_child(civil_list)
 	lvb.add_child(l_scroll)
 
-	# 中栏：丹陛御案（召对大臣详情卡 + 5 大理政分页）
+	# 中栏：上方丹陛大立绘舞台 + 下方 5 大理政御案
 	var center_col := VBoxContainer.new()
 	center_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center_col.add_theme_constant_override("separation", 8)
 	mid.add_child(center_col)
 
-	minister_detail_panel = PanelContainer.new()
-	minister_detail_panel.add_theme_stylebox_override("panel", SongTheme.make_celadon_panel())
-	center_col.add_child(minister_detail_panel)
-	var mhb := HBoxContainer.new()
-	mhb.add_theme_constant_override("separation", 12)
-	minister_detail_panel.add_child(mhb)
+	# 丹陛出班奏对舞台（透明无框大立绘站在大殿中央 + 右侧御前赏罚卡）
+	var stage_row := HBoxContainer.new()
+	stage_row.custom_minimum_size = Vector2(0, 210)
+	stage_row.add_theme_constant_override("separation", 12)
+	center_col.add_child(stage_row)
 
 	m_portrait = TextureRect.new()
-	m_portrait.custom_minimum_size = Vector2(68, 68)
+	m_portrait.custom_minimum_size = Vector2(210, 210)
+	m_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	m_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	m_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mhb.add_child(m_portrait)
+	m_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage_row.add_child(m_portrait)
+
+	minister_detail_panel = PanelContainer.new()
+	minister_detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	minister_detail_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	minister_detail_panel.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.88))
+	stage_row.add_child(minister_detail_panel)
 
 	var m_info := VBoxContainer.new()
-	m_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m_info.add_theme_constant_override("separation", 8)
+	minister_detail_panel.add_child(m_info)
 	m_title_lbl = Label.new()
-	m_title_lbl.add_theme_font_size_override("font_size", 15)
+	m_title_lbl.add_theme_font_size_override("font_size", 17)
 	m_title_lbl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	m_stats_lbl = Label.new()
 	m_stats_lbl.add_theme_font_size_override("font_size", 13)
@@ -136,29 +143,29 @@ func _ready() -> void:
 	m_info.add_child(m_title_lbl)
 	m_info.add_child(m_stats_lbl)
 	m_info.add_child(m_actions_row)
-	mhb.add_child(m_info)
 
 	center_tabs = TabContainer.new()
 	center_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	center_col.add_child(center_tabs)
 
-	debate_box = _add_tab("🏛️ 朝堂大议")
-	memorial_box = _add_tab("🖋️ 连环奏折")
-	posts_box = _add_tab("🎖️ 三省六部")
-	exam_box = _add_tab("🎓 科举殿试")
-	decree_box = _add_tab("⚖️ 六部下旨")
+	debate_box = _add_tab("朝堂大议")
+	memorial_box = _add_tab("连环奏折")
+	posts_box = _add_tab("三省六部")
+	exam_box = _add_tab("科举殿试")
+	decree_box = _add_tab("六部下旨")
 
 	# 右栏：武将西班
 	var right_card := PanelContainer.new()
-	right_card.custom_minimum_size = Vector2(262, 0)
-	right_card.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.88))
+	right_card.custom_minimum_size = Vector2(248, 0)
+	right_card.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.86))
 	mid.add_child(right_card)
 	var rvb := VBoxContainer.new()
 	rvb.add_theme_constant_override("separation", 6)
 	right_card.add_child(rvb)
 	var r_head := Label.new()
-	r_head.text = "⚔️ 西班 · 武将（点选召对/授官）"
-	r_head.add_theme_font_size_override("font_size", 14)
+	r_head.text = "西班 · 武将列席"
+	r_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r_head.add_theme_font_size_override("font_size", 15)
 	r_head.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	rvb.add_child(r_head)
 	rvb.add_child(HSeparator.new())
@@ -193,7 +200,7 @@ func open_court(tab_idx: int = 0) -> void:
 	refresh()
 
 func refresh() -> void:
-	header_stats_lbl.text = "⚡精力:%d/%d | 主战:%d%% 主和:%d%% 格物:%d%% | 实银:%d贯 | 策略:%d | 贪腐:%.0f%%" % [
+	header_stats_lbl.text = "圣躬精力 %d/%d  |  主战 %d%% · 主和 %d%% · 格物 %d%%  |  实银 %d 贯  |  策略 %d  |  贪腐 %.0f%%" % [
 		GameState.emperor_energy, GameState.max_emperor_energy,
 		GameState.war_faction_power, GameState.peace_faction_power, GameState.gewu_faction_power,
 		GameState.silver, GameState.policy_points, GameState.corruption * 100.0
@@ -207,10 +214,12 @@ func refresh() -> void:
 	_rebuild_six_ministries()
 
 func _portrait_for_official(oid: String) -> String:
-	if oid in ["meng", "qin", "wen", "lin", "xie", "liu"]:
+	if oid in ["meng", "qin", "wen", "lu", "jia", "lin", "xie", "liu"]:
 		return oid
 	if oid == "yujie" or oid == "ding":
 		return "meng"
+	if oid == "shi":
+		return "jia"
 	return "wen"
 
 func _get_official_post_label(oid: String) -> String:
@@ -238,14 +247,16 @@ func _rebuild_minister_columns() -> void:
 
 func _make_minister_card(idx: int, o: Dictionary) -> Button:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 64)
+	btn.custom_minimum_size = Vector2(0, 58)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var corrupt_mark: String = " ⚠️" if bool(o.get("corrupt", false)) else ""
+	btn.expand_icon = true
+	btn.icon = PixelArtFactory.make_portrait_texture(_portrait_for_official(str(o.get("id", ""))))
+	var corrupt_mark: String = " [疑]" if bool(o.get("corrupt", false)) else ""
 	var post_lbl := _get_official_post_label(str(o.get("id", "")))
 	var role_txt: String = post_lbl if not post_lbl.is_empty() else str(o["role"])
-	btn.text = "%s · %s%s\n[%s] 政%d 武%d 智%d 忠%d" % [
+	btn.text = "%s · %s%s\n%s  政%d 武%d 忠%d" % [
 		str(o["name"]), role_txt, corrupt_mark, str(o["faction"]),
-		int(o.get("admin", 75)), int(o.get("martial", 65)), int(o.get("intellect", 75)), int(o.get("loyalty", 70))
+		int(o.get("admin", 75)), int(o.get("martial", 65)), int(o.get("loyalty", 70))
 	]
 	SongTheme.style_button(btn, "crimson" if idx == selected_official_idx else "ink")
 	var pick_i: int = idx

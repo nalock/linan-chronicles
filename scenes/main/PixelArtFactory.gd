@@ -46,9 +46,33 @@ static func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color)
 		for x in range(maxi(0, x0), mini(img.get_width(), x0 + w)):
 			img.set_pixel(x, y, col)
 
-static func make_portrait_texture(key: String) -> ImageTexture:
+static func make_portrait_texture(key: String) -> Texture2D:
 	if _portrait_cache.has(key):
 		return _portrait_cache[key]
+
+	var alias_map: Dictionary = {
+		"emperor": "emperor",
+		"incognito": "incognito",
+		"xie": "xie",
+		"meng": "meng",
+		"yujie": "meng",
+		"ding": "meng",
+		"qin": "qin",
+		"wen": "wen",
+		"lu": "lu",
+		"jia": "jia",
+		"shi": "jia",
+		"lin": "lin",
+		"foreign": "lin",
+		"liu": "liu",
+		"su": "liu",
+	}
+	var mapped: String = str(alias_map.get(key, "wen"))
+	var res_path := "res://assets/portraits/%s.png" % mapped
+	var hd_tex: Texture2D = SongTheme.load_texture(res_path)
+	if hd_tex != null:
+		_portrait_cache[key] = hd_tex
+		return hd_tex
 
 	var presets: Dictionary = {
 		"emperor": {"bg": Color(0.32, 0.13, 0.11), "bg2": Color(0.20, 0.08, 0.08), "robe": Color(0.92, 0.72, 0.18), "acc": Color(0.76, 0.16, 0.14), "hat": Color(0.14, 0.12, 0.12), "style": "crown", "beard": true, "female": false},
