@@ -1,14 +1,14 @@
 shader_type canvas_item;
-// 《临安风云》宋代工笔全身像 2D 假 Live2D 分区骨骼微动着色器
-// 按标准全身像解剖 UV 分区驱动：双靴锁地(0.90..1.0) / 袍摆广袖微拂(0.45..0.90) / 胸肩呼吸与作揖(0.26..0.60) / 头部独立微倾点头(0.0..0.26)
+// 《临安风云》宋代工笔全身像 2D 假 Live2D 分区骨骼微动着色器（严格单调 UV，绝无面部重影！）
+// 关键保证：头部/面部区域 (UV.y < 0.30) 作为完整刚体平稳移动与微倾，所有渐变过渡区均位于颈部以下且斜率受限
 
 uniform float u_time = 0.0;
 uniform float u_phase = 0.0;
 uniform float u_bow = 0.0;        // 0..1 拱手作揖/躬身行礼幅度
-uniform float u_nod = 0.0;        // -1..1 点头奏对幅度
+uniform float u_nod = 0.0;        // 0..1 点头奏对幅度
 uniform float u_salute = 0.0;     // 0..1 抬笏/抱拳微举幅度
 uniform float u_hover = 0.0;      // 0..1 鼠标悬停微亮
-uniform float u_depth_dim = 0.0;  // 0..0.25 远处大臣柔和景深暗化
+uniform float u_depth_dim = 0.0;  // 0..0.20 远处大臣柔和景深暗化
 uniform vec4 u_ambient_tint : source_color = vec4(1.0, 0.96, 0.89, 1.0);
 
 void fragment() {
@@ -16,51 +16,42 @@ void fragment() {
 	float t = u_time + u_phase;
 
 	// 1. 脚踝以下严格锁地（绝不漂浮滑步）
-	float ground_mask = 1.0 - smoothstep(0.84, 0.95, uv.y);
+	float ground_mask = 1.0 - smoothstep(0.84, 0.96, uv.y);
 
-	// 2. 胸腔与双肩自然呼吸起伏
-	float chest_mask = smoothstep(0.62, 0.42, uv.y) * smoothstep(0.18, 0.30, uv.y);
-	float breath = sin(t * 1.75);
-	uv.y += breath * 0.0042 * chest_mask;
-	uv.x += (uv.x - 0.5) * (-breath * 0.010) * chest_mask;
-
-	// 3. 广袖与袍摆/披风微风拂动（仅作用于身体外侧与下摆）
-	float edge_mask = smoothstep(0.14, 0.36, abs(uv.x - 0.5));
-	float skirt_mask = smoothstep(0.36, 0.58, uv.y) * ground_mask;
-	float cloth_wave = sin(t * 2.1 + uv.y * 7.5 + uv.x * 3.0) * 0.0055
-	                 + sin(t * 3.4 - uv.y * 11.0) * 0.0022;
+	// 2. 广袖与袍摆/披风微风拂动（仅作用于下半身外缘，完全避开面部与躯干中轴）
+	float edge_mask = smoothstep(0.18, 0.38, abs(uv.x - 0.5));
+	float skirt_mask = smoothstep(0.42, 0.62, uv.y) * ground_mask;
+	float cloth_wave = sin(t * 2.0 + uv.y * 6.5 + uv.x * 2.5) * 0.0045
+	                 + sin(t * 3.1 - uv.y * 9.5) * 0.0018;
 	uv.x += cloth_wave * edge_mask * skirt_mask;
-	uv.y += cos(t * 1.9 + uv.x * 6.0) * 0.0025 * edge_mask * skirt_mask;
 
-	// 4. 抬笏 / 抱拳奏对动作（胸前双臂区域轻微上提）
-	float arm_mask = smoothstep(0.56, 0.42, uv.y) * smoothstep(0.24, 0.36, uv.y) * (1.0 - smoothstep(0.22, 0.38, abs(uv.x - 0.5)));
-	uv.y += u_salute * 0.018 * arm_mask;
+	// 3. 胸肩自然呼吸 + 拱手作揖（宽过渡带 0.34..0.82，严格保证 UV 单调不折叠！）
+	float upper_smooth = 1.0 - smoothstep(0.36, 0.82, uv.y);
+	float breath = sin(t * 1.65) * 0.0032;
+	uv.y -= (breath + u_bow * 0.024 + u_nod * 0.008) * upper_smooth;
+	// 呼吸时双肩极轻微外扩，作揖时极轻微内收
+	float chest_band = smoothstep(0.30, 0.44, uv.y) * (1.0 - smoothstep(0.54, 0.70, uv.y));
+	uv.x += (uv.x - 0.5) * (-breath * 1.8 + u_bow * 0.014) * chest_band;
 
-	// 5. 拱手作揖 / 躬身行礼（腰部以上前倾下压 + 轻微内收）
-	float upper_mask = 1.0 - smoothstep(0.46, 0.66, uv.y);
-	uv.y -= u_bow * 0.042 * upper_mask;
-	uv.x += (uv.x - 0.5) * (u_bow * 0.025) * upper_mask;
+	// 4. 抬笏/抱拳微举（仅平滑作用于胸前手部小幅抬升，斜率极缓绝无重影）
+	float arm_band = smoothstep(0.34, 0.44, uv.y) * (1.0 - smoothstep(0.50, 0.62, uv.y)) * (1.0 - smoothstep(0.18, 0.34, abs(uv.x - 0.5)));
+	uv.y += u_salute * 0.010 * arm_band;
 
-	// 6. 头部独立微倾 + 点头奏对（围绕颈部枢轴 (0.5, 0.27) 柔顺旋转）
-	float head_mask = 1.0 - smoothstep(0.21, 0.29, uv.y);
-	float idle_tilt = sin(t * 0.85) * 0.024 + sin(t * 0.43 + 1.1) * 0.012;
-	float total_rot = idle_tilt + u_bow * 0.045;
-	vec2 pivot = vec2(0.5, 0.27);
+	// 5. 上半身整体极轻柔微倾（围绕腰际枢轴 (0.5, 0.62) 刚性微旋，面部完全不畸变、无重影！）
+	float sway_rot = sin(t * 0.82) * 0.010 + u_bow * 0.018;
+	float upper_rot_mask = 1.0 - smoothstep(0.38, 0.74, uv.y);
+	vec2 pivot = vec2(0.5, 0.62);
 	vec2 rel = uv - pivot;
-	float cs = cos(total_rot);
-	float sn = sin(total_rot);
-	vec2 rot_uv = pivot + vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
-	uv = mix(uv, rot_uv, head_mask);
-	uv.y -= (u_nod * 0.016 + sin(t * 1.75) * 0.0025) * head_mask;
+	float cs = cos(sway_rot * upper_rot_mask);
+	float sn = sin(sway_rot * upper_rot_mask);
+	uv = pivot + vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
 
-	// 防止越界采样出现边缘拖影
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
 		COLOR = vec4(0.0);
 	} else {
 		vec4 col = texture(TEXTURE, uv);
-		// 垂拱殿暖金环境光融合 + 纵深景深暗化 + 右窗柔光勾边 + 悬停微亮
-		float rim = smoothstep(0.55, 0.82, uv.x) * (1.0 - u_depth_dim * 2.0) * 0.07;
-		vec3 lit = col.rgb * u_ambient_tint.rgb * (1.0 - u_depth_dim) + vec3(1.0, 0.90, 0.65) * (rim + u_hover * 0.11);
+		float rim = smoothstep(0.56, 0.84, uv.x) * (1.0 - u_depth_dim * 2.0) * 0.06;
+		vec3 lit = col.rgb * u_ambient_tint.rgb * (1.0 - u_depth_dim) + vec3(1.0, 0.90, 0.65) * (rim + u_hover * 0.10);
 		COLOR = vec4(lit, col.a) * COLOR;
 	}
 }
