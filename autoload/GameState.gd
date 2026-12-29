@@ -60,22 +60,26 @@ var eurekas: Dictionary = {}
 var science_points: int = 65
 var policy_points: int = 45
 
-# 朝堂派系、早朝议题、奏折与皇城司监控
-var war_faction_power: int = 52   # 主战派（孟珙/余玠/陆秀夫）
-var peace_faction_power: int = 48 # 主和权臣派（贾似道/史弥远旧党）
+# 圣躬精力与内政 2.0 状态
+var emperor_energy: int = 10
+var max_emperor_energy: int = 10
+var inflation_rate: float = 0.0
+var monopolies: Dictionary = {"salt": true, "iron": true, "tea": false}
+var court_posts: Dictionary = {}
+var provinces: Dictionary = {}
+var exam_candidates: Array[Dictionary] = []
+var last_exam_turn: int = 0
+var active_chains: Array[Dictionary] = []
+var completed_chain_ids: Array[String] = []
+
+# 朝堂三派（主战/主和/格物 合计100%）、早朝议题、奏折与皇城司监控
+var war_faction_power: int = 42   # 主战派（孟珙/余玠/陆秀夫/文天祥）
+var peace_faction_power: int = 38 # 主和权臣派（贾似道/史嵩之/丁大全）
+var gewu_faction_power: int = 20  # 格物革新派（秦九韶等）
 var morning_debate_done: bool = false
 var current_debate: Dictionary = {}
 var memorials: Array[Dictionary] = []
-var officials: Array[Dictionary] = [
-	{"id": "meng", "name": "孟珙", "role": "京湖制置使", "faction": "主战派", "loyalty": 94, "corrupt": false, "assigned": ""},
-	{"id": "yujie", "name": "余玠", "role": "四川制置使", "faction": "主战派", "loyalty": 90, "corrupt": false, "assigned": ""},
-	{"id": "qin", "name": "秦九韶", "role": "天工格物大宗师", "faction": "格物派", "loyalty": 88, "corrupt": false, "assigned": ""},
-	{"id": "lu", "name": "陆秀夫", "role": "中书舍人", "faction": "主战派", "loyalty": 92, "corrupt": false, "assigned": ""},
-	{"id": "wen", "name": "文天祥", "role": "太学待诏", "faction": "主战派", "loyalty": 96, "corrupt": false, "assigned": ""},
-	{"id": "jia", "name": "贾似道", "role": "权知临安府", "faction": "主和派", "loyalty": 54, "corrupt": true, "assigned": ""},
-	{"id": "shi", "name": "史嵩之", "role": "参知政事", "faction": "主和派", "loyalty": 58, "corrupt": true, "assigned": ""},
-	{"id": "ding", "name": "丁大全", "role": "转运副使", "faction": "主和派", "loyalty": 46, "corrupt": true, "assigned": ""},
-]
+var officials: Array[Dictionary] = []
 
 # 后宫六院 + 战后俘获异域妃嫔
 var harem: Dictionary = {
@@ -117,8 +121,26 @@ var battle_victory_shown: bool = false
 
 func _ready() -> void:
 	_load_game_data()
+	_init_domestic_defaults()
 	_generate_monthly_memorials()
 	_generate_morning_debate()
+
+func _init_domestic_defaults() -> void:
+	officials = DomesticSystem.make_initial_officials()
+	court_posts = DomesticSystem.make_initial_court_posts()
+	provinces = DomesticSystem.make_initial_provinces()
+	monopolies = {"salt": true, "iron": true, "tea": false}
+	emperor_energy = 10
+	max_emperor_energy = 10
+	inflation_rate = 0.0
+	war_faction_power = 42
+	peace_faction_power = 38
+	gewu_faction_power = 20
+	exam_candidates.clear()
+	last_exam_turn = 0
+	active_chains.clear()
+	completed_chain_ids.clear()
+	_try_spawn_memorial_chain()
 
 func _load_game_data() -> void:
 	var path := "res://data/game_data.json"
@@ -154,6 +176,7 @@ func advance_time() -> void:
 			for h in heirs:
 				h["age"] = int(h["age"]) + 1
 		_process_monthly_economy()
+		_process_domestic_monthly()
 		_process_northern_recovery()
 		_process_heirs_monthly()
 		_generate_monthly_memorials()
@@ -648,6 +671,11 @@ func save_game(slot: int) -> bool:
 	var payload := {
 		"year": year, "month": month, "time_slot": time_slot, "era": era, "turn_count": turn_count,
 		"emperor_name": emperor_name, "is_incognito": is_incognito, "current_capital": current_capital,
+		"emperor_energy": emperor_energy, "max_emperor_energy": max_emperor_energy,
+		"inflation_rate": inflation_rate, "monopolies": monopolies,
+		"court_posts": court_posts, "provinces": provinces,
+		"exam_candidates": exam_candidates, "last_exam_turn": last_exam_turn,
+		"active_chains": active_chains, "completed_chain_ids": completed_chain_ids,
 		"stats": stats, "silver": silver, "huizi_credit": huizi_credit, "tax_rate": tax_rate,
 		"corruption": corruption, "city_prosperity": city_prosperity, "city_focus": city_focus,
 		"resources": resources, "palace_levels": palace_levels,
@@ -655,7 +683,7 @@ func save_game(slot: int) -> bool:
 		"northern_cities": northern_cities,
 		"unlocked_techs": unlocked_techs, "unlocked_policies": unlocked_policies, "eurekas": eurekas,
 		"science_points": science_points, "policy_points": policy_points,
-		"war_faction_power": war_faction_power, "peace_faction_power": peace_faction_power,
+		"war_faction_power": war_faction_power, "peace_faction_power": peace_faction_power, "gewu_faction_power": gewu_faction_power,
 		"officials": officials, "harem": harem, "heirs": heirs, "diplomacy": diplomacy,
 		"city_owners": city_owners, "world_units_snapshot": world_units_snapshot,
 		"captured_capitals": captured_capitals,
@@ -686,6 +714,19 @@ func load_game(slot: int) -> bool:
 	emperor_name = str(d.get("emperor_name", "赵昀"))
 	is_incognito = bool(d.get("is_incognito", false))
 	current_capital = str(d.get("current_capital", "临安"))
+	emperor_energy = int(d.get("emperor_energy", 10))
+	max_emperor_energy = int(d.get("max_emperor_energy", 10))
+	inflation_rate = float(d.get("inflation_rate", 0.0))
+	monopolies = d.get("monopolies", {"salt": true, "iron": true, "tea": false})
+	court_posts = d.get("court_posts", DomesticSystem.make_initial_court_posts())
+	provinces = d.get("provinces", DomesticSystem.make_initial_provinces())
+	exam_candidates.clear()
+	for ec in d.get("exam_candidates", []): exam_candidates.append(ec)
+	last_exam_turn = int(d.get("last_exam_turn", 0))
+	active_chains.clear()
+	for ch in d.get("active_chains", []): active_chains.append(ch)
+	completed_chain_ids.clear()
+	for cid in d.get("completed_chain_ids", []): completed_chain_ids.append(str(cid))
 	stats = d.get("stats", stats)
 	silver = int(d.get("silver", 1800))
 	huizi_credit = int(d.get("huizi_credit", 78))
@@ -705,10 +746,13 @@ func load_game(slot: int) -> bool:
 	eurekas = d.get("eurekas", {})
 	science_points = int(d.get("science_points", 65))
 	policy_points = int(d.get("policy_points", 45))
-	war_faction_power = int(d.get("war_faction_power", 52))
-	peace_faction_power = int(d.get("peace_faction_power", 48))
+	war_faction_power = int(d.get("war_faction_power", 42))
+	peace_faction_power = int(d.get("peace_faction_power", 38))
+	gewu_faction_power = int(d.get("gewu_faction_power", 20))
 	officials.clear()
 	for o in d.get("officials", []): officials.append(o)
+	if officials.is_empty():
+		officials = DomesticSystem.make_initial_officials()
 	harem = d.get("harem", harem)
 	heirs.clear()
 	for h in d.get("heirs", []): heirs.append(h)
@@ -770,19 +814,8 @@ func reset_new_game() -> void:
 	eurekas.clear()
 	science_points = 65
 	policy_points = 45
-	war_faction_power = 52
-	peace_faction_power = 48
 	morning_debate_done = false
-	officials = [
-		{"id": "meng", "name": "孟珙", "role": "京湖制置使", "faction": "主战派", "side": "military", "ability": 95, "loyalty": 94, "corrupt": false, "assigned": ""},
-		{"id": "yujie", "name": "余玠", "role": "四川制置使", "faction": "主战派", "side": "military", "ability": 91, "loyalty": 90, "corrupt": false, "assigned": ""},
-		{"id": "qin", "name": "秦九韶", "role": "天工格物大宗师", "faction": "格物派", "side": "civil", "ability": 94, "loyalty": 88, "corrupt": false, "assigned": ""},
-		{"id": "lu", "name": "陆秀夫", "role": "中书舍人", "faction": "主战派", "side": "civil", "ability": 89, "loyalty": 92, "corrupt": false, "assigned": ""},
-		{"id": "wen", "name": "文天祥", "role": "太学待诏", "faction": "主战派", "side": "civil", "ability": 93, "loyalty": 96, "corrupt": false, "assigned": ""},
-		{"id": "jia", "name": "贾似道", "role": "权知临安府", "faction": "主和派", "side": "civil", "ability": 74, "loyalty": 54, "corrupt": true, "assigned": ""},
-		{"id": "shi", "name": "史嵩之", "role": "参知政事", "faction": "主和派", "side": "civil", "ability": 78, "loyalty": 58, "corrupt": true, "assigned": ""},
-		{"id": "ding", "name": "丁大全", "role": "殿前司都虞候", "faction": "主和派", "side": "military", "ability": 64, "loyalty": 46, "corrupt": true, "assigned": ""},
-	]
+	_init_domestic_defaults()
 	city_owners.clear()
 	world_units_snapshot.clear()
 	captured_capitals.clear()
@@ -791,6 +824,414 @@ func reset_new_game() -> void:
 	_generate_morning_debate()
 	EventBus.time_advanced.emit(year, month, time_slot)
 	EventBus.state_changed.emit()
+
+# ============================================================================
+# 内政 2.0：圣躬精力、三省六部、科举殿试、三派党争连环奏折、6 大州府建设与专卖
+# ============================================================================
+func spend_energy(cost: int) -> bool:
+	if cost <= 0:
+		return true
+	if emperor_energy < cost:
+		EventBus.toast_message.emit("⚡ 圣躬精力不足（需 %d 点，当前 %d/%d）！可往福宁殿安歇或推进至下月恢复。" % [cost, emperor_energy, max_emperor_energy])
+		return false
+	emperor_energy -= cost
+	return true
+
+func recover_energy(amount: int) -> void:
+	emperor_energy = mini(max_emperor_energy, emperor_energy + amount)
+	EventBus.state_changed.emit()
+
+func get_official_by_id(oid: String) -> Dictionary:
+	for o in officials:
+		if str(o.get("id", "")) == oid:
+			return o
+	return {}
+
+func get_post_stat(post_id: String) -> int:
+	var oid: String = str(court_posts.get(post_id, ""))
+	if oid.is_empty():
+		return 0
+	var o: Dictionary = get_official_by_id(oid)
+	if o.is_empty():
+		return 0
+	var pdef: Dictionary = DomesticSystem.get_post_def(post_id)
+	var skey: String = str(pdef.get("stat", "admin"))
+	return int(o.get(skey, int(o.get("ability", 70))))
+
+func adjust_factions(d_war: int, d_peace: int, d_gewu: int) -> void:
+	var w := maxi(5, war_faction_power + d_war)
+	var p := maxi(5, peace_faction_power + d_peace)
+	var g := maxi(5, gewu_faction_power + d_gewu)
+	var total := w + p + g
+	war_faction_power = int(round(float(w) * 100.0 / float(total)))
+	peace_faction_power = int(round(float(p) * 100.0 / float(total)))
+	gewu_faction_power = maxi(5, 100 - war_faction_power - peace_faction_power)
+
+func get_faction_crisis() -> String:
+	if peace_faction_power >= 65:
+		return "⚠️ 党争危机【权相专政】：主和派独大，每月贪腐加剧且策略产出减损！"
+	if war_faction_power >= 65:
+		return "⚠️ 党争危机【穷兵黩武】：主战派过盛，军费攀升且会子信用承压！"
+	if gewu_faction_power >= 65:
+		return "⚠️ 党争危机【清流非议】：格物派激进引发旧臣抵制，皇威与民心微降！"
+	return ""
+
+func assign_court_post(post_id: String, official_id: String) -> void:
+	if not court_posts.has(post_id):
+		return
+	# 若该大臣原任其他京官，先卸任
+	if not official_id.is_empty():
+		for pid in court_posts:
+			if str(court_posts[pid]) == official_id:
+				court_posts[pid] = ""
+	court_posts[post_id] = official_id
+	var pdef: Dictionary = DomesticSystem.get_post_def(post_id)
+	if official_id.is_empty():
+		EventBus.toast_message.emit("已暂悬【%s】官缺。" % str(pdef.get("title", post_id)))
+	else:
+		var o: Dictionary = get_official_by_id(official_id)
+		var fac: String = str(o.get("faction", ""))
+		if fac == "主战派": adjust_factions(4, -2, -2)
+		elif fac == "主和派": adjust_factions(-2, 4, -2)
+		elif fac == "格物派": adjust_factions(-2, -2, 4)
+		EventBus.sound_requested.emit("fanfare")
+		EventBus.toast_message.emit("🎖️ 钦命【%s】出任【%s】！" % [str(o.get("name", "")), str(pdef.get("title", post_id))])
+	EventBus.state_changed.emit()
+
+func hold_imperial_exam(is_special: bool) -> bool:
+	var cost_silver := 220 if is_special else 120
+	var cost_energy := 2 if is_special else 1
+	if not is_special and (turn_count - last_exam_turn) < 6 and last_exam_turn > 0:
+		EventBus.toast_message.emit("常科每半年方开一科，可改行【特开恩科】提前延揽英才！")
+		return false
+	if silver < cost_silver:
+		EventBus.toast_message.emit("实银不足 %d 贯，无法举行殿试！" % cost_silver)
+		return false
+	if not spend_energy(cost_energy):
+		return false
+	silver -= cost_silver
+	last_exam_turn = turn_count
+	var hr_stat := get_post_stat("minister_hr")
+	var rites_stat := get_post_stat("minister_rites")
+	exam_candidates = DomesticSystem.generate_exam_candidates(turn_count * 17 + month * 3 + silver, hr_stat + (rites_stat >> 1))
+	EventBus.sound_requested.emit("fanfare")
+	EventBus.toast_message.emit("🎓 垂拱殿亲策殿试已开！4 位新科进士候旨点选！")
+	EventBus.state_changed.emit()
+	return true
+
+func admit_exam_candidate(idx: int) -> bool:
+	if idx < 0 or idx >= exam_candidates.size():
+		return false
+	var cand: Dictionary = exam_candidates[idx]
+	officials.append(cand.duplicate(true))
+	exam_candidates.remove_at(idx)
+	stats["prestige"] = mini(100, int(stats["prestige"]) + 2)
+	EventBus.sound_requested.emit("coin")
+	EventBus.toast_message.emit("📜 御笔钦点【%s】（%s · %s）授官入仕！" % [str(cand["name"]), str(cand["faction"]), str(cand["trait"])])
+	EventBus.state_changed.emit()
+	return true
+
+func _try_spawn_memorial_chain() -> void:
+	if active_chains.size() >= 2:
+		return
+	var templates: Array[Dictionary] = DomesticSystem.get_chain_templates()
+	for tpl in templates:
+		var cid: String = str(tpl["id"])
+		if cid in completed_chain_ids:
+			continue
+		var already := false
+		for ac in active_chains:
+			if str(ac["id"]) == cid:
+				already = true
+				break
+		if not already:
+			active_chains.append({"id": cid, "stage": 1})
+			return
+
+func resolve_chain_choice(chain_idx: int, choice_idx: int) -> String:
+	if chain_idx < 0 or chain_idx >= active_chains.size():
+		return ""
+	var ac: Dictionary = active_chains[chain_idx]
+	var cid: String = str(ac["id"])
+	var cur_stage: int = int(ac["stage"])
+	var tpl: Dictionary = {}
+	for t in DomesticSystem.get_chain_templates():
+		if str(t["id"]) == cid:
+			tpl = t
+			break
+	if tpl.is_empty():
+		return ""
+	var st_def: Dictionary = {}
+	for st in tpl["stages"]:
+		if int(st["stage"]) == cur_stage:
+			st_def = st
+			break
+	if st_def.is_empty():
+		return ""
+	var choices: Array = st_def["choices"]
+	if choice_idx < 0 or choice_idx >= choices.size():
+		return ""
+	var ch: Dictionary = choices[choice_idx]
+	var e_cost: int = int(ch.get("energy", 0))
+	if e_cost > 0 and not spend_energy(e_cost):
+		return ""
+
+	var eff: String = str(ch.get("effect", ""))
+	match eff:
+		"investigate_rice":
+			stats["prestige"] = mini(100, int(stats["prestige"]) + 2)
+		"stabilize_rice":
+			resources["food"] = maxi(0, int(resources["food"]) - 180)
+			stats["benevolence"] = mini(100, int(stats["benevolence"]) + 5)
+		"purge_rice":
+			silver += 420
+			resources["food"] = int(resources["food"]) + 300
+			corruption = maxf(0.02, corruption - 0.06)
+			adjust_factions(5, -8, 3)
+		"compromise_rice":
+			silver += 200
+			adjust_factions(-3, 5, -2)
+		"investigate_port":
+			stats["admin"] = mini(100, int(stats["admin"]) + 2)
+		"ease_port":
+			city_prosperity = minf(100.0, city_prosperity + 4.0)
+			silver = maxi(0, silver - 80)
+		"reform_port":
+			silver += 360
+			resources["timber"] = int(resources["timber"]) + 80
+			adjust_factions(0, -5, 5)
+		"punish_port":
+			silver += 240
+			corruption = maxf(0.02, corruption - 0.04)
+			stats["prestige"] = mini(100, int(stats["prestige"]) + 5)
+		"debate_gewu":
+			science_points += 15
+		"delay_gewu":
+			policy_points += 15
+			adjust_factions(2, 4, -6)
+		"pass_gewu":
+			silver = maxi(0, silver - 150)
+			science_points += 55
+			adjust_factions(-2, -8, 10)
+		"middle_gewu":
+			science_points += 25
+			policy_points += 15
+		"trace_huizi":
+			stats["prestige"] = mini(100, int(stats["prestige"]) + 2)
+		"bailout_huizi":
+			silver = maxi(0, silver - 250)
+			huizi_credit = mini(100, huizi_credit + 10)
+		"new_huizi":
+			silver = maxi(0, silver - 180)
+			huizi_credit = mini(100, huizi_credit + 18)
+			science_points += 20
+		"old_huizi":
+			huizi_credit = mini(100, huizi_credit + 6)
+			stats["prestige"] = mini(100, int(stats["prestige"]) + 3)
+
+	var nxt: int = int(ch.get("next", 0))
+	if nxt > 0:
+		ac["stage"] = nxt
+	else:
+		active_chains.remove_at(chain_idx)
+		if not completed_chain_ids.has(cid):
+			completed_chain_ids.append(cid)
+
+	var log_msg: String = str(ch.get("log", "圣裁已行。"))
+	EventBus.sound_requested.emit("drum")
+	EventBus.toast_message.emit("📜 " + log_msg)
+	EventBus.state_changed.emit()
+	return log_msg
+
+func assign_province_governor(prov_id: String, official_id: String) -> void:
+	if not provinces.has(prov_id):
+		return
+	var p: Dictionary = provinces[prov_id]
+	p["governor_id"] = official_id
+	var oname := "暂缺" if official_id.is_empty() else str(get_official_by_id(official_id).get("name", ""))
+	EventBus.sound_requested.emit("click")
+	EventBus.toast_message.emit("🏛️ 已命【%s】出任【%s】知府！" % [oname, str(p["name"])])
+	EventBus.state_changed.emit()
+
+func start_province_build(prov_id: String, bld_key: String) -> bool:
+	if not provinces.has(prov_id) or not DomesticSystem.BUILDING_DEFS.has(bld_key):
+		return false
+	var p: Dictionary = provinces[prov_id]
+	var cur_lv: int = int(p["buildings"].get(bld_key, 1))
+	if cur_lv >= 5:
+		EventBus.toast_message.emit("该州府设施已达 5 级巅峰！")
+		return false
+	var bdef: Dictionary = DomesticSystem.BUILDING_DEFS[bld_key]
+	var cost_s: int = int(bdef["cost"]) + (cur_lv - 1) * 70
+	var cost_t: int = int(bdef["timber"]) + (cur_lv - 1) * 10
+	if silver < cost_s or int(resources["timber"]) < cost_t:
+		EventBus.toast_message.emit("实银（需 %d）或珍木（需 %d）不足！" % [cost_s, cost_t])
+		return false
+	if not spend_energy(1):
+		return false
+	silver -= cost_s
+	resources["timber"] = int(resources["timber"]) - cost_t
+	p["project"] = {"key": bld_key, "name": str(bdef["name"]), "progress": 25.0}
+	EventBus.sound_requested.emit("coin")
+	EventBus.toast_message.emit("🏗️ 已敕令【%s】兴建【%s Lv.%d】（知府与工部按月自动督建）！" % [str(p["name"]), str(bdef["name"]), cur_lv + 1])
+	EventBus.state_changed.emit()
+	return true
+
+func relieve_province_disaster(prov_id: String) -> bool:
+	if not provinces.has(prov_id):
+		return false
+	var p: Dictionary = provinces[prov_id]
+	if str(p.get("disaster", "")).is_empty():
+		return false
+	if silver < 160 or int(resources["food"]) < 140:
+		EventBus.toast_message.emit("赈灾需实银 160 贯与粮草 140！")
+		return false
+	if not spend_energy(1):
+		return false
+	silver -= 160
+	resources["food"] = int(resources["food"]) - 140
+	var dis_name: String = str(p["disaster"])
+	p["disaster"] = ""
+	p["order"] = mini(100, int(p["order"]) + 16)
+	stats["benevolence"] = mini(100, int(stats["benevolence"]) + 4)
+	EventBus.sound_requested.emit("fanfare")
+	EventBus.toast_message.emit("🌾 已开仓平息【%s】之【%s】，百姓感恩戴德，民心 +16！" % [str(p["name"]), dis_name])
+	EventBus.state_changed.emit()
+	return true
+
+func toggle_monopoly(key: String) -> void:
+	if not monopolies.has(key):
+		return
+	monopolies[key] = not bool(monopolies[key])
+	var mdef: Dictionary = DomesticSystem.MONOPOLY_DEFS.get(key, {})
+	var mode_str := "官营专卖" if bool(monopolies[key]) else "通商惠民"
+	EventBus.sound_requested.emit("click")
+	EventBus.toast_message.emit("⚖️ 【%s】已调整为：%s" % [str(mdef.get("name", key)), mode_str])
+	EventBus.state_changed.emit()
+
+func _process_domestic_monthly() -> void:
+	# 1. 恢复本月圣躬精力（受龙体健康加成）
+	max_emperor_energy = 9 + int(float(stats["health"]) / 34.0)
+	emperor_energy = max_emperor_energy
+
+	# 2. 三省六部京官月度自动加成
+	var chan_stat := get_post_stat("chancellor")
+	var hr_stat := get_post_stat("minister_hr")
+	var hubu_stat := get_post_stat("minister_hubu")
+	var rites_stat := get_post_stat("minister_rites")
+	var bing_stat := get_post_stat("minister_bingbu")
+	var xing_stat := get_post_stat("minister_xingbu")
+	var gong_stat := get_post_stat("minister_gongbu")
+
+	policy_points += int(float(chan_stat) * 0.16)
+	science_points += int(float(rites_stat) * 0.14)
+	silver += int(float(hubu_stat) * 1.4)
+	resources["iron"] = int(resources["iron"]) + int(float(bing_stat) * 0.18)
+	resources["gunpowder"] = int(resources["gunpowder"]) + int(float(bing_stat) * 0.12)
+	if xing_stat >= 70:
+		corruption = maxf(0.02, corruption - 0.008)
+	if hr_stat >= 70:
+		for o in officials:
+			o["loyalty"] = mini(100, int(o.get("loyalty", 70)) + 1)
+
+	# 3. 盐铁茶专卖月度结算
+	if bool(monopolies.get("salt", true)):
+		silver += 140
+	else:
+		silver += 60
+	if bool(monopolies.get("iron", true)):
+		resources["iron"] = int(resources["iron"]) + 35
+		resources["gunpowder"] = int(resources["gunpowder"]) + 15
+		silver += 50
+	else:
+		city_prosperity = minf(100.0, city_prosperity + 0.6)
+		resources["iron"] = int(resources["iron"]) + 15
+	if bool(monopolies.get("tea", false)):
+		resources["horses"] = int(resources["horses"]) + 14
+		silver += 90
+	else:
+		huizi_credit = mini(100, huizi_credit + 1)
+		silver += 45
+
+	# 4. 会子通胀与党争危机判定
+	if huizi_credit < 45:
+		inflation_rate = clampf((45.0 - float(huizi_credit)) * 0.009, 0.0, 0.35)
+		var inf_cost := int(float(maxi(100, last_monthly_report.get("upkeep", 200))) * inflation_rate)
+		silver -= inf_cost
+	else:
+		inflation_rate = 0.0
+
+	var crisis := get_faction_crisis()
+	if not crisis.is_empty():
+		if peace_faction_power >= 65:
+			corruption = minf(0.45, corruption + 0.015)
+		elif war_faction_power >= 65:
+			huizi_credit = maxi(10, huizi_credit - 2)
+		elif gewu_faction_power >= 65:
+			stats["prestige"] = maxi(10, int(stats["prestige"]) - 2)
+
+	# 5. 6 大核心州府产出、自动化建设推进与随机天灾
+	var prov_silver := 0
+	var prov_food := 0
+	var prov_iron := 0
+	var prov_coal := 0
+	var prov_gun := 0
+	var prov_sci := 0
+	var prov_pol := 0
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = turn_count * 997 + month * 31
+	for pid in provinces:
+		var p: Dictionary = provinces[pid]
+		var blds: Dictionary = p["buildings"]
+		var gov_id: String = str(p.get("governor_id", ""))
+		var gov_admin: int = 40
+		if not gov_id.is_empty():
+			var go: Dictionary = get_official_by_id(gov_id)
+			gov_admin = int(go.get("admin", 75))
+		var eff_mult: float = 0.8 + float(gov_admin) * 0.004
+		var has_dis: bool = not str(p.get("disaster", "")).is_empty()
+		if has_dis:
+			eff_mult *= 0.55
+			p["order"] = maxi(15, int(p["order"]) - 5)
+		else:
+			var ord_delta: int = (1 if not bool(monopolies.get("salt", true)) else -1) + (1 if int(blds.get("wall", 1)) >= 3 else 0)
+			p["order"] = clampi(int(p["order"]) + ord_delta, 20, 100)
+			if rng.randf() < 0.055 and int(blds.get("wall", 1)) < 4:
+				var d_name: String = DomesticSystem.DISASTER_TYPES[rng.randi_range(0, DomesticSystem.DISASTER_TYPES.size() - 1)]
+				p["disaster"] = d_name
+				EventBus.toast_message.emit("⚠️ 急报：【%s】突发【%s】，请速赴户部州府面板开仓赈灾！" % [str(p["name"]), d_name])
+
+		prov_food += int(float(int(blds.get("farm", 1)) * 45) * eff_mult)
+		prov_silver += int(float(int(blds.get("market", 1)) * 55) * eff_mult)
+		prov_iron += int(float(int(blds.get("workshop", 1)) * 18) * eff_mult)
+		prov_coal += int(float(int(blds.get("workshop", 1)) * 12) * eff_mult)
+		prov_gun += int(float(int(blds.get("workshop", 1)) * 10) * eff_mult)
+		prov_sci += int(float(int(blds.get("academy", 1)) * 10) * eff_mult)
+		prov_pol += int(float(int(blds.get("academy", 1)) * 6) * eff_mult)
+
+		# 推进自动建设工程
+		var proj: Dictionary = p.get("project", {})
+		if not proj.is_empty():
+			var spd: float = 28.0 + float(gov_admin) * 0.25 + float(gong_stat) * 0.22
+			var np: float = float(proj.get("progress", 0.0)) + spd
+			if np >= 100.0:
+				var bk: String = str(proj["key"])
+				blds[bk] = mini(5, int(blds.get(bk, 1)) + 1)
+				EventBus.toast_message.emit("🏗️ 捷报：【%s】之【%s】已竣工升至 Lv.%d！" % [str(p["name"]), str(proj["name"]), int(blds[bk])])
+				p["project"] = {}
+			else:
+				proj["progress"] = np
+
+	silver += prov_silver
+	resources["food"] = int(resources["food"]) + prov_food
+	resources["iron"] = int(resources["iron"]) + prov_iron
+	resources["coal"] = int(resources["coal"]) + prov_coal
+	resources["gunpowder"] = int(resources["gunpowder"]) + prov_gun
+	science_points += prov_sci
+	policy_points += prov_pol
+
+	_try_spawn_memorial_chain()
 
 func reward_official(idx: int) -> String:
 	if idx < 0 or idx >= officials.size():

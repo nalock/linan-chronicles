@@ -270,8 +270,8 @@ func _rebuild_room_actions(room_id: String) -> void:
 
 	match room_id:
 		"chuigong":
-			_add_action("👑 升殿上朝（皇帝视角早朝）", "crimson", func(): open_court_session.emit())
-			_add_action("📜 召见百官奏折", "gold", func(): open_panel_requested.emit("court"))
+			_add_action("👑 升殿上朝（三省六部/连环奏折）", "crimson", func(): open_court_session.emit())
+			_add_action("🎓 垂拱殿科举殿试", "gold", func(): open_court_session.emit())
 			_add_action("📯 宣示国威（威望+3）", "ink", func():
 				_do_once_per_slot("chuigong_prestige", func():
 					GameState.stats["prestige"] = mini(100, int(GameState.stats["prestige"]) + 3)
@@ -281,7 +281,7 @@ func _rebuild_room_actions(room_id: String) -> void:
 				)
 			)
 		"yushufang":
-			_add_action("✍️ 朱批各地奏折", "crimson", func(): open_panel_requested.emit("court"))
+			_add_action("✍️ 批阅连环奏折与大案", "crimson", func(): open_court_session.emit())
 			_add_action("📖 经筵治学（政务+3 策略+12）", "gold", func():
 				_do_once_per_slot("study_read", func():
 					GameState.stats["admin"] = mini(100, int(GameState.stats["admin"]) + 3)
@@ -291,7 +291,7 @@ func _rebuild_room_actions(room_id: String) -> void:
 					EventBus.state_changed.emit()
 				)
 			)
-			_add_action("🕵️ 密阅皇城司案卷", "celadon", func(): open_court_session.emit())
+			_add_action("🕵️ 皇城司暗格密报", "celadon", func(): open_panel_requested.emit("court"))
 		"shumiyuan":
 			_add_action("🌍 推演天下舆图（世界战棋）", "crimson", func(): switch_mode_requested.emit("world"))
 			_add_action("⚔️ 襄阳防务战术沙盘", "gold", func(): switch_mode_requested.emit("battle"))
@@ -305,7 +305,7 @@ func _rebuild_room_actions(room_id: String) -> void:
 				)
 			)
 		"hubu":
-			_add_action("💰 打开户部财政与会子总览", "crimson", func(): open_panel_requested.emit("economy"))
+			_add_action("🏯 6 大核心州府建设 / 专卖 / 会子", "crimson", func(): open_panel_requested.emit("economy"))
 			_add_action("⚖️ 核查税册防贪（贪腐-2%）", "gold", func():
 				_do_once_per_slot("hubu_audit", func():
 					GameState.corruption = maxf(0.02, GameState.corruption - 0.02)
@@ -327,23 +327,25 @@ func _rebuild_room_actions(room_id: String) -> void:
 			)
 		"kunning":
 			_add_action("🏮 后宫六院与皇子立储", "crimson", func(): open_panel_requested.emit("harem"))
-			_add_action("🍵 与谢皇后品茗（健康+8 恩爱+5）", "gold", func():
+			_add_action("🍵 与谢皇后品茗（精力+2 健康+8）", "gold", func():
 				_do_once_per_slot("kunning_tea", func():
+					GameState.recover_energy(2)
 					GameState.stats["health"] = mini(100, int(GameState.stats["health"]) + 8)
 					if GameState.harem.has("xie_queen"):
 						GameState.harem["xie_queen"]["favor"] = mini(100, int(GameState.harem["xie_queen"]["favor"]) + 5)
 					EventBus.sound_requested.emit("fanfare")
-					EventBus.toast_message.emit("于坤宁殿品饮龙井，龙体健康 +8，谢皇后好感 +5！")
+					EventBus.toast_message.emit("于坤宁殿品饮龙井，圣躬精力 +2、健康 +8，谢皇后好感 +5！")
 					EventBus.state_changed.emit()
 				)
 			)
 		"yuhuayuan":
-			_add_action("🎋 澄碧亭题诗抚琴（才艺+4 健康+5）", "gold", func():
+			_add_action("🎋 澄碧亭题诗抚琴（精力+1 才艺+4）", "gold", func():
 				_do_once_per_slot("garden_poem", func():
+					GameState.recover_energy(1)
 					GameState.stats["arts"] = mini(100, int(GameState.stats["arts"]) + 4)
 					GameState.stats["health"] = mini(100, int(GameState.stats["health"]) + 5)
 					EventBus.sound_requested.emit("fanfare")
-					EventBus.toast_message.emit("荷风拂槛，抚琴赋词！才艺 +4，龙体健康 +5！")
+					EventBus.toast_message.emit("荷风拂槛，抚琴赋词！精力 +1，才艺 +4，健康 +5！")
 					EventBus.state_changed.emit()
 				)
 			)
@@ -362,10 +364,11 @@ func _rebuild_room_actions(room_id: String) -> void:
 				)
 			)
 		"funing":
-			_add_action("🌙 寝宫安歇（健康+15 并推进时段）", "crimson", func():
+			_add_action("🌙 寝宫安歇（精力+3 健康+15 推进时段）", "crimson", func():
+				GameState.recover_energy(3)
 				GameState.stats["health"] = mini(100, int(GameState.stats["health"]) + 15)
 				EventBus.sound_requested.emit("fanfare")
-				EventBus.toast_message.emit("于福宁殿安歇养神，龙体健康 +15，时辰流转至下一时段。")
+				EventBus.toast_message.emit("于福宁殿安歇养神，圣躬精力 +3、健康 +15，时辰流转至下一时段。")
 				GameState.advance_time()
 			)
 			_add_action("👘 更换装束（龙袍 ↔ 微服）", "gold", func():

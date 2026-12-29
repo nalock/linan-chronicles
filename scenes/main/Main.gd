@@ -415,9 +415,9 @@ func _open_palace_room(room_id: String) -> void:
 	AudioManager.set_bgm_mode("palace")
 	_refresh_hud()
 
-func _open_court_session() -> void:
+func _open_court_session(tab_idx: int = 0) -> void:
 	_close_all_modals()
-	court_session_view.open_court()
+	court_session_view.open_court(tab_idx)
 
 func _on_end_turn_pressed() -> void:
 	EventBus.sound_requested.emit("drum")
@@ -476,8 +476,9 @@ func _refresh_hud() -> void:
 			song_cities += 1
 	var outfit_txt := "微服便服" if GameState.is_incognito else "明黄龙袍"
 
-	nation_header_lbl.text = "👑 大宋·%s | %s | %s | 第%d回合" % [
-		GameState.current_capital, GameState.get_date_string(), GameState.get_era_name(), GameState.turn_count
+	nation_header_lbl.text = "👑 大宋·%s | %s | ⚡精力:%d/%d | 第%d回合" % [
+		GameState.current_capital, GameState.get_date_string(),
+		GameState.emperor_energy, GameState.max_emperor_energy, GameState.turn_count
 	]
 	nation_econ_lbl.text = "💰 实银:%d贯  📜 会子:%d  🏮 繁荣:%.0f%%  🔬 科研:%d  🏛️ 策略:%d  ⚠️ 贪腐:%.0f%%" % [
 		GameState.silver, GameState.huizi_credit, GameState.city_prosperity,
