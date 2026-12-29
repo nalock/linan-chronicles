@@ -46,6 +46,18 @@ static func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color)
 		for x in range(maxi(0, x0), mini(img.get_width(), x0 + w)):
 			img.set_pixel(x, y, col)
 
+static var _fullbody_cache: Dictionary = {}
+
+static func make_fullbody_texture(key: String) -> Texture2D:
+	if _fullbody_cache.has(key):
+		return _fullbody_cache[key]
+	var full_path := "res://assets/portraits_full/%s.png" % key
+	var tex: Texture2D = SongTheme.load_texture(full_path)
+	if tex != null:
+		_fullbody_cache[key] = tex
+		return tex
+	return make_portrait_texture(key)
+
 static func make_portrait_texture(key: String) -> Texture2D:
 	if _portrait_cache.has(key):
 		return _portrait_cache[key]

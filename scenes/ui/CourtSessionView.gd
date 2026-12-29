@@ -6,6 +6,7 @@ extends Control
 signal court_closed()
 
 var bg_rect: TextureRect
+var atmosphere_fx: Control
 var header_stats_lbl: Label
 var stage_layer: Control
 
@@ -30,21 +31,25 @@ var deck_content: VBoxContainer
 var selected_official_idx: int = -1
 var session_records: Array[String] = []
 var _decree_used_this_slot: Dictionary = {}
+var _standing_nodes: Dictionary = {} # off_idx -> {holder, tex, home_pos, home_scale, phase}
+var _stepped_out_idx: int = -1
+var _anim_t: float = 0.0
+var _cur_parallax: Vector2 = Vector2.ZERO
 
-# 左右两旁透视站位（按 1280×720 垂拱殿红柱地毯两旁排布，由远及近逐渐放大）
+# 单排纵深透视站位（由远及近沿地毯两侧错落排开，绝不遮挡彼此姓名牌！）
 const LEFT_SLOTS := [
-	{"x": 0.25, "y": 0.44, "w": 175, "h": 175},
-	{"x": 0.16, "y": 0.50, "w": 210, "h": 210},
-	{"x": 0.06, "y": 0.58, "w": 250, "h": 250},
-	{"x": 0.29, "y": 0.58, "w": 215, "h": 215},
-	{"x": 0.15, "y": 0.67, "w": 255, "h": 255},
+	{"x": 0.34, "y": 0.48, "w": 148, "h": 190},
+	{"x": 0.27, "y": 0.54, "w": 168, "h": 216},
+	{"x": 0.20, "y": 0.60, "w": 190, "h": 244},
+	{"x": 0.13, "y": 0.66, "w": 212, "h": 272},
+	{"x": 0.06, "y": 0.72, "w": 230, "h": 294},
 ]
 const RIGHT_SLOTS := [
-	{"x": 0.75, "y": 0.44, "w": 175, "h": 175},
-	{"x": 0.84, "y": 0.50, "w": 210, "h": 210},
-	{"x": 0.94, "y": 0.58, "w": 250, "h": 250},
-	{"x": 0.71, "y": 0.58, "w": 215, "h": 215},
-	{"x": 0.85, "y": 0.67, "w": 255, "h": 255},
+	{"x": 0.66, "y": 0.48, "w": 148, "h": 190},
+	{"x": 0.73, "y": 0.54, "w": 168, "h": 216},
+	{"x": 0.80, "y": 0.60, "w": 190, "h": 244},
+	{"x": 0.87, "y": 0.66, "w": 212, "h": 272},
+	{"x": 0.94, "y": 0.72, "w": 230, "h": 294},
 ]
 
 func _ready() -> void:
@@ -53,9 +58,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
 
-	# 1. 全屏垂拱殿皇帝第一人称背景（通透无重暗遮罩）
+	# 1. 全屏垂拱殿 2.5D 视差背景（四周外扩 44px 供鼠标微动视差，绝不露黑边）
 	bg_rect = TextureRect.new()
 	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_rect.offset_left = -44
+	bg_rect.offset_right = 44
+	bg_rect.offset_top = -26
+	bg_rect.offset_bottom = 26
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var tex := SongTheme.load_texture("res://assets/palace_rooms/chuigong.jpg")
@@ -63,13 +72,17 @@ func _ready() -> void:
 		bg_rect.texture = tex
 	add_child(bg_rect)
 
-	# 2. 百官立绘舞台层（左右两旁站立，点击任意大臣弹出详情）
+	# 2. 动态氛围特效层（香炉青烟 / 流动晨光 / 宫灯呼吸 / 金尘微光 / 四时段色调）
+	atmosphere_fx = load("res://scenes/ui/CourtAtmosphereFX.gd").new()
+	add_child(atmosphere_fx)
+
+	# 3. 百官全身像站立舞台层（左右单排纵深站立，带脚底投影、呼吸微动与出班动画）
 	stage_layer = Control.new()
 	stage_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(stage_layer)
 
-	# 3. 顶部极简眉栏（48px 高，仅核心数据 + 退朝钮）
+	# 4. 顶部极简眉栏（48px 高，仅核心数据 + 退朝钮）
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 0
@@ -99,11 +112,10 @@ func _ready() -> void:
 	dismiss_btn.pressed.connect(_on_dismiss_court)
 	thb.add_child(dismiss_btn)
 
-	# 左右班列轻巧匾标（极简 4 字）
 	_add_side_tag("东班 · 文官", true)
 	_add_side_tag("西班 · 武将", false)
 
-	# 4. 底部居中：极简 5 枚朝政玉牌栏（默认不遮挡大殿！）
+	# 5. 底部居中：极简 5 枚朝政玉牌栏
 	var bottom_bar := PanelContainer.new()
 	bottom_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom_bar.offset_left = -360
@@ -137,10 +149,10 @@ func _ready() -> void:
 		b_row.add_child(btn)
 		deck_buttons[k] = btn
 
-	# 5. 点击弹窗遮罩 + 大臣奏对详卡 + 朝政理政弹窗
+	# 6. 点击弹窗遮罩 + 大臣奏对详卡（靠右弹出，让出班大臣立在红毯左侧！） + 朝政弹窗
 	popup_scrim = ColorRect.new()
 	popup_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	popup_scrim.color = Color(0.02, 0.03, 0.05, 0.48)
+	popup_scrim.color = Color(0.02, 0.03, 0.05, 0.42)
 	popup_scrim.visible = false
 	popup_scrim.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -153,6 +165,32 @@ func _ready() -> void:
 
 	EventBus.time_advanced.connect(func(_y: int, _m: int, _s: int): _decree_used_this_slot.clear())
 	EventBus.state_changed.connect(func(): if visible: refresh())
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_anim_t += delta
+	# 1. 皇帝视角 2.5D 鼠标微动视差
+	var vp := get_viewport_rect().size
+	if vp.x > 10.0 and vp.y > 10.0:
+		var mp := get_viewport().get_mouse_position()
+		var nx := clampf((mp.x / vp.x) * 2.0 - 1.0, -1.0, 1.0)
+		var ny := clampf((mp.y / vp.y) * 2.0 - 1.0, -1.0, 1.0)
+		var target := Vector2(-nx * 20.0, -ny * 10.0)
+		_cur_parallax = _cur_parallax.lerp(target, minf(1.0, delta * 4.5))
+		bg_rect.position = Vector2(-44.0, -26.0) + _cur_parallax
+		if atmosphere_fx != null and atmosphere_fx.has_method("set_parallax"):
+			atmosphere_fx.set_parallax(_cur_parallax)
+		stage_layer.position = -_cur_parallax * 0.45
+
+	# 2. 站立百官轻柔呼吸微动（底部中心为支点，不漂浮）
+	for k in _standing_nodes:
+		var item: Dictionary = _standing_nodes[k]
+		var tr_node: TextureRect = item["tex"]
+		if is_instance_valid(tr_node):
+			var ph: float = float(item["phase"])
+			var breath := 1.0 + sin(_anim_t * 1.85 + ph) * 0.013
+			tr_node.scale = Vector2(1.0, breath)
 
 func _add_side_tag(txt: String, is_left: bool) -> void:
 	var p := PanelContainer.new()
@@ -179,12 +217,13 @@ func _add_side_tag(txt: String, is_left: bool) -> void:
 func _build_minister_popup() -> void:
 	minister_popup = PanelContainer.new()
 	minister_popup.set_anchors_preset(Control.PRESET_CENTER)
-	minister_popup.offset_left = -330
-	minister_popup.offset_right = 330
-	minister_popup.offset_top = -180
+	minister_popup.offset_left = -120
+	minister_popup.offset_right = 490
+	minister_popup.offset_top = -175
 	minister_popup.offset_bottom = 175
 	minister_popup.visible = false
-	minister_popup.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.96))
+	minister_popup.z_index = 25
+	minister_popup.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.95))
 	add_child(minister_popup)
 
 	var vb := VBoxContainer.new()
@@ -196,7 +235,7 @@ func _build_minister_popup() -> void:
 	vb.add_child(top)
 
 	mp_portrait = TextureRect.new()
-	mp_portrait.custom_minimum_size = Vector2(150, 150)
+	mp_portrait.custom_minimum_size = Vector2(130, 130)
 	mp_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mp_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mp_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -255,6 +294,7 @@ func _build_deck_popup() -> void:
 	deck_popup.offset_top = -235
 	deck_popup.offset_bottom = 225
 	deck_popup.visible = false
+	deck_popup.z_index = 25
 	deck_popup.add_theme_stylebox_override("panel", SongTheme.make_lacquer_panel(0.96))
 	add_child(deck_popup)
 
@@ -297,7 +337,19 @@ func open_court(tab_idx: int = -1) -> void:
 	elif tab_idx == 3:
 		_toggle_deck_popup("exam")
 
+func _return_stepped_out_minister() -> void:
+	if _stepped_out_idx >= 0 and _standing_nodes.has(_stepped_out_idx):
+		var item: Dictionary = _standing_nodes[_stepped_out_idx]
+		var holder: Control = item["holder"]
+		if is_instance_valid(holder):
+			holder.z_index = int(item["base_z"])
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(holder, "position", item["home_pos"], 0.30)
+			tw.tween_property(holder, "scale", Vector2.ONE, 0.30)
+	_stepped_out_idx = -1
+
 func _close_popups() -> void:
+	_return_stepped_out_minister()
 	popup_scrim.visible = false
 	minister_popup.visible = false
 	deck_popup.visible = false
@@ -328,14 +380,29 @@ func _open_minister_popup(idx: int) -> void:
 	minister_popup.visible = true
 	_refresh_minister_popup()
 
+	# 出班上前动画：该大臣平滑迈步至红毯中央左侧并微放大奏对！
+	if _standing_nodes.has(idx):
+		_stepped_out_idx = idx
+		var item: Dictionary = _standing_nodes[idx]
+		var holder: Control = item["holder"]
+		if is_instance_valid(holder):
+			var vp := get_viewport_rect().size
+			if vp.x < 100.0: vp = Vector2(1280.0, 720.0)
+			var dst := Vector2(vp.x * 0.28 - holder.size.x * 0.5, vp.y * 0.56 - holder.size.y * 0.5)
+			holder.z_index = 22
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(holder, "position", dst, 0.36)
+			tw.tween_property(holder, "scale", Vector2(1.16, 1.16), 0.36)
+
 func refresh() -> void:
 	header_stats_lbl.text = "精力 %d/%d  |  主战 %d%% · 主和 %d%% · 格物 %d%%  |  实银 %d 贯  |  贪腐 %.0f%%" % [
 		GameState.emperor_energy, GameState.max_emperor_energy,
 		GameState.war_faction_power, GameState.peace_faction_power, GameState.gewu_faction_power,
 		GameState.silver, GameState.corruption * 100.0
 	]
-	_rebuild_standing_ministers()
-	if minister_popup.visible:
+	if not minister_popup.visible:
+		_rebuild_standing_ministers()
+	else:
 		_refresh_minister_popup()
 	if deck_popup.visible:
 		_rebuild_deck_content()
@@ -356,10 +423,11 @@ func _get_official_post_label(oid: String) -> String:
 			return str(pdef.get("title", pid))
 	return ""
 
-## 在垂拱殿左右两旁按透视站立文武百官高清透明立绘（仅带极简姓名小牌！）
 func _rebuild_standing_ministers() -> void:
 	for ch in stage_layer.get_children():
 		ch.queue_free()
+	_standing_nodes.clear()
+	_stepped_out_idx = -1
 
 	var civils: Array[int] = []
 	var mils: Array[int] = []
@@ -379,11 +447,11 @@ func _rebuild_standing_ministers() -> void:
 		vp_size = Vector2(1280.0, 720.0)
 
 	for ci in mini(civils.size(), LEFT_SLOTS.size()):
-		_spawn_standing_figure(civils[ci], LEFT_SLOTS[ci], vp_size, false)
+		_spawn_standing_figure(civils[ci], LEFT_SLOTS[ci], vp_size, false, ci + 1)
 	for mi in mini(mils.size(), RIGHT_SLOTS.size()):
-		_spawn_standing_figure(mils[mi], RIGHT_SLOTS[mi], vp_size, true)
+		_spawn_standing_figure(mils[mi], RIGHT_SLOTS[mi], vp_size, true, mi + 1)
 
-func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, flip_h: bool) -> void:
+func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, flip_h: bool, depth_z: int) -> void:
 	var o: Dictionary = GameState.officials[off_idx]
 	var w: float = float(slot["w"])
 	var h: float = float(slot["h"])
@@ -391,26 +459,45 @@ func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, fl
 	var cy: float = vp_size.y * float(slot["y"])
 
 	var holder := Control.new()
-	holder.position = Vector2(cx - w * 0.5, cy - h * 0.5)
+	var home_pos := Vector2(cx - w * 0.5, cy - h * 0.5)
+	holder.position = home_pos
 	holder.size = Vector2(w, h + 28.0)
+	holder.pivot_offset = Vector2(w * 0.5, h)
+	holder.z_index = depth_z
 	holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	stage_layer.add_child(holder)
 
+	# 脚底柔和椭圆接地投影
+	var shadow := Panel.new()
+	shadow.position = Vector2(w * 0.16, h - 18.0)
+	shadow.size = Vector2(w * 0.68, 22.0)
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(0.02, 0.02, 0.03, 0.46)
+	sh_sb.corner_radius_top_left = 14
+	sh_sb.corner_radius_top_right = 14
+	sh_sb.corner_radius_bottom_left = 14
+	sh_sb.corner_radius_bottom_right = 14
+	shadow.add_theme_stylebox_override("panel", sh_sb)
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(shadow)
+
+	# 优先加载全身像（assets/portraits_full/<key>.png），未生成前自动平滑回退现役高清工笔像
 	var tex_rect := TextureRect.new()
 	tex_rect.position = Vector2(0, 0)
 	tex_rect.size = Vector2(w, h)
+	tex_rect.pivot_offset = Vector2(w * 0.5, h)
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	tex_rect.flip_h = flip_h
-	tex_rect.texture = PixelArtFactory.make_portrait_texture(_portrait_for_official(str(o.get("id", ""))))
+	tex_rect.texture = PixelArtFactory.make_fullbody_texture(_portrait_for_official(str(o.get("id", ""))))
 	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(tex_rect)
 
-	# 脚下极简姓名牌（仅显示姓名，绝不堆砌长文本！）
+	# 脚下极简姓名牌（仅姓名，零重叠）
 	var tag := PanelContainer.new()
-	tag.position = Vector2(w * 0.5 - 46.0, h - 14.0)
-	tag.custom_minimum_size = Vector2(92, 26)
+	tag.position = Vector2(w * 0.5 - 42.0, h - 6.0)
+	tag.custom_minimum_size = Vector2(84, 24)
 	var tag_bg := Color(0.46, 0.11, 0.10, 0.92) if bool(o.get("corrupt", false)) else Color(0.08, 0.10, 0.14, 0.88)
 	var sb := SongTheme.make_panel_style(tag_bg, SongTheme.COL_GOLD, 1, 5, 8, 2)
 	sb.shadow_size = 2
@@ -419,10 +506,15 @@ func _spawn_standing_figure(off_idx: int, slot: Dictionary, vp_size: Vector2, fl
 	var nl := Label.new()
 	nl.text = str(o["name"])
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.add_theme_font_size_override("font_size", 14)
+	nl.add_theme_font_size_override("font_size", 13)
 	nl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
 	tag.add_child(nl)
 	holder.add_child(tag)
+
+	_standing_nodes[off_idx] = {
+		"holder": holder, "tex": tex_rect, "home_pos": home_pos,
+		"base_z": depth_z, "phase": float(off_idx) * 1.15
+	}
 
 	var pick_i: int = off_idx
 	holder.mouse_entered.connect(func():
