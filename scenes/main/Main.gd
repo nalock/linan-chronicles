@@ -54,7 +54,7 @@ func _ready() -> void:
 	add_child(hud_layer)
 
 	hud_root = Control.new()
-	hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.theme = SongTheme.build_global_theme()
 	hud_layer.add_child(hud_root)

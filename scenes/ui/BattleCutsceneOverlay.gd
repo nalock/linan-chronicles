@@ -33,7 +33,7 @@ var _hit1_sound_played: bool = false
 var _hit2_sound_played: bool = false
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
@@ -58,7 +58,7 @@ func _make_style(bg_col: Color, border_col: Color, bw: int = 2, radius: int = 10
 
 func _build_ui() -> void:
 	backdrop = ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.color = Color(0.02, 0.03, 0.06, 0.52)
 	add_child(backdrop)
 

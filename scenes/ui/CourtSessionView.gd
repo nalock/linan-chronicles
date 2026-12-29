@@ -25,13 +25,13 @@ var session_records: Array[String] = []
 var _decree_used_this_slot: Dictionary = {}
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
 
 	bg_rect = TextureRect.new()
-	bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var tex := SongTheme.load_texture("res://assets/palace_rooms/chuigong.jpg")
@@ -40,12 +40,12 @@ func _ready() -> void:
 	add_child(bg_rect)
 
 	var scrim := ColorRect.new()
-	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scrim.color = Color(0.03, 0.04, 0.06, 0.34)
 	add_child(scrim)
 
 	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 14
 	root.offset_right = -14
 	root.offset_top = 12

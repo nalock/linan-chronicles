@@ -75,14 +75,14 @@ var nav_buttons: Dictionary = {}
 var _slot_action_done: Dictionary = {}
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
 
 	# 1. 全屏 2D 殿宇室内画卷
 	bg_tex_rect = TextureRect.new()
-	bg_tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(bg_tex_rect)

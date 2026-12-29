@@ -33,13 +33,13 @@ var fullscreen_chk: CheckButton
 var mute_chk: CheckButton
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
 
 	# 1. 全屏青绿山水临安皇城登录画卷
 	bg_rect = TextureRect.new()
-	bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var bg_tex := SongTheme.load_texture("res://assets/ui/title_screen_bg.jpg")
@@ -48,7 +48,7 @@ func _ready() -> void:
 	add_child(bg_rect)
 
 	dim_scrim = ColorRect.new()
-	dim_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim_scrim.color = Color(0.04, 0.05, 0.08, 0.42)
 	add_child(dim_scrim)
 
@@ -133,7 +133,7 @@ func _ready() -> void:
 
 	# 3. 右侧抽屉面板（用于展开 3 槽位御档 或 系统设置）
 	right_drawer = PanelContainer.new()
-	right_drawer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	right_drawer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	right_drawer.offset_left = 470
 	right_drawer.offset_right = -48
 	right_drawer.offset_top = 74

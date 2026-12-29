@@ -23,13 +23,13 @@ var _typing: bool = false
 var _npc_key: String = "qin"
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# 半透明水墨暗底，突出人物对话剧场感
 	dim_bg = ColorRect.new()
-	dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim_bg.color = Color(0.03, 0.05, 0.08, 0.42)
 	add_child(dim_bg)
 

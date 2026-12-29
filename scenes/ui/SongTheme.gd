@@ -86,13 +86,13 @@ static func make_panel_style(bg: Color, border: Color, bw: int = 2, radius: int 
 	return sb
 
 static func make_lacquer_panel(alpha: float = 0.93) -> StyleBox:
-	return make_9slice_style("res://assets/ui/panel_lacquer_9slice.png", 36.0, 14, 10, Color(1.0, 1.0, 1.0, alpha))
+	return make_9slice_style("res://assets/ui/panel_lacquer_9slice.png", 26.0, 20, 14, Color(1.0, 1.0, 1.0, alpha))
 
 static func make_crimson_panel() -> StyleBox:
-	return make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 36.0, 14, 10, Color.WHITE)
+	return make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 26.0, 24, 14, Color.WHITE)
 
 static func make_parchment_panel() -> StyleBox:
-	return make_9slice_style("res://assets/ui/panel_parchment_9slice.png", 36.0, 18, 13, Color.WHITE)
+	return make_9slice_style("res://assets/ui/panel_parchment_9slice.png", 26.0, 22, 16, Color.WHITE)
 
 static func make_celadon_panel() -> StyleBoxFlat:
 	return make_panel_style(COL_CELADON_BG, COL_CELADON, 2, 8, 12, 9)
@@ -106,21 +106,11 @@ static func style_button(btn: Button, kind: String = "ink") -> void:
 	var txt_col := COL_TEXT_LIGHT
 
 	if kind == "crimson":
-		var st_n := make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 28.0, 12, 7, Color(1.0, 1.0, 1.0, 0.96))
-		var st_h := make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 28.0, 12, 7, Color(1.18, 1.12, 1.05, 1.0))
-		var st_p := make_9slice_style("res://assets/ui/btn_crimson_9slice.png", 28.0, 12, 7, Color(0.84, 0.78, 0.75, 1.0))
-		var st_d := make_panel_style(Color(0.14, 0.12, 0.12, 0.55), Color(0.38, 0.34, 0.30, 0.50), 1, 6, 10, 6)
-		st_d.shadow_size = 0
-		btn.add_theme_stylebox_override("normal", st_n)
-		btn.add_theme_stylebox_override("hover", st_h)
-		btn.add_theme_stylebox_override("pressed", st_p)
-		btn.add_theme_stylebox_override("disabled", st_d)
-		btn.add_theme_stylebox_override("focus", st_h)
-		btn.add_theme_color_override("font_color", COL_GOLD_BRIGHT)
-		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.78))
-		btn.add_theme_color_override("font_pressed_color", COL_GOLD_BRIGHT)
-		btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.54, 0.52, 0.75))
-		return
+		bg_norm = Color(0.48, 0.11, 0.10, 0.96)
+		bg_hov  = Color(0.62, 0.15, 0.13, 1.0)
+		bg_prs  = Color(0.34, 0.07, 0.07, 1.0)
+		bd_norm = COL_GOLD_BRIGHT
+		txt_col = COL_GOLD_BRIGHT
 	elif kind == "gold":
 		bg_norm = Color(0.62, 0.45, 0.15, 0.97)
 		bg_hov  = Color(0.76, 0.57, 0.20, 1.0)
@@ -230,14 +220,14 @@ static func show_confirm_dialog(
 	on_cancel: Callable = Callable()
 ) -> Control:
 	var overlay := ColorRect.new()
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color(0.02, 0.03, 0.05, 0.68)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.z_index = 200
 	parent.add_child(overlay)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
 
 	var card := PanelContainer.new()
@@ -311,14 +301,14 @@ static func show_edict_dialog(
 	on_close: Callable = Callable()
 ) -> Control:
 	var overlay := ColorRect.new()
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color(0.02, 0.03, 0.05, 0.72)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.z_index = 200
 	parent.add_child(overlay)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
 
 	var card := PanelContainer.new()

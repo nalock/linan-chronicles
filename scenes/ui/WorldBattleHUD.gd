@@ -24,7 +24,7 @@ var log_entries: Array[String] = []
 const MAX_LOG_LINES := 5
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_unit_card()
 	_build_log_card()
