@@ -13,9 +13,9 @@ var sun_light: DirectionalLight3D
 var fill_light: DirectionalLight3D
 var actors_root: Node3D
 var _cam_tween: Tween
-var _cam_pos_home: Vector3 = Vector3(0.0, 3.88, 7.65)
-var _cam_target_home: Vector3 = Vector3(0.0, 1.48, -6.8)
-var _cam_look_target: Vector3 = Vector3(0.0, 1.48, -6.8)
+var _cam_pos_home: Vector3 = Vector3(0.0, 4.45, 7.90)
+var _cam_target_home: Vector3 = Vector3(0.0, 1.85, -8.5)
+var _cam_look_target: Vector3 = Vector3(0.0, 1.85, -8.5)
 
 # 命名的前排重臣 Sprite3D 数据：off_idx -> Dictionary
 var minister_nodes: Dictionary = {}
@@ -28,34 +28,34 @@ var _contact_shadow_mat: StandardMaterial3D
 var _smoke_tex: ImageTexture
 var _dust_tex: ImageTexture
 
-# 前排与中排文武重臣 3D 站位（左 X<0 东班文官，右 X>0 西班武将，中央御道 X∈[-1.7, 1.7] 留空）
+# 前排与中排文武重臣 3D 站位（错落排布避免名牌遮挡，中央御道 X∈[-1.8, 1.8] 留空）
 const LEFT_SLOTS_3D := [
-	Vector3(-2.15, 0.0, -0.55),
-	Vector3(-3.35, 0.0, -0.95),
-	Vector3(-2.25, 0.0, -2.55),
-	Vector3(-3.45, 0.0, -2.95),
-	Vector3(-2.35, 0.0, -4.55),
+	Vector3(-1.95, 0.0, -0.35),
+	Vector3(-3.55, 0.0, -0.85),
+	Vector3(-2.35, 0.0, -2.95),
+	Vector3(-3.85, 0.0, -3.55),
+	Vector3(-2.65, 0.0, -5.45),
 ]
 const RIGHT_SLOTS_3D := [
-	Vector3(2.15, 0.0, -0.55),
-	Vector3(3.35, 0.0, -0.95),
-	Vector3(2.25, 0.0, -2.55),
-	Vector3(3.45, 0.0, -2.95),
-	Vector3(2.35, 0.0, -4.55),
+	Vector3(1.95, 0.0, -0.35),
+	Vector3(3.55, 0.0, -0.85),
+	Vector3(2.35, 0.0, -2.95),
+	Vector3(3.85, 0.0, -3.55),
+	Vector3(2.65, 0.0, -5.45),
 ]
 
 # 后排远景百官方阵（营造满朝文武纵深气势，微调官袍色相避免克隆感）
 const BG_CROWD_3D := [
-	{"p": Vector3(-2.20, 0.0, -6.6), "tint": Color(0.92, 0.86, 0.82)},
-	{"p": Vector3(-3.30, 0.0, -6.9), "tint": Color(0.74, 0.90, 0.78)},
-	{"p": Vector3(-2.25, 0.0, -8.8), "tint": Color(0.84, 0.80, 0.94)},
-	{"p": Vector3(-3.35, 0.0, -9.1), "tint": Color(0.90, 0.84, 0.78)},
-	{"p": Vector3(-2.30, 0.0, -11.0), "tint": Color(0.72, 0.86, 0.80)},
-	{"p": Vector3(2.20, 0.0, -6.6), "tint": Color(0.92, 0.86, 0.82)},
-	{"p": Vector3(3.30, 0.0, -6.9), "tint": Color(0.74, 0.90, 0.78)},
-	{"p": Vector3(2.25, 0.0, -8.8), "tint": Color(0.84, 0.80, 0.94)},
-	{"p": Vector3(3.35, 0.0, -9.1), "tint": Color(0.90, 0.84, 0.78)},
-	{"p": Vector3(2.30, 0.0, -11.0), "tint": Color(0.72, 0.86, 0.80)},
+	{"p": Vector3(-2.20, 0.0, -7.8), "tint": Color(0.86, 0.78, 0.74)},
+	{"p": Vector3(-3.45, 0.0, -8.1), "tint": Color(0.68, 0.84, 0.74)},
+	{"p": Vector3(-2.25, 0.0, -10.2), "tint": Color(0.78, 0.74, 0.88)},
+	{"p": Vector3(-3.50, 0.0, -10.5), "tint": Color(0.84, 0.76, 0.70)},
+	{"p": Vector3(-2.30, 0.0, -12.6), "tint": Color(0.66, 0.80, 0.74)},
+	{"p": Vector3(2.20, 0.0, -7.8), "tint": Color(0.86, 0.78, 0.74)},
+	{"p": Vector3(3.45, 0.0, -8.1), "tint": Color(0.68, 0.84, 0.74)},
+	{"p": Vector3(2.25, 0.0, -10.2), "tint": Color(0.78, 0.74, 0.88)},
+	{"p": Vector3(3.50, 0.0, -10.5), "tint": Color(0.84, 0.76, 0.70)},
+	{"p": Vector3(2.30, 0.0, -12.6), "tint": Color(0.66, 0.80, 0.74)},
 ]
 
 func _ready() -> void:
@@ -117,38 +117,38 @@ func _setup_environment_and_lights() -> void:
 	env_node = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.14, 0.10, 0.07)
+	env.background_color = Color(0.08, 0.05, 0.03)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.56, 0.44, 0.30)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.42, 0.30, 0.20)
+	env.ambient_light_energy = 0.36
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.08
+	env.tonemap_exposure = 1.02
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.65
+	env.ssao_radius = 1.3
+	env.ssao_intensity = 1.85
 	env.glow_enabled = true
-	env.glow_intensity = 0.38
-	env.glow_bloom = 0.16
-	env.glow_hdr_threshold = 0.92
+	env.glow_intensity = 0.34
+	env.glow_bloom = 0.14
+	env.glow_hdr_threshold = 0.96
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.62, 0.48, 0.32)
-	env.fog_light_energy = 0.65
-	env.fog_density = 0.011
+	env.fog_light_color = Color(0.32, 0.22, 0.14)
+	env.fog_light_energy = 0.45
+	env.fog_density = 0.0085
 	env_node.environment = env
 
 	var cam_attr := CameraAttributesPractical.new()
 	cam_attr.dof_blur_far_enabled = true
-	cam_attr.dof_blur_far_distance = 18.0
+	cam_attr.dof_blur_far_distance = 19.5
 	cam_attr.dof_blur_far_transition = 10.0
-	cam_attr.dof_blur_amount = 0.055
+	cam_attr.dof_blur_amount = 0.05
 	env_node.camera_attributes = cam_attr
 	add_child(env_node)
 
 	# 主晨光（从左侧格扇高窗斜射入殿，投射修长温暖的真实阴影）
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-31.0, -52.0, 0.0)
-	sun_light.light_color = Color(1.0, 0.89, 0.70)
-	sun_light.light_energy = 2.35
+	sun_light.light_color = Color(1.0, 0.87, 0.64)
+	sun_light.light_energy = 2.55
 	sun_light.shadow_enabled = true
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 0.6
@@ -159,8 +159,8 @@ func _setup_environment_and_lights() -> void:
 	# 右侧柔和窗光补光
 	fill_light = DirectionalLight3D.new()
 	fill_light.rotation_degrees = Vector3(-28.0, 56.0, 0.0)
-	fill_light.light_color = Color(0.95, 0.84, 0.68)
-	fill_light.light_energy = 0.68
+	fill_light.light_color = Color(0.92, 0.78, 0.58)
+	fill_light.light_energy = 0.42
 	fill_light.shadow_enabled = false
 	add_child(fill_light)
 
@@ -174,15 +174,15 @@ func _setup_environment_and_lights() -> void:
 	for lp in lamp_positions:
 		var ol := OmniLight3D.new()
 		ol.position = lp
-		ol.light_color = Color(1.0, 0.84, 0.56)
-		ol.light_energy = 1.35
+		ol.light_color = Color(1.0, 0.80, 0.48)
+		ol.light_energy = 0.95
 		ol.omni_range = 14.0
-		ol.omni_attenuation = 1.4
+		ol.omni_attenuation = 1.5
 		add_child(ol)
 
 func _setup_camera() -> void:
 	camera = Camera3D.new()
-	camera.fov = 44.0
+	camera.fov = 48.0
 	camera.near = 0.1
 	camera.far = 80.0
 	camera.position = _cam_pos_home
@@ -285,18 +285,18 @@ func _build_chuigong_architecture() -> void:
 	bal_mat.metallic = 0.18
 
 	var bal_quad := QuadMesh.new()
-	bal_quad.size = Vector2(4.2, 1.18)
-	_add_mesh(arch, bal_quad, bal_mat, Vector3(-3.80, 2.00, 4.48))
-	_add_mesh(arch, bal_quad, bal_mat, Vector3(3.80, 2.00, 4.48))
+	bal_quad.size = Vector2(3.8, 0.88)
+	_add_mesh(arch, bal_quad, bal_mat, Vector3(-4.05, 1.86, 4.48))
+	_add_mesh(arch, bal_quad, bal_mat, Vector3(4.05, 1.86, 4.48))
 
-	# 栏杆立柱与鎏金望柱头
+	# 栏杆立柱与鎏金望柱头（纤细精巧，不挡视线）
 	var post_box := BoxMesh.new()
-	post_box.size = Vector3(0.20, 1.24, 0.20)
+	post_box.size = Vector3(0.14, 0.94, 0.14)
 	var cap_box := BoxMesh.new()
-	cap_box.size = Vector3(0.24, 0.14, 0.24)
-	for px in [-5.85, -1.72, 1.72, 5.85]:
-		_add_mesh(arch, post_box, dark_wood_mat, Vector3(px, 2.04, 4.48))
-		_add_mesh(arch, cap_box, gold_trim_mat, Vector3(px, 2.70, 4.48))
+	cap_box.size = Vector3(0.18, 0.10, 0.18)
+	for px in [-5.90, -2.14, 2.14, 5.90]:
+		_add_mesh(arch, post_box, dark_wood_mat, Vector3(px, 1.90, 4.48))
+		_add_mesh(arch, cap_box, gold_trim_mat, Vector3(px, 2.41, 4.48))
 
 	# 御案前龙椅扶手剪影（画面最下沿左右对称，强化皇帝第一视角临场感）
 	var arm_mesh := BoxMesh.new()
@@ -578,13 +578,13 @@ func rebuild_assembly(officials_list: Array, portrait_fn: Callable) -> void:
 	_stepped_out_idx = -1
 	_hovered_idx = -1
 
-	# 1. 前景御阶两侧蓝衣内侍（太监）
+	# 1. 前景御阶两侧蓝衣内侍（太监，位于栏杆前方开阔金砖处，全身清晰可见）
 	var eu_l := SongTheme.load_texture("res://assets/portraits_full/eunuch_left.png")
 	var eu_r := SongTheme.load_texture("res://assets/portraits_full/eunuch_right.png")
 	if eu_l != null:
-		_spawn_hd2d_figure(eu_l, Vector3(-3.35, 0.0, 2.05), 1.76, Color(0.96, 0.94, 0.90), 0.3)
+		_spawn_hd2d_figure(eu_l, Vector3(-3.10, 0.0, 1.15), 1.76, Color(0.96, 0.94, 0.90), 0.3)
 	if eu_r != null:
-		_spawn_hd2d_figure(eu_r, Vector3(3.35, 0.0, 2.05), 1.76, Color(0.96, 0.94, 0.90), 1.9)
+		_spawn_hd2d_figure(eu_r, Vector3(3.10, 0.0, 1.15), 1.76, Color(0.96, 0.94, 0.90), 1.9)
 
 	# 2. 东班文官 & 西班武将命名重臣
 	var civils: Array[int] = []

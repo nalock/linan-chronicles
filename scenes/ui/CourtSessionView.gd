@@ -439,8 +439,7 @@ func _rebuild_standing_ministers() -> void:
 		var o: Dictionary = GameState.officials[idx_i]
 		var oid: String = str(o.get("id", ""))
 		var oname: String = str(o.get("name", ""))
-		var post_lbl := _get_official_post_label(oid)
-		var tag_txt := ("%s %s" % [post_lbl, oname]) if not post_lbl.is_empty() else oname
+		var tag_txt := oname
 		var is_corrupt: bool = bool(o.get("corrupt", false))
 
 		# 1. 透明 3D 身体点击热区
