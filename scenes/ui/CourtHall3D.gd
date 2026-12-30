@@ -28,34 +28,38 @@ var _contact_shadow_mat: StandardMaterial3D
 var _smoke_tex: ImageTexture
 var _dust_tex: ImageTexture
 
-# 前排与中排文武重臣 3D 站位（错落排布避免名牌遮挡，中央御道 X∈[-1.8, 1.8] 留空）
+# 严格对齐方案 B：紧凑对称双列纵深仪仗（红/紫/绿宋制公服，中央御道 X∈[-1.8, 1.8] 留空）
 const LEFT_SLOTS_3D := [
 	Vector3(-1.95, 0.0, -0.35),
-	Vector3(-3.55, 0.0, -0.85),
-	Vector3(-2.35, 0.0, -2.95),
-	Vector3(-3.85, 0.0, -3.55),
-	Vector3(-2.65, 0.0, -5.45),
+	Vector3(-3.25, 0.0, -0.75),
+	Vector3(-2.05, 0.0, -2.15),
+	Vector3(-3.30, 0.0, -2.55),
+	Vector3(-2.10, 0.0, -3.95),
 ]
 const RIGHT_SLOTS_3D := [
 	Vector3(1.95, 0.0, -0.35),
-	Vector3(3.55, 0.0, -0.85),
-	Vector3(2.35, 0.0, -2.95),
-	Vector3(3.85, 0.0, -3.55),
-	Vector3(2.65, 0.0, -5.45),
+	Vector3(3.25, 0.0, -0.75),
+	Vector3(2.05, 0.0, -2.15),
+	Vector3(3.30, 0.0, -2.55),
+	Vector3(2.10, 0.0, -3.95),
 ]
 
-# 后排远景百官方阵（营造满朝文武纵深气势，微调官袍色相避免克隆感）
+# 后排纵深文武百官（与前排连成完整双列仪仗，红/绿/紫宋制官袍交错）
 const BG_CROWD_3D := [
-	{"p": Vector3(-2.20, 0.0, -7.8), "tint": Color(0.86, 0.78, 0.74)},
-	{"p": Vector3(-3.45, 0.0, -8.1), "tint": Color(0.68, 0.84, 0.74)},
-	{"p": Vector3(-2.25, 0.0, -10.2), "tint": Color(0.78, 0.74, 0.88)},
-	{"p": Vector3(-3.50, 0.0, -10.5), "tint": Color(0.84, 0.76, 0.70)},
-	{"p": Vector3(-2.30, 0.0, -12.6), "tint": Color(0.66, 0.80, 0.74)},
-	{"p": Vector3(2.20, 0.0, -7.8), "tint": Color(0.86, 0.78, 0.74)},
-	{"p": Vector3(3.45, 0.0, -8.1), "tint": Color(0.68, 0.84, 0.74)},
-	{"p": Vector3(2.25, 0.0, -10.2), "tint": Color(0.78, 0.74, 0.88)},
-	{"p": Vector3(3.50, 0.0, -10.5), "tint": Color(0.84, 0.76, 0.70)},
-	{"p": Vector3(2.30, 0.0, -12.6), "tint": Color(0.66, 0.80, 0.74)},
+	{"p": Vector3(-3.35, 0.0, -4.35), "robe": "official_green.png"},
+	{"p": Vector3(-2.15, 0.0, -5.85), "robe": "official_green.png"},
+	{"p": Vector3(-3.35, 0.0, -6.20), "robe": "official_purple.png"},
+	{"p": Vector3(-2.18, 0.0, -7.75), "robe": "official_crimson.png"},
+	{"p": Vector3(-3.38, 0.0, -8.10), "robe": "official_green.png"},
+	{"p": Vector3(-2.22, 0.0, -9.75), "robe": "official_purple.png"},
+	{"p": Vector3(-3.40, 0.0, -10.10), "robe": "official_crimson.png"},
+	{"p": Vector3( 3.35, 0.0, -4.35), "robe": "official_green.png"},
+	{"p": Vector3( 2.15, 0.0, -5.85), "robe": "official_green.png"},
+	{"p": Vector3( 3.35, 0.0, -6.20), "robe": "official_purple.png"},
+	{"p": Vector3( 2.18, 0.0, -7.75), "robe": "official_crimson.png"},
+	{"p": Vector3( 3.38, 0.0, -8.10), "robe": "official_green.png"},
+	{"p": Vector3( 2.22, 0.0, -9.75), "robe": "official_purple.png"},
+	{"p": Vector3( 3.40, 0.0, -10.10), "robe": "official_crimson.png"},
 ]
 
 func _ready() -> void:
@@ -614,7 +618,7 @@ func _spawn_hd2d_figure(tex: Texture2D, world_pos: Vector3, height_m: float, tin
 	_all_anim_sprites.append(entry)
 	return entry
 
-func rebuild_assembly(officials_list: Array, portrait_fn: Callable) -> void:
+func rebuild_assembly(officials_list: Array, _portrait_fn: Callable) -> void:
 	for ch in actors_root.get_children():
 		ch.queue_free()
 	minister_nodes.clear()
@@ -622,15 +626,19 @@ func rebuild_assembly(officials_list: Array, portrait_fn: Callable) -> void:
 	_stepped_out_idx = -1
 	_hovered_idx = -1
 
-	# 1. 前景御阶两侧蓝衣内侍（太监，位于栏杆前方开阔金砖处，全身清晰可见）
-	var eu_l := SongTheme.load_texture("res://assets/portraits_full/eunuch_left.png")
-	var eu_r := SongTheme.load_texture("res://assets/portraits_full/eunuch_right.png")
-	if eu_l != null:
-		_spawn_hd2d_figure(eu_l, Vector3(-3.10, 0.0, 1.15), 1.76, Color(0.96, 0.94, 0.90), 0.3)
-	if eu_r != null:
-		_spawn_hd2d_figure(eu_r, Vector3(3.10, 0.0, 1.15), 1.76, Color(0.96, 0.94, 0.90), 1.9)
+	var hd_dir := TEX_DIR + "hd2d/"
+	var tex_eunuch := SongTheme.load_texture(hd_dir + "eunuch_blue.png")
+	var tex_crimson := SongTheme.load_texture(hd_dir + "official_crimson.png")
+	var tex_purple := SongTheme.load_texture(hd_dir + "official_purple.png")
+	var tex_green := SongTheme.load_texture(hd_dir + "official_green.png")
+	var tex_guard := SongTheme.load_texture(hd_dir + "palace_guard.png")
 
-	# 2. 东班文官 & 西班武将命名重臣
+	# 1. 前景御阶两侧蓝衣内侍（正身宝蓝官袍，对齐方案 B）
+	if tex_eunuch != null:
+		_spawn_hd2d_figure(tex_eunuch, Vector3(-3.20, 0.0, 1.25), 1.72, Color(0.98, 0.96, 0.94), 0.3)
+		_spawn_hd2d_figure(tex_eunuch, Vector3( 3.20, 0.0, 1.25), 1.72, Color(0.98, 0.96, 0.94), 1.9)
+
+	# 2. 东班文官 & 西班武将命名重臣（统一正身持笏 HD-2D 宋制绯/紫/绿袍）
 	var civils: Array[int] = []
 	var mils: Array[int] = []
 	for i in officials_list.size():
@@ -644,35 +652,38 @@ func rebuild_assembly(officials_list: Array, portrait_fn: Callable) -> void:
 		else:
 			mils.append(i)
 
+	var rank_texs: Array[Texture2D] = [tex_crimson, tex_crimson, tex_purple, tex_green, tex_crimson]
 	var p_idx := 0
 	for k in mini(civils.size(), LEFT_SLOTS_3D.size()):
 		var off_idx: int = civils[k]
-		var oid: String = str(officials_list[off_idx].get("id", "wen"))
-		var pkey: String = str(portrait_fn.call(oid))
-		var tex := PixelArtFactory.make_fullbody_texture(pkey)
+		var tex: Texture2D = rank_texs[k % rank_texs.size()]
 		if tex != null:
-			var entry := _spawn_hd2d_figure(tex, LEFT_SLOTS_3D[k], 1.84, Color(0.98, 0.95, 0.90), float(p_idx) * 0.7)
+			var entry := _spawn_hd2d_figure(tex, LEFT_SLOTS_3D[k], 1.82, Color(1.0, 0.97, 0.92), float(p_idx) * 0.7)
 			entry["off_idx"] = off_idx
 			minister_nodes[off_idx] = entry
 			p_idx += 1
 
 	for k in mini(mils.size(), RIGHT_SLOTS_3D.size()):
 		var off_idx: int = mils[k]
-		var oid: String = str(officials_list[off_idx].get("id", "meng"))
-		var pkey: String = str(portrait_fn.call(oid))
-		var tex := PixelArtFactory.make_fullbody_texture(pkey)
+		var tex: Texture2D = rank_texs[k % rank_texs.size()]
 		if tex != null:
-			var entry := _spawn_hd2d_figure(tex, RIGHT_SLOTS_3D[k], 1.84, Color(0.98, 0.95, 0.90), float(p_idx) * 0.7)
+			var entry := _spawn_hd2d_figure(tex, RIGHT_SLOTS_3D[k], 1.82, Color(1.0, 0.97, 0.92), float(p_idx) * 0.7)
 			entry["off_idx"] = off_idx
 			minister_nodes[off_idx] = entry
 			p_idx += 1
 
-	# 3. 远景后排文武百官
-	var bg_tex := SongTheme.load_texture("res://assets/portraits_full/bg_official.png")
-	if bg_tex != null:
-		for i in BG_CROWD_3D.size():
-			var item: Dictionary = BG_CROWD_3D[i]
-			_spawn_hd2d_figure(bg_tex, item["p"] as Vector3, 1.78, item["tint"] as Color, float(i) * 0.55)
+	# 3. 后排纵深文武百官（红/紫/绿袍交错，与前排连成完整双列仪仗）
+	for i in BG_CROWD_3D.size():
+		var item: Dictionary = BG_CROWD_3D[i]
+		var rname: String = str(item["robe"])
+		var rtex := SongTheme.load_texture(hd_dir + rname)
+		if rtex != null:
+			_spawn_hd2d_figure(rtex, item["p"] as Vector3, 1.78, Color(0.94, 0.90, 0.85), float(i) * 0.55)
+
+	# 4. 远端大殿正门披甲殿前司侍卫（4 人对称守门，复刻方案 B 远景纵深）
+	if tex_guard != null:
+		for gx in [-2.85, -1.55, 1.55, 2.85]:
+			_spawn_hd2d_figure(tex_guard, Vector3(gx, 0.0, -16.8), 1.86, Color(0.88, 0.84, 0.78), absf(gx))
 
 	apply_time_of_day(GameState.time_slot)
 
