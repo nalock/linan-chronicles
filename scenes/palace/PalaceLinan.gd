@@ -232,10 +232,11 @@ func _spawn_emperor_and_camera() -> void:
 	add_child(emp_node)
 
 	emp_sprite = Sprite3D.new()
-	emp_sprite.pixel_size = 0.16
-	emp_sprite.position = Vector3(0.0, 1.85, 0.0)
 	emp_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	emp_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	emp_sprite.shaded = true
+	emp_sprite.double_sided = true
+	emp_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	emp_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	emp_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	emp_node.add_child(emp_sprite)
 	_refresh_emperor_skin()
@@ -273,26 +274,37 @@ func _apply_fixed_camera() -> void:
 func _refresh_emperor_skin() -> void:
 	if emp_sprite == null:
 		return
-	if GameState.is_incognito:
-		emp_sprite.texture = PixelArtFactory.make_character_texture(Color(0.24, 0.46, 0.54), Color(0.90, 0.88, 0.82))
-	else:
-		emp_sprite.texture = PixelArtFactory.make_character_texture(Color(0.92, 0.72, 0.18), Color(0.76, 0.18, 0.15))
+	var key := "incognito" if GameState.is_incognito else "emperor"
+	var tex := PixelArtFactory.make_hd2d_character_texture(key)
+	if tex != null:
+		emp_sprite.texture = tex
+		var th := float(maxi(1, tex.get_height()))
+		var h_world := 3.85
+		emp_sprite.pixel_size = h_world / th
+		emp_sprite.position = Vector3(0.0, h_world * 0.5, 0.0)
 
 func _spawn_npcs() -> void:
 	for info in FAMOUS_NPCS:
 		var holder := Node3D.new()
 		var spr := Sprite3D.new()
-		spr.texture = PixelArtFactory.make_character_texture(info["col"], info["acc"])
-		spr.pixel_size = 0.15
-		spr.position = Vector3(0.0, 1.75, 0.0)
+		var nid: String = str(info.get("id", "wen"))
+		var tex := PixelArtFactory.make_hd2d_character_texture(nid)
+		if tex != null:
+			spr.texture = tex
+			var h_world := 3.70
+			spr.pixel_size = h_world / float(maxi(1, tex.get_height()))
+			spr.position = Vector3(0.0, h_world * 0.5, 0.0)
 		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		spr.shaded = true
+		spr.double_sided = true
+		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		holder.add_child(spr)
 
 		var tag := Label3D.new()
 		tag.text = "%s\n[%s]" % [info["name"], info["title"]]
-		tag.position = Vector3(0.0, 3.8, 0.0)
+		tag.position = Vector3(0.0, 4.35, 0.0)
 		tag.font_size = 36
 		tag.modulate = Color(1.0, 0.94, 0.78)
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -332,15 +344,14 @@ func _init_citizens() -> void:
 		elif sg["kind"] != "gate":
 			city_segs.append(i)
 
+	var palace_ids: Array[int] = CitizenRegistry.get_ids_for_area("palace")
+	var city_ids: Array[int] = CitizenRegistry.get_ids_for_area("city")
+
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234099
-	var city_cols: Array[Color] = [
-		Color(0.90, 0.88, 0.82), Color(0.17, 0.34, 0.54), Color(0.62, 0.44, 0.27),
-		Color(0.92, 0.64, 0.74), Color(0.15, 0.48, 0.52), Color(0.85, 0.83, 0.77)
-	]
-
-	for i in 120:
-		var in_palace := (i < 24)
+	var total_citizens := 120
+	for i in total_citizens:
+		var in_palace := (i < 30)
 		var pool := palace_segs if in_palace else city_segs
 		var seg_idx: int = pool[rng.randi() % pool.size()]
 		var sg: Dictionary = segs[seg_idx]
@@ -349,31 +360,40 @@ func _init_citizens() -> void:
 		var to_n: int = sg["b"] if forward else sg["a"]
 		var t := rng.randf()
 		var lane: float = (rng.randf() - 0.5) * minf(2.2, float(sg["w"]) * 0.9)
-		var col: Color = (Color(0.68, 0.18, 0.15) if i % 2 == 0 else Color(0.17, 0.34, 0.54)) if in_palace else city_cols[i % city_cols.size()]
+		var cid: int = palace_ids[i % palace_ids.size()] if in_palace else city_ids[(i - 30) % city_ids.size()]
+		var cinfo: Dictionary = CitizenRegistry.get_citizen(cid)
 		citizens.append({
 			"from": from_n, "to": to_n, "seg": seg_idx, "t": t, "lane": lane,
-			"speed": 6.5 + rng.randf() * 5.2,
+			"speed": 6.2 + rng.randf() * 4.8,
 			"phase": rng.randf() * TAU,
-			"col": col, "in_palace": in_palace,
+			"cid": cid, "col_idx": int(cinfo["col"]), "row_idx": int(cinfo["row"]),
+			"flip": 1.0 if forward else -1.0,
+			"in_palace": in_palace,
 			"seed": int(i * 2654435761) & 0x7FFFFFFF,
 		})
 
+	# GPU 实例化 100 种高清 HD-2D 南宋路人（单次 DrawCall + 圆柱面向 + 步行律动 + 实时投影）
 	citizens_mm = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.instance_count = 120
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.48
-	cap.height = 2.0
-	mm.mesh = cap
-	var cmat := StandardMaterial3D.new()
-	cmat.vertex_color_use_as_albedo = true
-	cmat.roughness = 0.85
-	citizens_mm.material_override = cmat
+	mm.use_custom_data = true
+	mm.instance_count = total_citizens
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.35, 3.52)
+	mm.mesh = quad
+	var atlas_shader := load("res://shaders/citizen_hd2d_atlas.gdshader") as Shader
+	var atlas_tex := SongTheme.load_texture(CitizenRegistry.ATLAS_PATH)
+	if atlas_shader != null and atlas_tex != null:
+		var smat := ShaderMaterial.new()
+		smat.shader = atlas_shader
+		smat.set_shader_parameter("atlas_tex", atlas_tex)
+		smat.set_shader_parameter("grid_size", Vector2(10.0, 10.0))
+		citizens_mm.material_override = smat
+	citizens_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	citizens_mm.multimesh = mm
-	for i in 120:
-		mm.set_instance_color(i, citizens[i]["col"])
+	for i in total_citizens:
+		var c: Dictionary = citizens[i]
+		mm.set_instance_custom_data(i, Color(float(c["col_idx"]), float(c["row_idx"]), float(c["phase"]), float(c["flip"])))
 	add_child(citizens_mm)
 
 func _init_dynamic_props() -> void:
@@ -737,7 +757,7 @@ func _step_citizens(delta: float, is_b: bool) -> void:
 		var eff_lane: float = c["lane"] * (0.45 if sg["kind"] == "bridge" else 1.0)
 		var cx: float = a2["x"] + dx2 * c["t"] + nx * eff_lane
 		var cz: float = a2["z"] + dz2 * c["t"] + nz * eff_lane
-		var cy: float = LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b) + 1.05 + absf(sin(anim_time * 6.5 + float(c["phase"]))) * 0.14
+		var cy: float = LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b)
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, cy, cz)))
 
 func _step_dynamic_props() -> void:

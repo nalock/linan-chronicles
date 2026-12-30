@@ -47,6 +47,17 @@ static func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color)
 			img.set_pixel(x, y, col)
 
 static var _fullbody_cache: Dictionary = {}
+static var _hd2d_char_cache: Dictionary = {}
+
+static func make_hd2d_character_texture(key: String) -> Texture2D:
+	if _hd2d_char_cache.has(key):
+		return _hd2d_char_cache[key]
+	var hd_path := "res://assets/characters_hd2d/named_%s.png" % key
+	var tex: Texture2D = SongTheme.load_texture(hd_path)
+	if tex != null:
+		_hd2d_char_cache[key] = tex
+		return tex
+	return make_fullbody_texture(key)
 
 static func make_fullbody_texture(key: String) -> Texture2D:
 	if _fullbody_cache.has(key):
