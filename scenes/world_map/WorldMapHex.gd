@@ -1127,6 +1127,8 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 		msg += " 💥 敌军全歼！"
 		if str(a["faction"]) == "song":
 			GameState.enemies_defeated += 1
+			if GameState.enemies_defeated % 2 == 1 or str(d["id"]) == "mongol_trebuchet":
+				RulesEngine.trigger_battle_prisoner_event(GameState, str(d["name"]), str(d["id"]))
 		if str(d["id"]) == "mongol_trebuchet" and str(a["faction"]) == "song":
 			GameState.trigger_eureka("tech_bronze_cannon", "战场缴获蒙古回回炮图纸")
 		(d["root"] as Node3D).queue_free()
@@ -1220,7 +1222,9 @@ func end_strategic_turn() -> void:
 		else:
 			GameState.spy_debuffs[spy_k] = rem
 
-	# 1. 宋军补给回血 / 断粮损耗 & 重置行动
+	# 1. 宋军补给回血 / 断粮损耗（含冬季严寒加成） & 重置行动
+	var smod := RulesEngine.get_season_modifiers(GameState.month)
+	var winter_pen := 4 if bool(smod["winter_harsh"]) else 0
 	for u in unit_records:
 		u["moved"] = false
 		u["acted"] = false
@@ -1229,8 +1233,9 @@ func end_strategic_turn() -> void:
 				if int(u["hp"]) < int(u["max_hp"]):
 					u["hp"] = mini(int(u["max_hp"]), int(u["hp"]) + 15)
 			else:
-				u["hp"] = maxi(10, int(u["hp"]) - 8)
-				_spawn_float_text(hex_to_world(int(u["q"]), int(u["r"])), "⚠️ 断粮 -8", Color(0.95, 0.55, 0.25))
+				var loss := 8 + winter_pen
+				u["hp"] = maxi(10, int(u["hp"]) - loss)
+				_spawn_float_text(hex_to_world(int(u["q"]), int(u["r"])), "⚠️ %s-%d" % ["严寒断粮" if winter_pen > 0 else "断粮", loss], Color(0.95, 0.55, 0.25))
 		_refresh_unit_label(u)
 
 	# 2. 敌军多格推进 AI：寻最近宋军或宋城，推进最多 2 格并攻击/攻城

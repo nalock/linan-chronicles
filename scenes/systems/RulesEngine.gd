@@ -231,6 +231,16 @@ static func evaluate_crises(gs: Node) -> Dictionary:
 			"key": "truce", "label": "蒙宋停战", "val": "余%d月" % int(gs.mongol_truce_months),
 			"level": "ok"
 		})
+	var ws := compute_waterway_safety(gs)
+	badges.append({
+		"key": "waterway", "label": "航道", "val": "%d%%" % ws,
+		"level": "ok" if ws >= 70 else ("warn" if ws >= 45 else "danger")
+	})
+	if int(gs.court_fear) >= 35:
+		badges.append({
+			"key": "fear", "label": "朝堂恐慌", "val": "%d" % int(gs.court_fear),
+			"level": "danger" if int(gs.court_fear) >= 50 else "warn"
+		})
 	if str(gs.active_disaster) != "":
 		badges.append({
 			"key": "disaster", "label": "天灾", "val": str(gs.active_disaster),
@@ -346,6 +356,9 @@ static func process_monthly_rules(gs: Node) -> void:
 		var rng_val := (int(gs.year) * 13 + int(gs.month) * 7 + int(gs.turn_count)) % 10
 		if rng_val == 0:
 			_trigger_random_disaster(gs)
+
+	# 3.10 深度子系统月度结算（四季农时、航道护航、官僚三维、三年科举、皇子封王、专精建筑、尤里卡、后宫秘闻、临安邸报）
+	_process_deep_subsystems(gs)
 
 static func _check_historical_waves(gs: Node) -> void:
 	for w in HISTORICAL_WAVES:
@@ -605,3 +618,305 @@ static func royal_marriage_diplomacy(gs: Node, fid: String) -> Dictionary:
 	EventBus.toast_message.emit("👑 和亲邦交达成！与【%s】升格为【%s】，皇威+4！" % [fid, str(gs.diplomacy[fid])])
 	EventBus.state_changed.emit()
 	return {"ok": true, "msg": "和亲结盟成功"}
+
+# ============================================================================
+# 6. 四季节气农时、水路航道护航、官僚三维、皇子封王、专精建筑与沉浸奇遇
+# ============================================================================
+const CITY_FACILITIES: Dictionary = {
+	"shibo":    {"name": "市舶司",   "cost_silver": 240, "cost_timber": 40, "desc": "月增海贸实银 +75 贯"},
+	"junqi":    {"name": "军器监",   "cost_silver": 260, "cost_timber": 50, "desc": "月增精铁 +22、火药 +18（点亮焦炭炼铁尤里卡）"},
+	"changping":{"name": "常平仓",   "cost_silver": 180, "cost_timber": 35, "desc": "月增粮草 +70，天灾减损减半"},
+	"gewu":     {"name": "格物书院", "cost_silver": 280, "cost_timber": 45, "desc": "月增科研点 +28"},
+}
+
+const PRINCE_POSTS: Dictionary = {
+	"xiangyang": {"name": "镇守襄阳", "desc": "荆襄守城+15% · 全军攻击+5%"},
+	"quanzhou":  {"name": "督理泉州", "desc": "每月市舶海贸 +90 贯"},
+	"chengdu":   {"name": "安抚成都", "desc": "每月巴蜀粮草 +80、精铁 +25"},
+	"linan":     {"name": "临安监国", "desc": "每月策略点 +12、贪腐 -0.5%"},
+}
+
+static func get_season_modifiers(m: int) -> Dictionary:
+	if m >= 3 and m <= 5:
+		return {"name": "春耕", "food_mult": 1.15, "winter_harsh": false}
+	elif m >= 6 and m <= 8:
+		return {"name": "夏长", "food_mult": 1.0, "winter_harsh": false}
+	elif m >= 9 and m <= 11:
+		return {"name": "秋收", "food_mult": 1.55, "winter_harsh": false}
+	return {"name": "冬藏", "food_mult": 0.75, "winter_harsh": true}
+
+static func compute_waterway_safety(gs: Node) -> int:
+	var navy_cnt := 0
+	for u in gs.world_units_snapshot:
+		if str(u.get("faction", "")) == "song" and str(u.get("domain", "")) == "sea":
+			navy_cnt += 1
+	var base_s := 55 + navy_cnt * 15
+	if str(gs.diplomacy.get("mongol", "war")) == "war":
+		base_s -= 18
+	if gs.has_tech("tech_fuchuan_ship"):
+		base_s += 8
+	if gs.has_policy("pol_maritime_hub"):
+		base_s += 10
+	return clampi(base_s, 15, 100)
+
+static func _process_deep_subsystems(gs: Node) -> void:
+	# A. 四季节气农时修正
+	var smod := get_season_modifiers(int(gs.month))
+	var food_delta := int(round(160.0 * (float(smod["food_mult"]) - 1.0)))
+	if food_delta != 0:
+		gs.resources["food"] = maxi(0, int(gs.resources["food"]) + food_delta)
+
+	# B. 航道与运粮/商船护航结算
+	var ws := compute_waterway_safety(gs)
+	gs.waterway_safety = ws
+	if ws >= 70:
+		var bonus := int(float(gs.last_monthly_report.get("trade", 150)) * 0.15)
+		gs.silver += bonus
+	elif ws < 45 and str(gs.diplomacy.get("mongol", "war")) == "war":
+		var raid_s := 75
+		var raid_f := 60
+		gs.silver -= raid_s
+		gs.resources["food"] = maxi(0, int(gs.resources["food"]) - raid_f)
+		EventBus.toast_message.emit("⚠️ 江海航道水师空虚！运粮商船遭袭，折损实银 %d、粮草 %d！" % [raid_s, raid_f])
+
+	# C. 官僚三维（清廉/忠诚）与朝堂恐慌度自然衰减
+	var corrupt_add := 0.0
+	var disloyal_cnt := 0
+	for off in gs.officials:
+		var integ: int = int(off.get("integrity", 65))
+		var loy: int = int(off.get("loyalty", 70))
+		if integ < 45:
+			corrupt_add += 0.004
+		if loy < 45:
+			disloyal_cnt += 1
+	if corrupt_add > 0.0:
+		gs.corruption = clampf(float(gs.corruption) + corrupt_add, 0.02, 0.55)
+	if disloyal_cnt > 0:
+		gs.silver -= disloyal_cnt * 35
+	if int(gs.court_fear) > 0:
+		gs.court_fear = maxi(0, int(gs.court_fear) - 6)
+
+	# D. 三年一科举自动诏告（1235、1238、1241... 2月）
+	if int(gs.month) == 2 and (int(gs.year) - 1235) >= 0 and (int(gs.year) - 1235) % 3 == 0:
+		if gs.has_method("hold_imperial_exam"):
+			gs.hold_imperial_exam()
+		else:
+			EventBus.toast_message.emit("📜 三年一届大宋礼部春闱放榜！可前往早朝选拔寒门/世家/格物新秀。")
+
+	# E. 皇子成年封王派驻加成
+	for h in gs.heirs:
+		var post := str(h.get("governor_city", ""))
+		if post == "quanzhou":
+			gs.silver += 90
+		elif post == "chengdu":
+			gs.resources["food"] = int(gs.resources["food"]) + 80
+			gs.resources["iron"] = int(gs.resources["iron"]) + 25
+		elif post == "linan":
+			gs.policy_points += 12
+			gs.corruption = clampf(float(gs.corruption) - 0.005, 0.02, 0.55)
+
+	# F. 名城功能专精建筑月度产出
+	var has_junqi := false
+	for cid in gs.city_buildings:
+		var b_arr: Array = gs.city_buildings[cid]
+		for bkey in b_arr:
+			match str(bkey):
+				"shibo":
+					gs.silver += 75
+				"junqi":
+					has_junqi = true
+					gs.resources["iron"] = int(gs.resources["iron"]) + 22
+					gs.resources["gunpowder"] = int(gs.resources["gunpowder"]) + 18
+				"changping":
+					gs.resources["food"] = int(gs.resources["food"]) + 70
+				"gewu":
+					gs.science_points += 28
+
+	# G. 科技尤里卡自动检测
+	var sea_cnt := 0
+	for fid in gs.maritime_treaties:
+		if bool(gs.maritime_treaties[fid]):
+			sea_cnt += 1
+	if sea_cnt >= 2:
+		gs.trigger_eureka("tech_compass_chart", "签订多国市舶条约，航海罗盘研发减半")
+	if has_junqi:
+		gs.trigger_eureka("tech_coke_iron", "名城军器监落成，焦炭炼铁研发减半")
+
+	# H. 春秋概率触发后宫秘闻随机事件
+	if (int(gs.month) == 4 or int(gs.month) == 10) and int(gs.turn_count) > 2:
+		if (int(gs.year) * 5 + int(gs.month)) % 4 == 0:
+			_trigger_harem_secret_event(gs)
+
+	# I. 生成当月《临安邸报》极简头条
+	gs.latest_gazette = build_monthly_gazette(gs)
+
+static func on_official_purged(gs: Node) -> void:
+	gs.court_fear = mini(100, int(gs.court_fear) + 18)
+	if int(gs.court_fear) >= 50:
+		for off in gs.officials:
+			off["loyalty"] = maxi(15, int(off.get("loyalty", 70)) - 8)
+		EventBus.toast_message.emit("⚠️ 连续抄家引发百官恐慌（%d）！朝臣忠诚普降，谨防派系反扑！" % int(gs.court_fear))
+
+static func assign_prince_governor(gs: Node, heir_idx: int, city_id: String) -> Dictionary:
+	if heir_idx < 0 or heir_idx >= gs.heirs.size():
+		return {"ok": false, "msg": "皇子索引无效。"}
+	var h: Dictionary = gs.heirs[heir_idx]
+	if int(h.get("age", 6)) < 12:
+		return {"ok": false, "msg": "皇子【%s】尚未年满12岁，暂不可封王外派。" % str(h["name"])}
+	if not PRINCE_POSTS.has(city_id):
+		return {"ok": false, "msg": "未知派驻名城。"}
+	h["governor_city"] = city_id
+	EventBus.sound_requested.emit("fanfare")
+	EventBus.toast_message.emit("👑 册封皇子【%s】为亲王，赴任【%s】！" % [str(h["name"]), str(PRINCE_POSTS[city_id]["name"])])
+	EventBus.state_changed.emit()
+	return {"ok": true, "msg": "封王派驻成功"}
+
+static func build_city_facility(gs: Node, city_id: String, fkey: String) -> Dictionary:
+	if not CITY_FACILITIES.has(fkey):
+		return {"ok": false, "msg": "未知专精设施。"}
+	var fdef: Dictionary = CITY_FACILITIES[fkey]
+	var cur_list: Array = gs.city_buildings.get(city_id, [])
+	if cur_list.has(fkey):
+		return {"ok": false, "msg": "该城已建成【%s】。" % str(fdef["name"])}
+	var cost_s := int(round(float(fdef["cost_silver"]) * (1.0 + float(gs.inflation_rate))))
+	var cost_t := int(fdef["cost_timber"])
+	if int(gs.silver) < cost_s or int(gs.resources.get("timber", 0)) < cost_t:
+		return {"ok": false, "msg": "银两(需%d)或珍木(需%d)不足。" % [cost_s, cost_t]}
+	gs.silver -= cost_s
+	gs.resources["timber"] = int(gs.resources["timber"]) - cost_t
+	cur_list.append(fkey)
+	gs.city_buildings[city_id] = cur_list
+	if fkey == "junqi":
+		gs.trigger_eureka("tech_coke_iron", "军器监落成")
+	EventBus.sound_requested.emit("coin")
+	EventBus.toast_message.emit("🏯 【%s】建成专精设施【%s】！" % [city_id, str(fdef["name"])])
+	EventBus.state_changed.emit()
+	return {"ok": true, "msg": "兴建完成"}
+
+static func go_incognito_adventure(gs: Node) -> Dictionary:
+	if int(gs.emperor_energy) < 1:
+		return {"ok": false, "msg": "圣躬精力不足（微服私访需 1 点精力）。"}
+	gs.emperor_energy -= 1
+	gs.is_incognito = true
+	var idx := (int(gs.turn_count) + int(gs.month) * 3 + int(gs.silver)) % 4
+	var title := ""
+	var text := ""
+	var choices: Array = []
+	match idx:
+		0:
+			title = "瓦舍茶楼 · 暗访贪吏账册"
+			text = "微服步入临安御街茶楼，听闻两浙盐运判官勾结豪商私吞官盐。小二低声称其账房就在后巷！"
+			choices = [
+				{"label": "密召皇城司突袭抄没（实银+220，贪腐-3%）", "callback": func():
+					gs.silver += 220; gs.corruption = clampf(float(gs.corruption) - 0.03, 0.02, 0.55)
+					EventBus.toast_message.emit("🕵️ 暗访破获盐贪大案！追回实银 220 贯、贪腐-3%！"); EventBus.state_changed.emit()
+				},
+				{"label": "打草惊蛇令其暗中退赃（实银+120，民心+4）", "callback": func():
+					gs.silver += 120; gs.popular_morale = mini(100, int(gs.popular_morale) + 4)
+					EventBus.toast_message.emit("📜 盐吏惶恐退赃，市价回稳，民心+4！"); EventBus.state_changed.emit()
+				},
+			]
+		1:
+			title = "钱塘码头 · 偶遇民间神匠"
+			text = "在钱塘江畔偶遇一位精通水力风箱与火药配比的落第工匠，正因无资财买铁而叹息。"
+			choices = [
+				{"label": "赐银100贯招入皇家格物院（科研+45，火药+40）", "callback": func():
+					gs.silver -= 100; gs.science_points += 45; gs.resources["gunpowder"] = int(gs.resources["gunpowder"]) + 40
+					EventBus.toast_message.emit("⚙️ 民间神匠入格物院！科研+45、火药+40！"); EventBus.state_changed.emit()
+				},
+				{"label": "勉励数语赐酒而别（皇威+2，民心+3）", "callback": func():
+					gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 2); gs.popular_morale = mini(100, int(gs.popular_morale) + 3)
+					EventBus.toast_message.emit("🍵 与民同乐，贤名远播临安！"); EventBus.state_changed.emit()
+				},
+			]
+		2:
+			title = "米市风波 · 体察民间疾苦"
+			text = "城南米行前百姓排起长龙，老妪叹息会子折价、新米偏贵。你决定："
+			choices = [
+				{"label": "暗中命户部平价抛粮稳市（粮-100，民心+9，会子+4）", "callback": func():
+					gs.resources["food"] = maxi(0, int(gs.resources["food"]) - 100)
+					gs.popular_morale = mini(100, int(gs.popular_morale) + 9); gs.huizi_credit = mini(100, int(gs.huizi_credit) + 4)
+					EventBus.toast_message.emit("🌾 平价放粮安民！民心+9、会子信用+4！"); EventBus.state_changed.emit()
+				},
+				{"label": "记下市情回宫议政（策略+25，精力不白费）", "callback": func():
+					gs.policy_points += 25
+					EventBus.toast_message.emit("📝 掌握真实市情，治国策略点 +25！"); EventBus.state_changed.emit()
+				},
+			]
+		_:
+			title = "西湖书院 · 寒门士子论政"
+			text = "白堤茶肆中几名太学生慷慨陈词北伐与革弊之策，见解颇为老辣。"
+			choices = [
+				{"label": "破格召见赐宴论政（策略+30，皇威+4，主战+4%）", "callback": func():
+					gs.policy_points += 30; gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 4)
+					gs.war_faction_power = mini(80, int(gs.war_faction_power) + 4)
+					EventBus.toast_message.emit("📚 寒门才俊感念圣恩，策略+30、皇威+4！"); EventBus.state_changed.emit()
+				},
+				{"label": "暗中记名留待春闱（科研+25，格物+4%）", "callback": func():
+					gs.science_points += 25; gs.gewu_faction_power = mini(80, int(gs.gewu_faction_power) + 4)
+					EventBus.toast_message.emit("⚙️ 录名太学新锐，科研+25！"); EventBus.state_changed.emit()
+				},
+			]
+	EventBus.sound_requested.emit("scroll")
+	EventBus.dialogue_requested.emit("微服私访 · 临安市井", title, text, choices)
+	EventBus.state_changed.emit()
+	return {"ok": true, "msg": "微服出宫"}
+
+static func trigger_battle_prisoner_event(gs: Node, enemy_name: String, enemy_id: String) -> void:
+	var is_siege_craft := (enemy_id == "mongol_trebuchet" or enemy_id.find("cannon") != -1)
+	var p_title := "战场俘获 · %s" % ("西域回回炮匠" if is_siege_craft else ("%s 降将" % enemy_name))
+	var p_text := "王师大捷，活捉敌军【%s】核心将佐与随军工匠，如何处置？" % enemy_name
+	var choices: Array = [
+		{"label": "厚礼劝降入仕（科研+35，精铁+30，战马+15）", "callback": func():
+			gs.science_points += 35
+			gs.resources["iron"] = int(gs.resources["iron"]) + 30
+			gs.resources["horses"] = int(gs.resources["horses"]) + 15
+			EventBus.toast_message.emit("🤝 敌将工匠归心大宋！科研+35、精铁+30、战马+15！")
+			EventBus.state_changed.emit()
+		},
+		{"label": "索要赎金放归（实银+240，战马+25）", "callback": func():
+			gs.silver += 240
+			gs.resources["horses"] = int(gs.resources["horses"]) + 25
+			EventBus.toast_message.emit("💰 敌部纳银赎人！国库+240贯、战马+25！")
+			EventBus.state_changed.emit()
+		},
+		{"label": "斩首祭旗立威（皇威+6，主战派+5%）", "callback": func():
+			gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 6)
+			gs.war_faction_power = mini(80, int(gs.war_faction_power) + 5)
+			EventBus.toast_message.emit("⚔️ 阵前祭旗震慑漠北！皇威+6，三军士气大振！")
+			EventBus.state_changed.emit()
+		},
+	]
+	EventBus.dialogue_requested.emit("前线捷报 · 俘虏处置", p_title, p_text, choices)
+
+static func _trigger_harem_secret_event(gs: Node) -> void:
+	var choices: Array = [
+		{"label": "赏赐织锦嘉奖并召皇子同席（皇子才干+3，实银-60）", "callback": func():
+			gs.silver -= 60
+			for h in gs.heirs:
+				h["admin"] = mini(100, int(h.get("admin", 40)) + 3)
+			EventBus.toast_message.emit("👑 后宫和睦，诸皇子学业精进！")
+			EventBus.state_changed.emit()
+		},
+		{"label": "收下异域珍玩充实格物与国库（科研+25，实银+90）", "callback": func():
+			gs.science_points += 25; gs.silver += 90
+			EventBus.toast_message.emit("🎁 后宫献宝助国，科研+25、实银+90！")
+			EventBus.state_changed.emit()
+		},
+	]
+	EventBus.dialogue_requested.emit("坤宁殿 · 宫廷秘闻", "后宫雅集与献宝", "春日御花园雅集，众妃嫔呈上江南新贡与西域星图奇珍，并请圣上考校诸皇子功课。", choices)
+
+static func build_monthly_gazette(gs: Node) -> Array[String]:
+	var smod := get_season_modifiers(int(gs.month))
+	var lines: Array[String] = []
+	lines.append("【节气农时】端平%d年%d月（%s）：农产系数 %.0f%%，仓廪余粮 %d 石。" % [
+		int(gs.year) - 1233, int(gs.month), str(smod["name"]), float(smod["food_mult"]) * 100.0, int(gs.resources.get("food", 0))
+	])
+	var inf_pct := int(round(float(gs.inflation_rate) * 100.0))
+	lines.append("【市井行情】临安会子信用 %d，物价指数 +%d%%，民心 %d。" % [int(gs.huizi_credit), inf_pct, int(gs.popular_morale)])
+	lines.append("【江海航道】长江与海丝航道安全度 %d%%，在册市舶条约 %d 邦。" % [int(gs.waterway_safety), gs.maritime_treaties.size()])
+	var war_str := "蒙宋停战余 %d 月" % int(gs.mongol_truce_months) if int(gs.mongol_truce_months) > 0 else "北境与蒙元激战中（已破敌 %d 支）" % int(gs.enemies_defeated)
+	lines.append("【边关战报】%s；朝堂三派：主战%d%% / 主和%d%% / 格物%d%%。" % [
+		war_str, int(gs.war_faction_power), int(gs.peace_faction_power), int(gs.gewu_faction_power)
+	])
+	return lines

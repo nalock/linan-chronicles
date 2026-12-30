@@ -132,6 +132,10 @@ var triggered_waves: Array[String] = []
 var maritime_treaties: Dictionary = {}
 var spy_debuffs: Dictionary = {}
 var linan_fallen: bool = false
+var court_fear: int = 0
+var waterway_safety: int = 65
+var city_buildings: Dictionary = {}
+var latest_gazette: Array[String] = []
 
 func _ready() -> void:
 	_load_game_data()
@@ -166,6 +170,10 @@ func _init_domestic_defaults() -> void:
 	maritime_treaties = {"ryukyu": true}
 	spy_debuffs.clear()
 	linan_fallen = false
+	court_fear = 0
+	waterway_safety = 65
+	city_buildings = {"linan": ["changping"], "quanzhou": ["shibo"]}
+	latest_gazette = RulesEngine.build_monthly_gazette(self)
 	_try_spawn_memorial_chain()
 
 func _load_game_data() -> void:
@@ -540,6 +548,7 @@ func audit_official(off_idx: int) -> void:
 		stats["prestige"] = mini(100, int(stats["prestige"]) + 4)
 		EventBus.sound_requested.emit("fanfare")
 		EventBus.toast_message.emit("⚖️ 皇城司查办【%s】贪墨案！追赃 +%d 银，朝纲肃清！" % [o["name"], gain])
+		RulesEngine.on_official_purged(self)
 	else:
 		o["loyalty"] = maxi(20, int(o["loyalty"]) - 8)
 		EventBus.toast_message.emit("🕵️ 【%s】清廉无瑕，无端暗查令其略生寒心（忠诚 -8）。" % o["name"])
@@ -730,6 +739,8 @@ func save_game(slot: int) -> bool:
 		"active_disaster": active_disaster, "disaster_months_left": disaster_months_left,
 		"triggered_waves": triggered_waves, "maritime_treaties": maritime_treaties,
 		"spy_debuffs": spy_debuffs, "linan_fallen": linan_fallen,
+		"court_fear": court_fear, "waterway_safety": waterway_safety,
+		"city_buildings": city_buildings, "latest_gazette": latest_gazette,
 	}
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -784,6 +795,13 @@ func load_game(slot: int) -> bool:
 	maritime_treaties = d.get("maritime_treaties", {"ryukyu": true})
 	spy_debuffs = d.get("spy_debuffs", {})
 	linan_fallen = bool(d.get("linan_fallen", false))
+	court_fear = int(d.get("court_fear", 0))
+	waterway_safety = int(d.get("waterway_safety", 65))
+	city_buildings = d.get("city_buildings", {"linan": ["changping"], "quanzhou": ["shibo"]})
+	latest_gazette.clear()
+	for gl in d.get("latest_gazette", []): latest_gazette.append(str(gl))
+	if latest_gazette.is_empty():
+		latest_gazette = RulesEngine.build_monthly_gazette(self)
 	stats = d.get("stats", stats)
 	silver = int(d.get("silver", 1800))
 	huizi_credit = int(d.get("huizi_credit", 78))
