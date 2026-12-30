@@ -300,6 +300,15 @@ func _build_hud() -> void:
 	_add_btn(world_toolbar, "下一部队(Tab)", func(): world_map.select_next_ready_unit())
 	_add_btn(world_toolbar, "放大", func(): world_map.zoom_in())
 	_add_btn(world_toolbar, "缩小", func(): world_map.zoom_out())
+	var grid_btn := Button.new()
+	grid_btn.text = "网格：自动"
+	SongTheme.style_button(grid_btn, "ink")
+	grid_btn.pressed.connect(func():
+		EventBus.sound_requested.emit("click")
+		var on: bool = world_map.toggle_hex_grid()
+		grid_btn.text = "网格：常显" if on else "网格：自动"
+	)
+	world_toolbar.add_child(grid_btn)
 	_add_btn(world_toolbar, "临安", func(): world_map.focus_linan())
 	_add_btn(world_toolbar, "全图", func(): world_map.focus_world_overview())
 	_add_btn(world_toolbar, "昼夜(L)", func(): world_map.cycle_lighting())

@@ -10,6 +10,7 @@ var _camels_mm: MultiMesh
 var _ships_mm: MultiMesh
 var _birds_mm: MultiMesh
 var _smoke_mm: MultiMesh
+var _clouds_mm: MultiMesh
 
 var _horse_items: Array = []   # [{pos_a, pos_b, ox, oz, speed, phase, scale, is_graze_bias}]
 var _cattle_items: Array = []
@@ -17,6 +18,7 @@ var _camel_items: Array = []   # [{a: Vector3, b: Vector3, dist, speed, phase, i
 var _ship_items: Array = []    # [{a: Vector3, b: Vector3, dist, speed, phase, scale}]
 var _bird_items: Array = []    # [{center: Vector3, rx, rz, speed, phase, alt, row, side}]
 var _smoke_items: Array = []   # [{origin: Vector3, phase, speed, is_beacon}]
+var _cloud_items: Array = []   # [{x, y, z, sx, sz, speed}]
 
 var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -181,6 +183,21 @@ func setup(hex_grid: Array, cities: Array, routes: Array, hex_to_world_cb: Calla
 		var sm = _smoke_items[i]
 		_smoke_mm.set_instance_color(i, Color(0.28, 0.26, 0.28, 0.42) if sm["is_beacon"] else Color(0.95, 0.93, 0.88, 0.32))
 
+	# Phase 3：《千里江山图》22 朵高空水墨绢白云带（1 Draw Call 缓缓东飘）
+	_cloud_items.clear()
+	for ci in 22:
+		_cloud_items.append({
+			"x": _rng.randf_range(-110.0, 110.0),
+			"y": _rng.randf_range(8.5, 13.5),
+			"z": _rng.randf_range(-62.0, 62.0),
+			"sx": _rng.randf_range(5.5, 12.5),
+			"sz": _rng.randf_range(1.8, 3.6),
+			"speed": _rng.randf_range(0.45, 1.05),
+		})
+	_clouds_mm = _spawn_multimesh(_build_smoke_mesh(), _cloud_items.size(), true)
+	for i in range(_cloud_items.size()):
+		_clouds_mm.set_instance_color(i, Color(0.98, 0.95, 0.88, 0.24))
+
 func _read_tid(row_v, q: int) -> int:
 	if typeof(row_v) == TYPE_STRING:
 		return row_v.substr(q, 1).hex_to_int()
@@ -271,6 +288,11 @@ func _build_ship_mesh() -> ArrayMesh:
 	_add_st_box(st, Vector3(-0.11, 0.13, 0), Vector3(0.10, 0.07, 0.12), Color(0.78, 0.22, 0.18))
 	_add_st_box(st, Vector3(0.02, 0.24, 0), Vector3(0.03, 0.22, 0.21), Color(0.97, 0.94, 0.84))
 	_add_st_box(st, Vector3(0.13, 0.19, 0), Vector3(0.025, 0.16, 0.15), Color(0.97, 0.94, 0.84))
+	# Phase 3: 船尾白色 V 字泡沫航迹
+	_add_st_box(st, Vector3(-0.28, 0.014,  0.07), Vector3(0.28, 0.012, 0.035), Color(0.88, 0.96, 0.98))
+	_add_st_box(st, Vector3(-0.28, 0.014, -0.07), Vector3(0.28, 0.012, 0.035), Color(0.88, 0.96, 0.98))
+	_add_st_box(st, Vector3(-0.44, 0.010,  0.12), Vector3(0.18, 0.008, 0.026), Color(0.76, 0.90, 0.94))
+	_add_st_box(st, Vector3(-0.44, 0.010, -0.12), Vector3(0.18, 0.008, 0.026), Color(0.76, 0.90, 0.94))
 	return st.commit()
 
 func _build_bird_mesh() -> ArrayMesh:
@@ -381,6 +403,14 @@ func _process(delta: float) -> void:
 			var pos: Vector3 = sm["origin"] + Vector3(f * 0.55 + sin(_time * 1.8 + float(i)) * 0.14, f * (1.35 if sm["is_beacon"] else 0.95), -f * 0.22)
 			var sc := (0.45 + f * 1.25) * sin(f * PI)
 			_smoke_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), pos))
+
+	# 更新高空水墨绢白云带（缓缓东飘）
+	if _clouds_mm:
+		for i in range(_cloud_items.size()):
+			var cl: Dictionary = _cloud_items[i]
+			var cx: float = fposmod(float(cl["x"]) + _time * float(cl["speed"]) + 120.0, 240.0) - 120.0
+			var pos := Vector3(cx, float(cl["y"]) + sin(_time * 0.35 + float(i)) * 0.28, float(cl["z"]))
+			_clouds_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(cl["sx"]), 0.38, float(cl["sz"]))), pos))
 
 func _update_herd_mm(mm: MultiMesh, items: Array, is_horse: bool) -> void:
 	if mm == null: return

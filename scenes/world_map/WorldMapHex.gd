@@ -144,26 +144,29 @@ func _build_living_world() -> void:
 func _setup_lighting_and_camera() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.08, 0.20, 0.34)
+	env.background_color = Color(0.11, 0.24, 0.34)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.84, 0.91, 0.98)
-	env.ambient_light_energy = 0.74
+	env.ambient_light_color = Color(0.88, 0.92, 0.86)
+	env.ambient_light_energy = 0.78
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.72, 0.82, 0.80)
+	env.fog_density = 0.0028
 	env.glow_enabled = true
-	env.glow_intensity = 0.22
-	env.glow_bloom = 0.08
+	env.glow_intensity = 0.26
+	env.glow_bloom = 0.10
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.18
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.20
+	env.adjustment_contrast = 1.08
 	world_env = WorldEnvironment.new()
 	_cached_env = env
 	world_env.environment = null
 	add_child(world_env)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-52, 30, 0)
-	sun_light.light_color = Color(0.98, 0.99, 1.0)
-	sun_light.light_energy = 1.05
+	sun_light.rotation_degrees = Vector3(-46, 34, 0)
+	sun_light.light_color = Color(1.0, 0.95, 0.84)
+	sun_light.light_energy = 1.15
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_max_distance = 260.0
 	add_child(sun_light)
@@ -353,19 +356,49 @@ func _move_cost(domain: String, q: int, r: int) -> int:
 		return 2
 	return 1
 
+var _board_mat: ShaderMaterial
+var _always_show_grid: bool = false
+
 func _build_crisp_pixel_hex_board() -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(BOARD_W, BOARD_D)
+	pm.subdivide_width = 160
+	pm.subdivide_depth = 96
 	mi.mesh = pm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load("res://assets/maps/hex_board_hd2d.png")
-	mat.albedo_color = Color(0.92, 0.99, 0.96)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.roughness = 0.92
-	mat.metallic = 0.0
-	mi.material_override = mat
+
+	var sh: Shader = load("res://shaders/world_qianli_jiangshan.gdshader")
+	var alb_tex := SongTheme.load_texture("res://assets/maps/hex_board_hd2d.png")
+	var mask_tex := SongTheme.load_texture("res://assets/maps/world_relief_mask.png")
+	if sh != null and alb_tex != null and mask_tex != null:
+		_board_mat = ShaderMaterial.new()
+		_board_mat.shader = sh
+		_board_mat.set_shader_parameter("albedo_tex", alb_tex)
+		_board_mat.set_shader_parameter("relief_mask_tex", mask_tex)
+		_board_mat.set_shader_parameter("relief_height", 3.4)
+		_board_mat.set_shader_parameter("hex_grid_alpha", 0.0)
+		_board_mat.set_shader_parameter("grid_cols", 166.0)
+		_board_mat.set_shader_parameter("grid_rows", 100.0)
+		mi.material_override = _board_mat
+	else:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = alb_tex
+		mat.albedo_color = Color(0.92, 0.99, 0.96)
+		mat.roughness = 0.90
+		mi.material_override = mat
 	add_child(mi)
+
+func toggle_hex_grid() -> bool:
+	_always_show_grid = not _always_show_grid
+	_update_tactical_grid_visibility()
+	EventBus.toast_message.emit("🗺️ 鎏金战术六角格：%s" % ("常显" if _always_show_grid else "平时隐藏（选中部队自动显现）"))
+	return _always_show_grid
+
+func _update_tactical_grid_visibility() -> void:
+	if _board_mat == null:
+		return
+	var show_grid := _always_show_grid or (selected_unit_idx >= 0)
+	_board_mat.set_shader_parameter("hex_grid_alpha", 0.56 if show_grid else 0.0)
 
 func _build_all_3d_cities() -> void:
 	for c in cities:
@@ -957,6 +990,7 @@ func _clear_highlights() -> void:
 	attackable_hexes.clear()
 	for ch in highlight_root.get_children():
 		ch.queue_free()
+	_update_tactical_grid_visibility()
 	unit_deselected.emit()
 
 func _emit_selected_info() -> void:
@@ -987,6 +1021,7 @@ func _select_unit(idx: int) -> void:
 	reachable_parent.clear()
 	attackable_hexes.clear()
 	selected_unit_idx = idx
+	_update_tactical_grid_visibility()
 	var u: Dictionary = unit_records[idx]
 	var sq := int(u["q"]); var sr := int(u["r"])
 	var mp := int(u["mp"]); var rng := int(u["rng"])
