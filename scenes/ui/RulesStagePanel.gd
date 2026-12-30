@@ -403,19 +403,12 @@ func _refresh_diplomacy() -> void:
 	for c in _diplo_vb.get_children():
 		c.queue_free()
 
+	var truce_active := int(GameState.mongol_truce_months) > 0
 	var m_row := _make_diplo_row("蒙元（漠北）", str(GameState.diplomacy.get("mongol", "war")),
-		"停战余 %d 月" % int(GameState.mongol_truce_months) if int(GameState.mongol_truce_months) > 0 else "交战状态",
+		"停战余 %d 月" % int(GameState.mongol_truce_months) if truce_active else "交战状态",
 		[
-			{"label": "岁币停战(350银)" if int(GameState.mongol_truce_months) == 0 else "撕毁北伐", "kind": "crimson" if int(GameState.mongol_truce_months) > 0 else "gold", "cb": func():
-				var res := RulesEngine.break_mongol_truce(GameState) if int(GameState.mongol_truce_months) > 0 else RulesEngine.negotiate_mongol_truce(GameState)
-				if not bool(res["ok"]): EventBus.toast_message.emit(str(res["msg"]))
-				refresh()
-			},
-			{"label": "皇城司细作(120银)", "kind": "ink", "cb": func():
-				var res := RulesEngine.dispatch_huangchengsi_spy(GameState, "mongol")
-				if not bool(res["ok"]): EventBus.toast_message.emit(str(res["msg"]))
-				refresh()
-			},
+			{"label": "撕毁北伐" if truce_active else "岁币停战(350银)", "kind": "crimson" if truce_active else "gold", "cb": _on_diplo_mongol_truce},
+			{"label": "皇城司细作(120银)", "kind": "ink", "cb": _on_diplo_mongol_spy},
 		])
 	_diplo_vb.add_child(m_row)
 
@@ -426,17 +419,33 @@ func _refresh_diplomacy() -> void:
 		var status_txt := "市舶已签" if has_sea else "未签市舶"
 		var btns: Array = []
 		if bool(t["sea_trade"]):
-			btns.append({"label": "已签市舶" if has_sea else "市舶通商(150银)", "kind": "celadon" if has_sea else "gold", "disabled": has_sea, "cb": func():
-				var res := RulesEngine.sign_maritime_treaty(GameState, fid)
-				if not bool(res["ok"]): EventBus.toast_message.emit(str(res["msg"]))
-				refresh()
-			})
-		btns.append({"label": "和亲结盟(260银)", "kind": "ink", "cb": func():
-			var res := RulesEngine.royal_marriage_diplomacy(GameState, fid)
-			if not bool(res["ok"]): EventBus.toast_message.emit(str(res["msg"]))
-			refresh()
-		})
+			btns.append({"label": "已签市舶" if has_sea else "市舶通商(150银)", "kind": "celadon" if has_sea else "gold", "disabled": has_sea, "cb": _on_diplo_sea_treaty.bind(fid)})
+		btns.append({"label": "和亲结盟(260银)", "kind": "ink", "cb": _on_diplo_marriage.bind(fid)})
 		_diplo_vb.add_child(_make_diplo_row(str(t["name"]), rel, status_txt, btns))
+
+func _on_diplo_mongol_truce() -> void:
+	var res := RulesEngine.break_mongol_truce(GameState) if int(GameState.mongol_truce_months) > 0 else RulesEngine.negotiate_mongol_truce(GameState)
+	if not bool(res["ok"]):
+		EventBus.toast_message.emit(str(res["msg"]))
+	refresh()
+
+func _on_diplo_mongol_spy() -> void:
+	var res := RulesEngine.dispatch_huangchengsi_spy(GameState, "mongol")
+	if not bool(res["ok"]):
+		EventBus.toast_message.emit(str(res["msg"]))
+	refresh()
+
+func _on_diplo_sea_treaty(fid: String) -> void:
+	var res := RulesEngine.sign_maritime_treaty(GameState, fid)
+	if not bool(res["ok"]):
+		EventBus.toast_message.emit(str(res["msg"]))
+	refresh()
+
+func _on_diplo_marriage(fid: String) -> void:
+	var res := RulesEngine.royal_marriage_diplomacy(GameState, fid)
+	if not bool(res["ok"]):
+		EventBus.toast_message.emit(str(res["msg"]))
+	refresh()
 
 func _make_diplo_row(nation_name: String, rel: String, sub_txt: String, actions: Array) -> PanelContainer:
 	var p := PanelContainer.new()

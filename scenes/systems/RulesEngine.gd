@@ -387,26 +387,9 @@ static func _trigger_random_disaster(gs: Node) -> void:
 	gs.active_disaster = dname
 	gs.disaster_months_left = 3
 	var choices: Array = [
-		{"label": "开常平仓放粮赈灾（粮草-180，民心+8，立解灾荒）", "callback": func():
-			gs.resources["food"] = maxi(0, int(gs.resources["food"]) - 180)
-			gs.popular_morale = mini(100, int(gs.popular_morale) + 8)
-			gs.active_disaster = ""
-			gs.disaster_months_left = 0
-			EventBus.toast_message.emit("🌾 开仓放粮安民，【%s】已化险为夷！" % dname)
-			EventBus.state_changed.emit()
-		},
-		{"label": "派钦差携银赈济并督修水利（实银-160，民心+5，灾期减半）", "callback": func():
-			gs.silver -= 160
-			gs.popular_morale = mini(100, int(gs.popular_morale) + 5)
-			gs.disaster_months_left = 1
-			EventBus.toast_message.emit("🏯 钦差抵境赈灾，【%s】灾情大为缓和！" % dname)
-			EventBus.state_changed.emit()
-		},
-		{"label": "令地方自行筹措，国库暂不拨款（民心-10，未来3月减产）", "callback": func():
-			gs.popular_morale = maxi(10, int(gs.popular_morale) - 10)
-			EventBus.toast_message.emit("⚠️ 未加赈济，【%s】引发流民四起，粮产骤减！" % dname)
-			EventBus.state_changed.emit()
-		},
+		{"label": "开常平仓放粮赈灾（粮草-180，民心+8，立解灾荒）", "callback": RulesEngine._apply_misc_choice.bind(gs, "disaster_granary", dname)},
+		{"label": "派钦差携银赈济并督修水利（实银-160，民心+5，灾期减半）", "callback": RulesEngine._apply_misc_choice.bind(gs, "disaster_envoy", dname)},
+		{"label": "令地方自行筹措，国库暂不拨款（民心-10，未来3月减产）", "callback": RulesEngine._apply_misc_choice.bind(gs, "disaster_ignore", dname)},
 	]
 	EventBus.sound_requested.emit("bell")
 	EventBus.dialogue_requested.emit("户部 · 灾情急奏", "天灾预警 · %s" % dname, "地方急报突发【%s】，田亩受损、米价波动！请陛下速降赈灾圣旨：" % dname, choices)
@@ -810,55 +793,29 @@ static func go_incognito_adventure(gs: Node) -> Dictionary:
 			title = "瓦舍茶楼 · 暗访贪吏账册"
 			text = "微服步入临安御街茶楼，听闻两浙盐运判官勾结豪商私吞官盐。小二低声称其账房就在后巷！"
 			choices = [
-				{"label": "密召皇城司突袭抄没（实银+220，贪腐-3%）", "callback": func():
-					gs.silver += 220; gs.corruption = clampf(float(gs.corruption) - 0.03, 0.02, 0.55)
-					EventBus.toast_message.emit("🕵️ 暗访破获盐贪大案！追回实银 220 贯、贪腐-3%！"); EventBus.state_changed.emit()
-				},
-				{"label": "打草惊蛇令其暗中退赃（实银+120，民心+4）", "callback": func():
-					gs.silver += 120; gs.popular_morale = mini(100, int(gs.popular_morale) + 4)
-					EventBus.toast_message.emit("📜 盐吏惶恐退赃，市价回稳，民心+4！"); EventBus.state_changed.emit()
-				},
+				{"label": "密召皇城司突袭抄没（实银+220，贪腐-3%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_salt_raid", "")},
+				{"label": "打草惊蛇令其暗中退赃（实银+120，民心+4）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_salt_warn", "")},
 			]
 		1:
 			title = "钱塘码头 · 偶遇民间神匠"
 			text = "在钱塘江畔偶遇一位精通水力风箱与火药配比的落第工匠，正因无资财买铁而叹息。"
 			choices = [
-				{"label": "赐银100贯招入皇家格物院（科研+45，火药+40）", "callback": func():
-					gs.silver -= 100; gs.science_points += 45; gs.resources["gunpowder"] = int(gs.resources["gunpowder"]) + 40
-					EventBus.toast_message.emit("⚙️ 民间神匠入格物院！科研+45、火药+40！"); EventBus.state_changed.emit()
-				},
-				{"label": "勉励数语赐酒而别（皇威+2，民心+3）", "callback": func():
-					gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 2); gs.popular_morale = mini(100, int(gs.popular_morale) + 3)
-					EventBus.toast_message.emit("🍵 与民同乐，贤名远播临安！"); EventBus.state_changed.emit()
-				},
+				{"label": "赐银100贯招入皇家格物院（科研+45，火药+40）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_craft_hire", "")},
+				{"label": "勉励数语赐酒而别（皇威+2，民心+3）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_craft_drink", "")},
 			]
 		2:
 			title = "米市风波 · 体察民间疾苦"
 			text = "城南米行前百姓排起长龙，老妪叹息会子折价、新米偏贵。你决定："
 			choices = [
-				{"label": "暗中命户部平价抛粮稳市（粮-100，民心+9，会子+4）", "callback": func():
-					gs.resources["food"] = maxi(0, int(gs.resources["food"]) - 100)
-					gs.popular_morale = mini(100, int(gs.popular_morale) + 9); gs.huizi_credit = mini(100, int(gs.huizi_credit) + 4)
-					EventBus.toast_message.emit("🌾 平价放粮安民！民心+9、会子信用+4！"); EventBus.state_changed.emit()
-				},
-				{"label": "记下市情回宫议政（策略+25，精力不白费）", "callback": func():
-					gs.policy_points += 25
-					EventBus.toast_message.emit("📝 掌握真实市情，治国策略点 +25！"); EventBus.state_changed.emit()
-				},
+				{"label": "暗中命户部平价抛粮稳市（粮-100，民心+9，会子+4）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_rice_sell", "")},
+				{"label": "记下市情回宫议政（策略+25，精力不白费）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_rice_note", "")},
 			]
 		_:
 			title = "西湖书院 · 寒门士子论政"
 			text = "白堤茶肆中几名太学生慷慨陈词北伐与革弊之策，见解颇为老辣。"
 			choices = [
-				{"label": "破格召见赐宴论政（策略+30，皇威+4，主战+4%）", "callback": func():
-					gs.policy_points += 30; gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 4)
-					gs.war_faction_power = mini(80, int(gs.war_faction_power) + 4)
-					EventBus.toast_message.emit("📚 寒门才俊感念圣恩，策略+30、皇威+4！"); EventBus.state_changed.emit()
-				},
-				{"label": "暗中记名留待春闱（科研+25，格物+4%）", "callback": func():
-					gs.science_points += 25; gs.gewu_faction_power = mini(80, int(gs.gewu_faction_power) + 4)
-					EventBus.toast_message.emit("⚙️ 录名太学新锐，科研+25！"); EventBus.state_changed.emit()
-				},
+				{"label": "破格召见赐宴论政（策略+30，皇威+4，主战+4%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_scholar_war", "")},
+				{"label": "暗中记名留待春闱（科研+25，格物+4%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_scholar_gewu", "")},
 			]
 	EventBus.sound_requested.emit("scroll")
 	EventBus.dialogue_requested.emit("微服私访 · 临安市井", title, text, choices)
@@ -870,44 +827,92 @@ static func trigger_battle_prisoner_event(gs: Node, enemy_name: String, enemy_id
 	var p_title := "战场俘获 · %s" % ("西域回回炮匠" if is_siege_craft else ("%s 降将" % enemy_name))
 	var p_text := "王师大捷，活捉敌军【%s】核心将佐与随军工匠，如何处置？" % enemy_name
 	var choices: Array = [
-		{"label": "厚礼劝降入仕（科研+35，精铁+30，战马+15）", "callback": func():
-			gs.science_points += 35
-			gs.resources["iron"] = int(gs.resources["iron"]) + 30
-			gs.resources["horses"] = int(gs.resources["horses"]) + 15
-			EventBus.toast_message.emit("🤝 敌将工匠归心大宋！科研+35、精铁+30、战马+15！")
-			EventBus.state_changed.emit()
-		},
-		{"label": "索要赎金放归（实银+240，战马+25）", "callback": func():
-			gs.silver += 240
-			gs.resources["horses"] = int(gs.resources["horses"]) + 25
-			EventBus.toast_message.emit("💰 敌部纳银赎人！国库+240贯、战马+25！")
-			EventBus.state_changed.emit()
-		},
-		{"label": "斩首祭旗立威（皇威+6，主战派+5%）", "callback": func():
-			gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 6)
-			gs.war_faction_power = mini(80, int(gs.war_faction_power) + 5)
-			EventBus.toast_message.emit("⚔️ 阵前祭旗震慑漠北！皇威+6，三军士气大振！")
-			EventBus.state_changed.emit()
-		},
+		{"label": "厚礼劝降入仕（科研+35，精铁+30，战马+15）", "callback": RulesEngine._apply_misc_choice.bind(gs, "prisoner_recruit", "")},
+		{"label": "索要赎金放归（实银+240，战马+25）", "callback": RulesEngine._apply_misc_choice.bind(gs, "prisoner_ransom", "")},
+		{"label": "斩首祭旗立威（皇威+6，主战派+5%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "prisoner_execute", "")},
 	]
 	EventBus.dialogue_requested.emit("前线捷报 · 俘虏处置", p_title, p_text, choices)
 
 static func _trigger_harem_secret_event(gs: Node) -> void:
 	var choices: Array = [
-		{"label": "赏赐织锦嘉奖并召皇子同席（皇子才干+3，实银-60）", "callback": func():
+		{"label": "赏赐织锦嘉奖并召皇子同席（皇子才干+3，实银-60）", "callback": RulesEngine._apply_misc_choice.bind(gs, "harem_banquet", "")},
+		{"label": "收下异域珍玩充实格物与国库（科研+25，实银+90）", "callback": RulesEngine._apply_misc_choice.bind(gs, "harem_treasure", "")},
+	]
+	EventBus.dialogue_requested.emit("坤宁殿 · 宫廷秘闻", "后宫雅集与献宝", "春日御花园雅集，众妃嫔呈上江南新贡与西域星图奇珍，并请圣上考校诸皇子功课。", choices)
+
+static func _apply_misc_choice(gs: Node, code: String, extra: String = "") -> void:
+	match code:
+		"disaster_granary":
+			gs.resources["food"] = maxi(0, int(gs.resources["food"]) - 180)
+			gs.popular_morale = mini(100, int(gs.popular_morale) + 8)
+			gs.active_disaster = ""
+			gs.disaster_months_left = 0
+			EventBus.toast_message.emit("🌾 开仓放粮安民，【%s】已化险为夷！" % extra)
+		"disaster_envoy":
+			gs.silver -= 160
+			gs.popular_morale = mini(100, int(gs.popular_morale) + 5)
+			gs.disaster_months_left = 1
+			EventBus.toast_message.emit("🏯 钦差抵境赈灾，【%s】灾情大为缓和！" % extra)
+		"disaster_ignore":
+			gs.popular_morale = maxi(10, int(gs.popular_morale) - 10)
+			EventBus.toast_message.emit("⚠️ 未加赈济，【%s】引发流民四起，粮产骤减！" % extra)
+		"incog_salt_raid":
+			gs.silver += 220
+			gs.corruption = clampf(float(gs.corruption) - 0.03, 0.02, 0.55)
+			EventBus.toast_message.emit("🕵️ 暗访破获盐贪大案！追回实银 220 贯、贪腐-3%！")
+		"incog_salt_warn":
+			gs.silver += 120
+			gs.popular_morale = mini(100, int(gs.popular_morale) + 4)
+			EventBus.toast_message.emit("📜 盐吏惶恐退赃，市价回稳，民心+4！")
+		"incog_craft_hire":
+			gs.silver -= 100
+			gs.science_points += 45
+			gs.resources["gunpowder"] = int(gs.resources["gunpowder"]) + 40
+			EventBus.toast_message.emit("⚙️ 民间神匠入格物院！科研+45、火药+40！")
+		"incog_craft_drink":
+			gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 2)
+			gs.popular_morale = mini(100, int(gs.popular_morale) + 3)
+			EventBus.toast_message.emit("🍵 与民同乐，贤名远播临安！")
+		"incog_rice_sell":
+			gs.resources["food"] = maxi(0, int(gs.resources["food"]) - 100)
+			gs.popular_morale = mini(100, int(gs.popular_morale) + 9)
+			gs.huizi_credit = mini(100, int(gs.huizi_credit) + 4)
+			EventBus.toast_message.emit("🌾 平价放粮安民！民心+9、会子信用+4！")
+		"incog_rice_note":
+			gs.policy_points += 25
+			EventBus.toast_message.emit("📝 掌握真实市情，治国策略点 +25！")
+		"incog_scholar_war":
+			gs.policy_points += 30
+			gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 4)
+			gs.war_faction_power = mini(80, int(gs.war_faction_power) + 4)
+			EventBus.toast_message.emit("📚 寒门才俊感念圣恩，策略+30、皇威+4！")
+		"incog_scholar_gewu":
+			gs.science_points += 25
+			gs.gewu_faction_power = mini(80, int(gs.gewu_faction_power) + 4)
+			EventBus.toast_message.emit("⚙️ 录名太学新锐，科研+25！")
+		"prisoner_recruit":
+			gs.science_points += 35
+			gs.resources["iron"] = int(gs.resources["iron"]) + 30
+			gs.resources["horses"] = int(gs.resources["horses"]) + 15
+			EventBus.toast_message.emit("🤝 敌将工匠归心大宋！科研+35、精铁+30、战马+15！")
+		"prisoner_ransom":
+			gs.silver += 240
+			gs.resources["horses"] = int(gs.resources["horses"]) + 25
+			EventBus.toast_message.emit("💰 敌部纳银赎人！国库+240贯、战马+25！")
+		"prisoner_execute":
+			gs.stats["prestige"] = mini(100, int(gs.stats["prestige"]) + 6)
+			gs.war_faction_power = mini(80, int(gs.war_faction_power) + 5)
+			EventBus.toast_message.emit("⚔️ 阵前祭旗震慑漠北！皇威+6，三军士气大振！")
+		"harem_banquet":
 			gs.silver -= 60
 			for h in gs.heirs:
 				h["admin"] = mini(100, int(h.get("admin", 40)) + 3)
 			EventBus.toast_message.emit("👑 后宫和睦，诸皇子学业精进！")
-			EventBus.state_changed.emit()
-		},
-		{"label": "收下异域珍玩充实格物与国库（科研+25，实银+90）", "callback": func():
-			gs.science_points += 25; gs.silver += 90
+		"harem_treasure":
+			gs.science_points += 25
+			gs.silver += 90
 			EventBus.toast_message.emit("🎁 后宫献宝助国，科研+25、实银+90！")
-			EventBus.state_changed.emit()
-		},
-	]
-	EventBus.dialogue_requested.emit("坤宁殿 · 宫廷秘闻", "后宫雅集与献宝", "春日御花园雅集，众妃嫔呈上江南新贡与西域星图奇珍，并请圣上考校诸皇子功课。", choices)
+	EventBus.state_changed.emit()
 
 static func build_monthly_gazette(gs: Node) -> Array[String]:
 	var smod := get_season_modifiers(int(gs.month))
