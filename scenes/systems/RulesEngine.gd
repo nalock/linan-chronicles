@@ -367,6 +367,9 @@ static func _check_historical_waves(gs: Node) -> void:
 			continue
 		if int(gs.year) > int(w["year"]) or (int(gs.year) == int(w["year"]) and int(gs.month) >= int(w["month"])):
 			gs.triggered_waves.append(wid)
+			if wid in ["wave_1235_ogedei", "wave_1238_xiangyang", "wave_1251_mongke", "wave_1259_diaoyu"] and int(gs.mongol_truce_months) <= 0:
+				var spawn_cnt := 2 if wid == "wave_1238_xiangyang" else 3
+				EventBus.invasion_wave_spawned.emit(wid, spawn_cnt, "xiangyang")
 			var choices: Array = []
 			for ch in w["choices"]:
 				var eff := str(ch["effect"])

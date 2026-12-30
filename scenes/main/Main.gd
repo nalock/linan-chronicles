@@ -35,6 +35,10 @@ var city_manage_panel: PanelContainer
 var rules_stage_panel: PanelContainer
 var game_over_overlay: ColorRect
 var title_screen: Control
+var _nav_dots: Dictionary = {}
+var _guide_panel: PanelContainer
+var _guide_lbl: Label
+var _guide_step: int = 0
 
 var city_toolbar: HBoxContainer
 var battle_toolbar: HBoxContainer
@@ -183,20 +187,20 @@ func _build_hud() -> void:
 
 	hb.add_child(_make_vsep())
 
-	# 右侧：精炼宋韵功能钮
+	# 右侧：精炼宋韵功能钮（含待办红点角标）
 	var nav_hb := HBoxContainer.new()
 	nav_hb.alignment = BoxContainer.ALIGNMENT_END
 	nav_hb.add_theme_constant_override("separation", 5)
 	hb.add_child(nav_hb)
 
 	_add_btn(nav_hb, "殿内", func(): _open_palace_room("chuigong"), "crimson")
-	_add_btn(nav_hb, "上朝", func(): _open_court_session(0), "gold")
-	_add_btn(nav_hb, "国运", func(): _toggle_modal(rules_stage_panel), "gold")
+	_add_btn_with_dot(nav_hb, "上朝", "court", func(): _open_court_session(0); _advance_guide(1), "gold")
+	_add_btn_with_dot(nav_hb, "国运", "rules", func(): _toggle_modal(rules_stage_panel); _advance_guide(2), "gold")
 	_add_btn(nav_hb, "户部", func(): _toggle_modal(economy_panel), "ink")
 	_add_btn(nav_hb, "格物", func(): _toggle_modal(tech_panel), "ink")
 	_add_btn(nav_hb, "后宫", func(): _toggle_modal(harem_panel), "ink")
 	_add_btn(nav_hb, "皇城", func(): _switch_mode("palace"), "celadon")
-	_add_btn(nav_hb, "舆图", func(): _switch_mode("world"), "celadon")
+	_add_btn(nav_hb, "舆图", func(): _switch_mode("world"); _advance_guide(3), "celadon")
 	_add_btn(nav_hb, "菜单", func(): _close_all_modals(); title_screen.open_pause(), "ink")
 
 	# ========================================================================
@@ -366,6 +370,7 @@ func _build_modals() -> void:
 			world_map._build_all_3d_units()
 		_set_hud_visible(true)
 		_open_palace_room("chuigong")
+		_start_beginner_guide()
 		EventBus.toast_message.emit("端平元年正月卯时，圣驾临垂拱殿。可点击「升殿上朝」理政，或漫游八大宫殿。")
 	)
 	title_screen.game_loaded.connect(func():
@@ -375,6 +380,8 @@ func _build_modals() -> void:
 			world_map._build_all_3d_units()
 		_set_hud_visible(true)
 		_open_palace_room("chuigong")
+		if _guide_panel != null:
+			_guide_panel.visible = false
 		_refresh_hud()
 	)
 	title_screen.returned_to_title.connect(func():
@@ -382,10 +389,13 @@ func _build_modals() -> void:
 		_close_all_modals()
 		court_session_view.visible = false
 		palace_room_view.visible = false
+		if _guide_panel != null:
+			_guide_panel.visible = false
 		_set_hud_visible(false)
 		current_mode = "title"
 	)
 	hud_root.add_child(title_screen)
+	_build_guide_card()
 	title_screen.open_title()
 
 func _set_hud_visible(v: bool) -> void:
@@ -406,6 +416,93 @@ func _add_btn(parent: Node, label: String, cb: Callable, kind: String = "ink") -
 		cb.call()
 	)
 	parent.add_child(b)
+
+func _add_btn_with_dot(parent: Node, label: String, dot_key: String, cb: Callable, kind: String = "ink") -> void:
+	var b := Button.new()
+	b.text = label
+	SongTheme.style_button(b, kind)
+	b.pressed.connect(func():
+		EventBus.sound_requested.emit("click")
+		cb.call()
+	)
+	var dot := Panel.new()
+	dot.custom_minimum_size = Vector2(9, 9)
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	dot.offset_left = -7; dot.offset_right = 2
+	dot.offset_top = -2; dot.offset_bottom = 7
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = Color(0.96, 0.24, 0.20, 1.0)
+	dsb.border_color = Color(1.0, 0.92, 0.65, 1.0)
+	dsb.set_border_width_all(1)
+	dsb.set_corner_radius_all(5)
+	dot.add_theme_stylebox_override("panel", dsb)
+	dot.visible = false
+	b.add_child(dot)
+	parent.add_child(b)
+	_nav_dots[dot_key] = dot
+
+func _build_guide_card() -> void:
+	_guide_panel = PanelContainer.new()
+	_guide_panel.visible = false
+	_guide_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_guide_panel.offset_left = 18; _guide_panel.offset_right = 410
+	_guide_panel.offset_top = -126; _guide_panel.offset_bottom = -18
+	_guide_panel.z_index = 45
+	_guide_panel.add_theme_stylebox_override("panel", SongTheme.make_panel_style(Color(0.08, 0.09, 0.12, 0.94), SongTheme.COL_GOLD_BRIGHT, 1, 6, 12, 8))
+	hud_root.add_child(_guide_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	_guide_panel.add_child(vb)
+
+	var top_r := HBoxContainer.new()
+	var t := Label.new()
+	t.text = "🏮 司礼太监 · 新政三步指引"
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_theme_font_size_override("font_size", 13)
+	t.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
+	top_r.add_child(t)
+	var skip_b := Button.new()
+	skip_b.text = "跳过"
+	SongTheme.style_button(skip_b, "ink")
+	skip_b.pressed.connect(func():
+		_guide_step = 4
+		_guide_panel.visible = false
+	)
+	top_r.add_child(skip_b)
+	vb.add_child(top_r)
+
+	_guide_lbl = Label.new()
+	_guide_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guide_lbl.add_theme_font_size_override("font_size", 12)
+	_guide_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
+	vb.add_child(_guide_lbl)
+
+func _start_beginner_guide() -> void:
+	_guide_step = 1
+	_update_guide_text()
+	if _guide_panel != null:
+		_guide_panel.visible = true
+
+func _advance_guide(completed_step: int) -> void:
+	if _guide_panel == null or not _guide_panel.visible:
+		return
+	if completed_step == _guide_step:
+		_guide_step += 1
+		if _guide_step > 3:
+			_guide_panel.visible = false
+			EventBus.toast_message.emit("👑 陛下已熟稔大宋枢机，祝大宋中兴万年！")
+		else:
+			_update_guide_text()
+
+func _update_guide_text() -> void:
+	if _guide_lbl == null:
+		return
+	match _guide_step:
+		1: _guide_lbl.text = "【第 1/3 步】点击顶部「上朝」升垂拱殿，听取大臣奏对、批阅奏折并平衡朝堂三派。"
+		2: _guide_lbl.text = "【第 2/3 步】点击顶部「国运」查看第一阶段「端平更化」目标、本月《临安邸报》与微服私访。"
+		3: _guide_lbl.text = "【第 3/3 步】点击顶部「舆图」巡视大宋山河，调遣步人甲与水师抗击蒙元南侵！"
 
 func _open_palace_room(room_id: String) -> void:
 	_close_all_modals()
@@ -543,6 +640,16 @@ func _refresh_hud() -> void:
 		var clbl: Label = res_labels["corrupt"]
 		clbl.text = "%.0f%%" % (GameState.corruption * 100.0)
 		clbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.42) if GameState.corruption >= 0.25 else SongTheme.COL_TEXT_LIGHT)
+
+	# 顶部待办红点角标实时刷新
+	if _nav_dots.has("court"):
+		var has_court_todo := (not GameState.morning_debate_done) or (not GameState.memorials.is_empty()) or (not GameState.exam_candidates.is_empty())
+		(_nav_dots["court"] as Control).visible = has_court_todo
+	if _nav_dots.has("rules"):
+		var st_ev := RulesEngine.evaluate_stage(GameState, int(GameState.current_stage))
+		var stage_ready := bool(st_ev["completed"]) and not GameState.completed_stages.has(int(GameState.current_stage))
+		var has_crisis := bool(GameState.army_starving) or float(GameState.inflation_rate) >= 0.20 or str(GameState.active_disaster) != ""
+		(_nav_dots["rules"] as Control).visible = stage_ready or has_crisis
 
 	if current_mode == "world":
 		end_turn_btn.text = "结束战略回合"

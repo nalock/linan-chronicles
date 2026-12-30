@@ -248,23 +248,25 @@ func _process_monthly_economy() -> void:
 		if str(diplomacy[fid]) == "tribute":
 			tribute_income += 140 if has_policy("pol_open_ocean") else 90
 
-	# 军费维持费
-	var upkeep_raw := 180
+	# 军费与百官俸禄维持费（南宋三冗财政张力）
+	var upkeep_raw := 340
 	for u in world_units_snapshot:
 		if str(u.get("faction", "")) == "song":
 			var udef: Dictionary = game_data.get("units", {}).get(str(u.get("id", "")), {})
-			upkeep_raw += int(udef.get("upkeep", 20))
+			upkeep_raw += int(udef.get("upkeep", 28))
 	var upkeep: int = int(float(upkeep_raw) * (0.85 if has_policy("pol_cut_redundant") else 1.0))
 
 	var net_silver := base_tax + trade_income + tribute_income - upkeep
 	silver += net_silver
 
-	# 会子信用自动演化
+	# 会子信用自动演化（须反贪稳政方能提升，贪腐过高将侵蚀信用）
 	if has_policy("pol_central_bank"):
 		huizi_credit = mini(100, huizi_credit + 3)
 	elif silver < 0:
 		huizi_credit = maxi(10, huizi_credit - 6)
-	elif tax_rate <= 0.18:
+	elif corruption > 0.25:
+		huizi_credit = maxi(15, huizi_credit - 1)
+	elif tax_rate <= 0.18 and corruption <= 0.20:
 		huizi_credit = mini(100, huizi_credit + 1)
 
 	# 贪腐缓慢演化（肃贪法减半）

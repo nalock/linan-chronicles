@@ -104,6 +104,8 @@ func _ready() -> void:
 	_build_3d_routes()
 	_build_geo_labels()
 	_build_living_world()
+	if not EventBus.invasion_wave_spawned.is_connected(_on_invasion_wave_spawned):
+		EventBus.invasion_wave_spawned.connect(_on_invasion_wave_spawned)
 
 func _load_data() -> void:
 	var hpath := "res://data/hex_world_map.json"
@@ -656,6 +658,8 @@ func _spawn_unit_record(u_data: Dictionary) -> Dictionary:
 		"atk": int(udef.get("atk", 42)), "def": int(udef.get("def", 30)),
 		"mp": int(udef.get("mp", 4)), "rng": int(udef.get("rng", 1)),
 		"siege_bonus": float(udef.get("siege_bonus", 1.0)),
+		"xp": int(u_data.get("xp", 0)),
+		"vet_rank": int(u_data.get("vet_rank", 0)),
 		"moved": bool(u_data.get("acted", false)),
 		"acted": bool(u_data.get("acted", false)),
 		"supplied": true,
@@ -666,14 +670,32 @@ func _spawn_unit_record(u_data: Dictionary) -> Dictionary:
 	unit_records.append(rec)
 	return rec
 
+func _grant_unit_xp(rec: Dictionary, amount: int) -> void:
+	if int(rec.get("vet_rank", 0)) >= 3:
+		return
+	var xp: int = int(rec.get("xp", 0)) + amount
+	var rank: int = int(rec.get("vet_rank", 0))
+	while xp >= 100 and rank < 3:
+		xp -= 100
+		rank += 1
+		rec["atk"] = int(round(float(rec["atk"]) * 1.10))
+		rec["def"] = int(round(float(rec["def"]) * 1.10))
+		rec["max_hp"] = int(rec["max_hp"]) + 15
+		rec["hp"] = mini(int(rec["max_hp"]), int(rec["hp"]) + 15)
+		_spawn_float_text(hex_to_world(int(rec["q"]), int(rec["r"])) + Vector3(0.0, 0.45, 0.0), "⭐ 晋升%d星精锐！" % rank, Color(1.0, 0.92, 0.34))
+		combat_logged.emit("⭐ 【%s】屡立战功，晋升 %d 星精锐！" % [rec["name"], rank])
+	rec["xp"] = xp
+	rec["vet_rank"] = rank
+
 func _refresh_unit_label(rec: Dictionary) -> void:
 	var lbl: Label3D = rec["lbl"]
 	var dom := str(rec["domain"])
 	var icon := "⚓" if dom == "sea" else ("🎈" if dom == "air" else "⚔️")
 	var short_name := str(rec["name"]).split("·")[0]
+	var stars := "★".repeat(int(rec.get("vet_rank", 0)))
 	var sup_mark := "" if bool(rec.get("supplied", true)) else "⚠️"
 	var act_mark := "✓" if bool(rec["acted"]) else ("·" if bool(rec.get("moved", false)) else "")
-	lbl.text = "%s%s%s(%d)%s" % [icon, sup_mark, short_name, int(rec["hp"]), act_mark]
+	lbl.text = "%s%s%s%s(%d)%s" % [icon, sup_mark, short_name, stars, int(rec["hp"]), act_mark]
 	if str(rec["faction"]) == "song":
 		lbl.modulate = Color(0.62, 0.62, 0.65) if bool(rec["acted"]) else Color(1.0, 0.95, 0.58)
 	else:
@@ -811,18 +833,21 @@ func upgrade_unit_at_index(idx: int) -> bool:
 	if not GameState.has_tech(str(ndef.get("req_tech", ""))):
 		EventBus.toast_message.emit("需先在双树科技解锁【%s】对应的前置科技！" % ndef.get("name", target_id))
 		return false
-	if GameState.silver < 180:
-		EventBus.toast_message.emit("换装升级需要实银 180 贯！")
+	var upg_cost := int(round(180.0 * (1.0 + float(GameState.inflation_rate))))
+	if GameState.silver < upg_cost:
+		EventBus.toast_message.emit("换装升级需要实银 %d 贯！" % upg_cost)
 		return false
-	GameState.silver -= 180
+	GameState.silver -= upg_cost
+	var vet_r: int = int(rec.get("vet_rank", 0))
+	var vet_mult: float = 1.0 + float(vet_r) * 0.10
 	rec["id"] = target_id
 	rec["name"] = str(ndef["name"])
-	rec["atk"] = int(ndef["atk"])
-	rec["def"] = int(ndef["def"])
+	rec["atk"] = int(round(float(ndef["atk"]) * vet_mult))
+	rec["def"] = int(round(float(ndef["def"]) * vet_mult))
 	rec["mp"] = int(ndef["mp"])
 	rec["rng"] = int(ndef["rng"])
-	rec["hp"] = int(ndef["hp"])
-	rec["max_hp"] = int(ndef["hp"])
+	rec["max_hp"] = int(ndef["hp"]) + vet_r * 15
+	rec["hp"] = int(rec["max_hp"])
 	var old_mi: Node3D = rec["mi"]
 	var dom_u: String = str(rec["domain"])
 	var sc_u: float = 0.044 if dom_u == "sea" else (0.040 if dom_u == "air" else 0.042)
@@ -1087,7 +1112,15 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 	var sup_mult := 1.0 if bool(a.get("supplied", true)) else 0.80
 	var ctr := _get_counter_bonus(a, d)
 	var rmods := RulesEngine.get_combat_modifiers(GameState, a, d)
-	var raw_dmg := float(a["atk"]) * tech_mult * sup_mult * float(ctr["mult"]) * float(rmods["atk_mult"]) * 0.90 - float(d["def"]) * terr_def * float(rmods["def_mult"]) * 0.32
+	var naval_mult := 1.0
+	if str(a["faction"]) == "song" and str(a["domain"]) == "land":
+		for su in unit_records:
+			if str(su["faction"]) == "song" and str(su["domain"]) == "sea":
+				if hex_distance(int(su["q"]), int(su["r"]), int(d["q"]), int(d["r"])) <= 3:
+					naval_mult = 1.15
+					_spawn_float_text(pos_d + Vector3(0.0, 0.55, 0.0), "⚓ 水师炮援 +15%", Color(0.54, 0.88, 1.0))
+					break
+	var raw_dmg := float(a["atk"]) * tech_mult * sup_mult * float(ctr["mult"]) * float(rmods["atk_mult"]) * naval_mult * 0.90 - float(d["def"]) * terr_def * float(rmods["def_mult"]) * 0.32
 	var dmg := maxi(14, int(round(raw_dmg)))
 	d["hp"] = maxi(0, int(d["hp"]) - dmg)
 	a["moved"] = true
@@ -1123,7 +1156,8 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 			"dmg": dmg, "counter_dmg": counter_dmg,
 		})
 
-	if int(d["hp"]) <= 0:
+	var killed_def := int(d["hp"]) <= 0
+	if killed_def:
 		msg += " 💥 敌军全歼！"
 		if str(a["faction"]) == "song":
 			GameState.enemies_defeated += 1
@@ -1143,6 +1177,8 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 			(a["root"] as Node3D).queue_free()
 			unit_records.remove_at(atk_idx)
 		else:
+			if str(a["faction"]) == "song":
+				_grant_unit_xp(a, 60 if killed_def else 35)
 			_refresh_unit_label(a)
 
 	_sync_units_to_gamestate()
@@ -1168,6 +1204,15 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 	c["hp"] = c_hp_after
 	a["moved"] = true
 	a["acted"] = true
+
+	# 城墙箭楼自动反击（城池尚存且敌军在 2 格内）
+	var tower_counter := 0
+	if c_hp_after > 0 and hex_distance(int(a["q"]), int(a["r"]), int(c["q"]), int(c["r"])) <= 2 and str(a["domain"]) != "air":
+		var fort_bonus := 1.25 if (str(c["owner"]) == "song" and (GameState.has_policy("pol_mountain_fort") or GameState.completed_stages.has(2))) else 1.0
+		tower_counter = maxi(8, int(round(18.0 * fort_bonus - float(a["def"]) * 0.16)))
+		a["hp"] = maxi(0, int(a["hp"]) - tower_counter)
+		_spawn_float_text(pos_a, "🏹 城防反击 -%d" % tower_counter, Color(1.0, 0.78, 0.34))
+
 	_refresh_unit_label(a)
 	EventBus.sound_requested.emit("cannon")
 	_spawn_float_text(pos_c, "城防 -%d 🔥" % dmg, Color(1.0, 0.56, 0.18))
@@ -1179,11 +1224,11 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 			"counter_tag": "攻城破壁" if siege_mult > 1.0 else "",
 			"atk_id": str(a["id"]), "atk_name": str(a["name"]), "atk_faction": str(a["faction"]),
 			"atk_domain": str(a["domain"]), "atk_power": int(a["atk"]), "atk_rng": int(a["rng"]),
-			"atk_hp_before": int(a["hp"]), "atk_hp_after": int(a["hp"]), "atk_max_hp": int(a["max_hp"]),
+			"atk_hp_before": int(a["hp"]) + tower_counter, "atk_hp_after": int(a["hp"]), "atk_max_hp": int(a["max_hp"]),
 			"def_id": str(c["id"]), "def_name": str(c["name"]), "def_faction": str(c["owner"]),
 			"def_domain": "land", "def_power": 30,
 			"def_hp_before": c_hp_before, "def_hp_after": c_hp_after, "def_max_hp": c_max_hp,
-			"dmg": dmg, "counter_dmg": 0,
+			"dmg": dmg, "counter_dmg": tower_counter,
 		})
 
 	if int(c["hp"]) <= 0:
@@ -1192,6 +1237,7 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 		c["hp"] = int(float(c["max_hp"]) * 0.6)
 		_refresh_city_label(c)
 		if str(a["faction"]) == "song":
+			_grant_unit_xp(a, 65)
 			_spawn_float_text(pos_c + Vector3(0.0, 0.8, 0.0), "👑 光复 %s！" % c["name"], Color(1.0, 0.94, 0.36))
 			GameState.on_city_conquered_by_song(str(c["id"]), str(c["name"]), old_fac)
 			combat_logged.emit("👑 王师攻克名城【%s】！" % c["name"])
@@ -1203,9 +1249,14 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 				GameState.trigger_linan_fallen(str(a["faction"]))
 	else:
 		_refresh_city_label(c)
-		var msg := "🔥 %s 猛攻【%s】，城防 -%d（余 %d/%d）" % [a["name"], c["name"], dmg, int(c["hp"]), int(c["max_hp"])]
+		if str(a["faction"]) == "song" and int(a["hp"]) > 0:
+			_grant_unit_xp(a, 30)
+		var msg := "🔥 %s 猛攻【%s】，城防 -%d（余 %d/%d）%s" % [a["name"], c["name"], dmg, int(c["hp"]), int(c["max_hp"]), ("，箭楼反击-%d" % tower_counter) if tower_counter > 0 else ""]
 		combat_logged.emit(msg)
 		EventBus.toast_message.emit(msg)
+	if int(a["hp"]) <= 0 and atk_idx >= 0 and atk_idx < unit_records.size():
+		(a["root"] as Node3D).queue_free()
+		unit_records.remove_at(atk_idx)
 	_recompute_supply()
 	_sync_units_to_gamestate()
 
@@ -1292,6 +1343,15 @@ func end_strategic_turn() -> void:
 					break
 		idx += 1
 
+	# 3. 蒙元敌城定期自动征兵增援（每3回合、非停战期且蒙军少于14支时）
+	if int(GameState.mongol_truce_months) <= 0 and str(GameState.diplomacy.get("mongol", "war")) == "war" and (GameState.turn_count % 3 == 0):
+		var mongol_cnt := 0
+		for u in unit_records:
+			if str(u["faction"]) == "mongol":
+				mongol_cnt += 1
+		if mongol_cnt < 14:
+			_spawn_mongol_reinforcements(1, "常规南下增援")
+
 	_sync_units_to_gamestate()
 	GameState.time_slot = 3
 	GameState.advance_time()
@@ -1299,6 +1359,36 @@ func end_strategic_turn() -> void:
 	var msg := "🗓️ 战略回合推进至 %s（敌军行动 %d 次，宋军全员重整完毕）" % [GameState.get_date_string(), ai_actions]
 	combat_logged.emit(msg)
 	EventBus.toast_message.emit(msg)
+
+func _on_invasion_wave_spawned(_wave_id: String, count: int, _target_hint: String) -> void:
+	_spawn_mongol_reinforcements(count, "历史大举南侵精锐")
+
+func _spawn_mongol_reinforcements(count: int, tag_msg: String) -> void:
+	var mongol_cities: Array[Dictionary] = []
+	for c in cities:
+		if str(c["owner"]) == "mongol":
+			mongol_cities.append(c)
+	if mongol_cities.is_empty():
+		return
+	var spawned := 0
+	var pool := ["mongol_heavy_cav", "mongol_horse_archer", "mongol_trebuchet"]
+	for i in count:
+		var c: Dictionary = mongol_cities[(GameState.turn_count + i) % mongol_cities.size()]
+		var cq := int(c["q"]); var cr := int(c["r"])
+		var spawn_h := Vector2i(-1, -1)
+		for nb in hex_neighbors(cq, cr):
+			if _unit_index_at(nb.x, nb.y) == -1 and _move_cost("land", nb.x, nb.y) < 99:
+				spawn_h = nb
+				break
+		if spawn_h.x >= 0:
+			var uid: String = pool[(GameState.turn_count + i) % pool.size()]
+			var col_h := str(factions.get("mongol", {}).get("color", "#c0392b"))
+			_spawn_unit_record({"id": uid, "faction": "mongol", "color": col_h, "q": spawn_h.x, "r": spawn_h.y})
+			spawned += 1
+	if spawned > 0:
+		_sync_units_to_gamestate()
+		EventBus.toast_message.emit("🐎 边关急报！蒙元集结 %d 支【%s】军团压境！" % [spawned, tag_msg])
+		combat_logged.emit("🐎 蒙元在北方前线增派 %d 支【%s】！" % [spawned, tag_msg])
 
 # ============================================================================
 # 鼠标点击（先移动后攻击 + 平滑沿路行军动画 + 城池征兵/外交）
