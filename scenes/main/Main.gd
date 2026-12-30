@@ -119,53 +119,61 @@ func _build_hud() -> void:
 
 	var id_vb := VBoxContainer.new()
 	id_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	id_vb.add_theme_constant_override("separation", 0)
+	id_vb.add_theme_constant_override("separation", 1)
 	date_lbl = Label.new()
 	date_lbl.add_theme_font_size_override("font_size", 13)
 	date_lbl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
+	var en_row := HBoxContainer.new()
+	en_row.add_theme_constant_override("separation", 4)
+	en_row.tooltip_text = "圣躬精力（每旬恢复，处理朝政/微服消耗，可在福宁殿/坤宁殿/御花园休养）"
+	var en_ico := TextureRect.new()
+	en_ico.custom_minimum_size = Vector2(18, 18)
+	en_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	en_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	en_ico.texture = SongTheme.load_texture("res://assets/ui/icons/icon_energy.png")
 	energy_lbl = Label.new()
 	energy_lbl.add_theme_font_size_override("font_size", 12)
-	energy_lbl.add_theme_color_override("font_color", Color(0.68, 0.92, 0.84))
+	energy_lbl.add_theme_color_override("font_color", Color(0.68, 0.94, 0.84))
+	en_row.add_child(en_ico)
+	en_row.add_child(energy_lbl)
 	id_vb.add_child(date_lbl)
-	id_vb.add_child(energy_lbl)
+	id_vb.add_child(en_row)
 	hb.add_child(id_vb)
 
 	hb.add_child(_make_vsep())
 
-	# 中央：极简国库资源栏（纯中文印章标签，告别杂乱 Emoji）
+	# 中央：极简图标化国库资源栏（全图标+数字，悬停显示详注，大幅减少文字拥挤）
 	var res_hb := HBoxContainer.new()
 	res_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	res_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_hb.add_theme_constant_override("separation", 12)
+	res_hb.add_theme_constant_override("separation", 14)
 	hb.add_child(res_hb)
 
 	var res_specs := [
-		["silver", "银", Color(0.95, 0.82, 0.38)],
-		["huizi", "钞", Color(0.86, 0.76, 0.56)],
-		["food", "粮", Color(0.66, 0.88, 0.56)],
-		["iron", "铁", Color(0.72, 0.82, 0.92)],
-		["gunpowder", "药", Color(0.95, 0.62, 0.45)],
-		["science", "研", Color(0.56, 0.86, 0.92)],
-		["prestige", "威", Color(0.96, 0.78, 0.42)],
-		["corrupt", "腐", Color(0.92, 0.48, 0.44)],
+		["silver",    "icon_silver.png",     Color(0.95, 0.86, 0.48), "国库实银（贯）：军饷、赏赐与城建硬通货"],
+		["huizi",     "icon_huizi.png",      Color(0.88, 0.78, 0.58), "大宋会子（纸钞）：商业流通与市舶贸易凭证"],
+		["food",      "icon_food.png",       Color(0.76, 0.92, 0.56), "仓廪粮草（石）：养军北伐与赈灾安民之本"],
+		["iron",      "icon_iron.png",       Color(0.76, 0.86, 0.96), "精铁玄钢（斤）：铸造步人甲与火炮军械"],
+		["gunpowder", "icon_gunpowder.png",  Color(0.98, 0.68, 0.46), "火药军备（箱）：震天雷与霹雳火炮弹药"],
+		["science",   "icon_science.png",    Color(0.58, 0.88, 0.96), "格物科研点：解锁蒸汽、火器与航海科技"],
+		["prestige",  "icon_prestige.png",   Color(0.98, 0.82, 0.42), "大宋皇威：影响百官忠诚、外交与朝局稳定"],
+		["corrupt",   "icon_corruption.png", Color(0.95, 0.50, 0.46), "朝政贪腐率：过高将折损税收并引发民变"],
 	]
 	for sp in res_specs:
 		var pill := HBoxContainer.new()
 		pill.alignment = BoxContainer.ALIGNMENT_CENTER
 		pill.add_theme_constant_override("separation", 4)
-		var badge := PanelContainer.new()
-		var bsb := SongTheme.make_panel_style(Color(0.18, 0.14, 0.12, 0.95), sp[2], 1, 3, 4, 1)
-		bsb.shadow_size = 0
-		badge.add_theme_stylebox_override("panel", bsb)
-		var bl := Label.new()
-		bl.text = str(sp[1])
-		bl.add_theme_font_size_override("font_size", 11)
-		bl.add_theme_color_override("font_color", sp[2])
-		badge.add_child(bl)
+		pill.tooltip_text = str(sp[3])
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(22, 22)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		ico.texture = SongTheme.load_texture("res://assets/ui/icons/" + str(sp[1]))
 		var vl := Label.new()
-		vl.add_theme_font_size_override("font_size", 13)
-		vl.add_theme_color_override("font_color", SongTheme.COL_TEXT_LIGHT)
-		pill.add_child(badge)
+		vl.add_theme_font_size_override("font_size", 14)
+		vl.add_theme_color_override("font_color", sp[2])
+		pill.add_child(ico)
 		pill.add_child(vl)
 		res_hb.add_child(pill)
 		res_labels[str(sp[0])] = vl
@@ -458,7 +466,7 @@ func _refresh_hud() -> void:
 	emp_avatar_rect.texture = PixelArtFactory.make_portrait_texture("incognito" if GameState.is_incognito else "emperor")
 	var slot_name: String = str(GameState.TIME_SLOTS[GameState.time_slot])
 	date_lbl.text = "端平%d年·%d月 %s" % [GameState.year - 1233, GameState.month, slot_name]
-	energy_lbl.text = "圣躬精力 %d/%d · %s" % [GameState.emperor_energy, GameState.max_emperor_energy, GameState.current_capital]
+	energy_lbl.text = "%d/%d · %s" % [GameState.emperor_energy, GameState.max_emperor_energy, GameState.current_capital]
 
 	if res_labels.has("silver"):
 		(res_labels["silver"] as Label).text = "%d" % GameState.silver

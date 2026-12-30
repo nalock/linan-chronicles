@@ -8,7 +8,7 @@ signal court_closed()
 var vp_container: SubViewportContainer
 var sub_vp: SubViewport
 var hall_3d: Node3D
-var header_stats_lbl: Label
+var _court_stat_lbls: Dictionary = {}
 var stage_layer: Control
 var speech_bubble: PanelContainer
 var speech_lbl: Label
@@ -92,15 +92,39 @@ func _ready() -> void:
 	add_child(top_bar)
 
 	var thb := HBoxContainer.new()
-	thb.add_theme_constant_override("separation", 12)
+	thb.add_theme_constant_override("separation", 14)
 	top_bar.add_child(thb)
 	thb.add_child(SongTheme.make_seal_badge("垂拱早朝"))
 
-	header_stats_lbl = Label.new()
-	header_stats_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header_stats_lbl.add_theme_font_size_override("font_size", 14)
-	header_stats_lbl.add_theme_color_override("font_color", SongTheme.COL_GOLD_BRIGHT)
-	thb.add_child(header_stats_lbl)
+	var chips_hb := HBoxContainer.new()
+	chips_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chips_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips_hb.add_theme_constant_override("separation", 18)
+	thb.add_child(chips_hb)
+	for cspec in [
+		["energy", "icon_energy.png", Color(0.68, 0.94, 0.84), "圣躬精力"],
+		["war", "icon_war.png", Color(0.96, 0.56, 0.48), "主战派势力"],
+		["peace", "icon_peace.png", Color(0.62, 0.90, 0.86), "主和派势力"],
+		["gewu", "icon_gewu.png", Color(0.96, 0.82, 0.44), "格物派势力"],
+		["silver", "icon_silver.png", Color(0.96, 0.88, 0.52), "国库实银（贯）"],
+		["corrupt", "icon_corruption.png", Color(0.95, 0.52, 0.46), "朝政贪腐率"],
+	]:
+		var ch := HBoxContainer.new()
+		ch.alignment = BoxContainer.ALIGNMENT_CENTER
+		ch.add_theme_constant_override("separation", 4)
+		ch.tooltip_text = str(cspec[3])
+		var ci := TextureRect.new()
+		ci.custom_minimum_size = Vector2(20, 20)
+		ci.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ci.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ci.texture = SongTheme.load_texture("res://assets/ui/icons/" + str(cspec[1]))
+		var cl := Label.new()
+		cl.add_theme_font_size_override("font_size", 14)
+		cl.add_theme_color_override("font_color", cspec[2])
+		ch.add_child(ci)
+		ch.add_child(cl)
+		chips_hb.add_child(ch)
+		_court_stat_lbls[str(cspec[0])] = cl
 
 	var dismiss_btn := Button.new()
 	dismiss_btn.text = "退朝还宫 [ESC]"
@@ -342,7 +366,9 @@ func open_court(tab_idx: int = -1) -> void:
 	visible = true
 	if sub_vp != null:
 		sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	AudioManager.set_bgm_mode("court")
 	EventBus.sound_requested.emit("drum")
+	EventBus.sound_requested.emit("bell")
 	refresh()
 	if hall_3d != null:
 		hall_3d.call("reset_focus", false)
@@ -369,7 +395,7 @@ func _close_popups() -> void:
 		SongTheme.style_button(deck_buttons[k] as Button, "ink")
 
 func _toggle_deck_popup(deck_key: String) -> void:
-	EventBus.sound_requested.emit("click")
+	EventBus.sound_requested.emit("scroll")
 	if active_deck_key == deck_key and deck_popup.visible:
 		_close_popups()
 		return
@@ -384,7 +410,7 @@ func _toggle_deck_popup(deck_key: String) -> void:
 func _open_minister_popup(idx: int) -> void:
 	if idx < 0 or idx >= GameState.officials.size():
 		return
-	EventBus.sound_requested.emit("click")
+	EventBus.sound_requested.emit("scroll")
 	_close_popups()
 	selected_official_idx = idx
 	popup_scrim.visible = true
@@ -398,11 +424,13 @@ func _open_minister_popup(idx: int) -> void:
 	_show_speech(idx, "臣%s听候圣裁！" % oname, 2.8)
 
 func refresh() -> void:
-	header_stats_lbl.text = "精力 %d/%d  |  主战 %d%% · 主和 %d%% · 格物 %d%%  |  实银 %d 贯  |  贪腐 %.0f%%" % [
-		GameState.emperor_energy, GameState.max_emperor_energy,
-		GameState.war_faction_power, GameState.peace_faction_power, GameState.gewu_faction_power,
-		GameState.silver, GameState.corruption * 100.0
-	]
+	if _court_stat_lbls.has("energy"):
+		(_court_stat_lbls["energy"] as Label).text = "%d/%d" % [GameState.emperor_energy, GameState.max_emperor_energy]
+		(_court_stat_lbls["war"] as Label).text = "%d%%" % GameState.war_faction_power
+		(_court_stat_lbls["peace"] as Label).text = "%d%%" % GameState.peace_faction_power
+		(_court_stat_lbls["gewu"] as Label).text = "%d%%" % GameState.gewu_faction_power
+		(_court_stat_lbls["silver"] as Label).text = str(GameState.silver)
+		(_court_stat_lbls["corrupt"] as Label).text = "%.0f%%" % (GameState.corruption * 100.0)
 	if not minister_popup.visible:
 		_rebuild_standing_ministers()
 	else:
@@ -854,11 +882,14 @@ func _on_dismiss_court() -> void:
 	if session_records.is_empty():
 		visible = false
 		if sub_vp != null: sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		AudioManager.set_bgm_mode("palace")
 		court_closed.emit()
 		return
+	EventBus.sound_requested.emit("seal")
 	var summary := "本次垂拱殿早朝共颁布圣裁 %d 项：\n\n%s" % [session_records.size(), "\n".join(session_records)]
 	SongTheme.show_edict_dialog(self, "垂拱殿退朝纪要", GameState.get_date_string(), summary, "退朝录", func():
 		visible = false
 		if sub_vp != null: sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		AudioManager.set_bgm_mode("palace")
 		court_closed.emit()
 	)
