@@ -64,7 +64,7 @@ const ZONES := {
 	"camp":     {"x":  70.0, "z": -154.0,"rx":  70.0, "rz": -150.0,"short": "殿前司禁军营", "name": "临安东北·殿前司禁军大营"},
 }
 
-const P := {
+const P_BASE := {
 	"TILE":       Color(0.18, 0.25, 0.34), "TILE_L":     Color(0.25, 0.33, 0.43),
 	"TILE_G":     Color(0.12, 0.52, 0.41), "TILE_AU":    Color(0.76, 0.58, 0.20),
 	"TILE_TERRA": Color(0.66, 0.33, 0.22),
@@ -95,12 +95,14 @@ const P := {
 	"SMOKE":      Color(0.84, 0.86, 0.88),
 }
 
+var P: Dictionary = {}
 var _sts: Array[SurfaceTool] = []
 var _has_verts: Array[bool] = [false, false, false, false, false]
 var _lanterns: Array[Vector3] = []
 var _smokes: Array[Vector3] = []
 
 func _init() -> void:
+	P = P_BASE.duplicate()
 	for i in 5:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -832,7 +834,20 @@ func _airship_mesh(x: float, y: float, z: float, rot_y: float, sc: float = 1.0) 
 # ============================================================================
 # 4. 组装完整的 5 倍临安皇城与二十坊活态都城 ArrayMesh
 # ============================================================================
-func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels: Dictionary, is_bianjing: bool = false) -> Dictionary:
+func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels: Dictionary, is_bianjing: bool = false, region_id: String = "linan") -> Dictionary:
+	var eff_region := "bianjing" if is_bianjing else region_id
+	var theme := RegionalCityTheme.get_theme(eff_region)
+	P = P_BASE.duplicate()
+	P["TILE"] = theme["roof_main"]
+	P["TILE_L"] = (theme["roof_main"] as Color).lightened(0.10)
+	P["TILE_G"] = theme["roof_accent"]
+	P["WHITE"] = theme["wall_main"]
+	P["PLASTER"] = (theme["wall_main"] as Color).darkened(0.06)
+	P["VERM"] = theme["wall_trim"]
+	P["ROAD"] = theme["street_col"]
+	P["WATER"] = theme["water_col"]
+	P["LAKE"] = (theme["water_col"] as Color).lightened(0.08)
+
 	# --- A. 江南大地 + 西湖 + 钱塘江 + 双运河 ---
 	_box(4.0, -1.0, -34.0, 480.0, 2.0, 380.0, P["GRASS"], M_GROUND)
 
@@ -1084,6 +1099,9 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 	for tree_item in [[-16.0,-8.0,"maple"],[16.0,-8.0,"sakura"],[-40.0,-8.0,"pine"],[40.0,-8.0,"maple"],[-70.0,-8.0,"willow"],[70.0,-8.0,"pine"],[-70.0,-186.0,"pine"],[-24.0,-186.0,"maple"],[24.0,-186.0,"pine"],[70.0,-186.0,"willow"]]:
 		_tree(tree_item[0], 0.15, tree_item[1], 1.2, tree_item[2])
 
+	# Phase 2：《清明上河图》高密度宋韵御街骑楼、布棚食摊、灯笼柱与码头市集细节
+	_build_qingming_street_details(theme)
+
 	var mesh := ArrayMesh.new()
 	var surface_buckets: Array[int] = []
 	for bi in 5:
@@ -1096,3 +1114,41 @@ func build_metropolis(prosp: float, era_idx: int, policy: String, palace_levels:
 		"lanterns": _lanterns,
 		"smokes": _smokes,
 	}
+
+func _build_qingming_street_details(theme: Dictionary) -> void:
+	var awnings: Array = theme.get("awning_cols", [P["SONG_B"], P["VERM"], P["JADE"]])
+	var idx := 0
+	# 1. 十里御街两侧高密度挑檐布棚、食摊与朱漆灯笼柱（避开双运河桥口 z=-48, -114）
+	for sz in [-18.0, -28.0, -36.0, -60.0, -70.0, -80.0, -90.0, -100.0, -126.0, -138.0, -150.0]:
+		for side in [-1.0, 1.0]:
+			var sx: float = side * 10.2
+			var acol: Color = awnings[idx % awnings.size()]
+			# 沿街彩色布棚挑檐 + 木柱
+			_box(sx, 2.35, sz, 2.6, 0.16, 4.4, acol, M_CLOTH, side * 0.12)
+			_cyl(sx - side * 1.1, 1.15, sz - 1.9, 0.11, 0.13, 2.3, 5, P["WOOD_D"], M_PLAIN)
+			_cyl(sx - side * 1.1, 1.15, sz + 1.9, 0.11, 0.13, 2.3, 5, P["WOOD_D"], M_PLAIN)
+			# 食摊/茶桌/瓷器柜台
+			_box(sx + side * 0.35, 0.55, sz, 1.2, 0.92, 2.8, P["WOOD"], M_PLAIN)
+			_box(sx + side * 0.35, 1.05, sz - 0.6, 0.55, 0.32, 0.55, P["WHITE"], M_PLAIN)
+			_box(sx + side * 0.35, 1.05, sz + 0.7, 0.45, 0.28, 0.65, P["GOLD"], M_GOLD)
+			# 挑杆宫灯柱（每两间设一座，夜色下成排亮起）
+			if idx % 2 == 0:
+				var lx: float = side * 7.6
+				_cyl(lx, 2.2, sz, 0.10, 0.14, 4.4, 6, P["VERM_D"], M_PLAIN)
+				_box(lx - side * 0.55, 4.2, sz, 1.2, 0.12, 0.12, P["WOOD_D"], M_PLAIN)
+				_palace_lantern(lx - side * 1.0, 3.65, sz, 0.95)
+			idx += 1
+
+	# 2. 清河坊瓦舍与御街东市二层戏台茶楼加密点缀
+	for vz in [-74.0, -88.0]:
+		_song_hall(-16.5, 0.22, vz, 7.6, 5.8, 2.6, 2, P["TILE"], P["WHITE"], PI * 0.5, 0.4)
+		_song_hall( 16.5, 0.22, vz, 7.6, 5.8, 2.6, 2, P["TILE_G"], P["WHITE"], -PI * 0.5, 0.4)
+		_palace_lantern(-12.2, 4.5, vz, 1.1)
+		_palace_lantern( 12.2, 4.5, vz, 1.1)
+
+	# 3. 盐桥内河与钱塘码头货箱、丝绸捆包与系船石桩
+	for mz in [-56.0, -68.0, -82.0, -94.0]:
+		_box(104.5, 0.72, mz, 1.8, 1.1, 2.2, P["WOOD_L"], M_PLAIN)
+		_box(104.8, 1.48, mz + 0.3, 1.2, 0.72, 1.2, P["SAIL"], M_CLOTH)
+		_cyl(107.2, 0.9, mz - 1.5, 0.16, 0.20, 1.5, 6, P["STONE_D"], M_BRICK)
+

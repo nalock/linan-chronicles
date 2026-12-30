@@ -276,6 +276,18 @@ func _build_hud() -> void:
 	_add_btn(city_toolbar, "军器监", func(): palace_scene.route_to_zone("arsenal"))
 	_add_btn(city_toolbar, "船坞", func(): palace_scene.route_to_zone("shipyard"))
 	_add_btn(city_toolbar, "禁军营", func(): palace_scene.route_to_zone("camp"))
+	var reg_btn := Button.new()
+	reg_btn.text = "巡幸：临安"
+	SongTheme.style_button(reg_btn, "celadon")
+	reg_btn.pressed.connect(func():
+		EventBus.sound_requested.emit("click")
+		var ids := RegionalCityTheme.ORDERED_IDS
+		var cur_i := ids.find(palace_scene.current_region_id)
+		var nxt_id := ids[(cur_i + 1) % ids.size()]
+		palace_scene.switch_city_region(nxt_id)
+		reg_btn.text = "巡幸：" + str(RegionalCityTheme.get_theme(nxt_id)["name"])
+	)
+	city_toolbar.add_child(reg_btn)
 	hud_root.add_child(city_toolbar)
 
 	world_toolbar = HBoxContainer.new()

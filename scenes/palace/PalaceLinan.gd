@@ -169,12 +169,27 @@ func set_env_active(active: bool) -> void:
 func _compute_build_sig() -> String:
 	var prosp_tier := int(floor(GameState.city_prosperity / 15.0))
 	var lv := GameState.palace_levels
-	return "%d_%d_%s_%d_%d_%d_%d_%d_%d_%s" % [
+	return "%d_%d_%s_%d_%d_%d_%d_%d_%d_%s_%s" % [
 		prosp_tier, GameState.era, GameState.city_focus,
 		lv.get("geology_hall", 1), lv.get("war_room", 1), lv.get("harem_wings", 1),
 		lv.get("garden_med", 1), lv.get("foreign_hall", 0), lv.get("airship_tower", 0),
-		str(GameState.current_capital == "汴京")
+		str(GameState.current_capital == "汴京"), current_region_id
 	]
+
+var current_region_id: String = "linan"
+var _city_props_root: Node3D
+
+func switch_city_region(region_id: String) -> void:
+	current_region_id = region_id
+	var theme := RegionalCityTheme.get_theme(region_id)
+	_rebuild_metropolis(true)
+	if sun_light != null:
+		sun_light.light_color = theme["sun_tint"]
+	if world_env != null and world_env.environment != null:
+		world_env.environment.fog_light_color = theme["fog_tint"]
+	focus_city()
+	EventBus.sound_requested.emit("chime")
+	EventBus.toast_message.emit("🏯 圣驾巡幸【%s】· %s" % [str(theme["name"]), str(theme["subtitle"])])
 
 func _rebuild_metropolis(force: bool = false) -> void:
 	var sig := _compute_build_sig()
@@ -196,7 +211,8 @@ func _rebuild_metropolis(force: bool = false) -> void:
 		maxi(0, GameState.era - 1),
 		GameState.city_focus,
 		GameState.palace_levels,
-		GameState.current_capital == "汴京"
+		GameState.current_capital == "汴京" or current_region_id == "bianjing",
+		current_region_id
 	)
 
 	world_mesh_inst = MeshInstance3D.new()
@@ -225,6 +241,7 @@ func _rebuild_metropolis(force: bool = false) -> void:
 		add_child(light)
 		lantern_lights.append(light)
 	_spawn_palace_hd2d_props()
+	_spawn_qingming_city_props()
 
 var _palace_props_root: Node3D
 
@@ -292,6 +309,88 @@ func _spawn_palace_hd2d_props() -> void:
 				bmi.material_override = bmat
 				bmi.position = Vector3(bx, by + 0.9, bz)
 				_palace_props_root.add_child(bmi)
+
+func _spawn_qingming_city_props() -> void:
+	if _city_props_root != null and is_instance_valid(_city_props_root):
+		_city_props_root.queue_free()
+	_city_props_root = Node3D.new()
+	_city_props_root.name = "QingmingCityHD2DProps"
+	add_child(_city_props_root)
+
+	var theme := RegionalCityTheme.get_theme(current_region_id)
+	var signs: Array = theme.get("signs", ["sign_jiulou.png", "sign_washe.png", "sign_chafang.png"])
+
+	# 1. 御街无缝青石板路面覆盖（z=-14..-40 与 z=-56..-106）
+	var flag_tex := SongTheme.load_texture("res://assets/city_hd2d/street_flagstone.png")
+	if flag_tex != null:
+		var fmat := StandardMaterial3D.new()
+		fmat.albedo_texture = flag_tex
+		fmat.albedo_color = (theme["street_col"] as Color).lightened(0.28)
+		fmat.uv1_scale = Vector3(2.2, 10.0, 1.0)
+		fmat.roughness = 0.82
+		for seg in [[-26.0, 26.0], [-81.0, 48.0], [-142.0, 42.0]]:
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(9.2, float(seg[1]))
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			mi.material_override = fmat
+			mi.position = Vector3(0.0, 0.28, float(seg[0]))
+			_city_props_root.add_child(mi)
+
+	# 2. 沿御街与清河坊挂设 12 块高清宋代木刻金字牌匾
+	var s_idx := 0
+	for sz in [-20.0, -34.0, -64.0, -76.0, -90.0, -134.0]:
+		for side in [-1.0, 1.0]:
+			var sname := str(signs[s_idx % signs.size()])
+			var stex := SongTheme.load_texture("res://assets/city_hd2d/" + sname)
+			if stex != null:
+				var sp := Sprite3D.new()
+				sp.texture = stex
+				sp.centered = true
+				sp.pixel_size = 2.6 / float(maxi(1, stex.get_width()))
+				sp.position = Vector3(side * 10.8, 4.35, sz)
+				sp.rotation.y = (-PI * 0.5) if side > 0.0 else (PI * 0.5)
+				sp.double_sided = true
+				sp.shaded = false
+				sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				_city_props_root.add_child(sp)
+			s_idx += 1
+
+	# 3. 12 面迎风宋代竖式酒旗招幌
+	var ban_tex := SongTheme.load_texture("res://assets/city_hd2d/sign_banner.png")
+	if ban_tex != null:
+		var b_ps := 2.4 / float(maxi(1, ban_tex.get_height()))
+		for bz in [-18.0, -30.0, -62.0, -74.0, -88.0, -128.0]:
+			for side in [-1.0, 1.0]:
+				var bsp := Sprite3D.new()
+				bsp.texture = ban_tex
+				bsp.centered = true
+				bsp.pixel_size = b_ps
+				bsp.position = Vector3(side * 8.4, 3.6, bz)
+				bsp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				bsp.double_sided = true
+				bsp.shaded = true
+				bsp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				bsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				_city_props_root.add_child(bsp)
+
+	# 4. 6 条横跨十里御街的朱红鎏金花灯串（黄昏/夜晚自发光）
+	var lan_tex := SongTheme.load_texture("res://assets/city_hd2d/song_lantern_string.png")
+	if lan_tex != null:
+		var l_ps := 16.4 / float(maxi(1, lan_tex.get_width()))
+		var is_eve := GameState.time_slot >= 2
+		for lz in [-22.0, -38.0, -64.0, -80.0, -96.0, -132.0]:
+			var lsp := Sprite3D.new()
+			lsp.texture = lan_tex
+			lsp.centered = true
+			lsp.pixel_size = l_ps
+			lsp.position = Vector3(0.0, 6.2, lz)
+			lsp.double_sided = true
+			lsp.shaded = not is_eve
+			lsp.modulate = Color(1.18, 1.05, 0.88) if is_eve else Color(1.0, 0.96, 0.90)
+			lsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_city_props_root.add_child(lsp)
 
 func _spawn_emperor_and_camera() -> void:
 	emp_node = Node3D.new()
