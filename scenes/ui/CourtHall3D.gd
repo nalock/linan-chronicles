@@ -117,23 +117,23 @@ func _setup_environment_and_lights() -> void:
 	env_node = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.08, 0.05, 0.03)
+	env.background_color = Color(0.06, 0.04, 0.02)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.42, 0.30, 0.20)
-	env.ambient_light_energy = 0.36
+	env.ambient_light_color = Color(0.36, 0.24, 0.15)
+	env.ambient_light_energy = 0.24
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.02
+	env.tonemap_exposure = 1.00
 	env.ssao_enabled = true
-	env.ssao_radius = 1.3
-	env.ssao_intensity = 1.85
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.34
-	env.glow_bloom = 0.14
-	env.glow_hdr_threshold = 0.96
+	env.glow_intensity = 0.42
+	env.glow_bloom = 0.18
+	env.glow_hdr_threshold = 0.88
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.32, 0.22, 0.14)
-	env.fog_light_energy = 0.45
-	env.fog_density = 0.0085
+	env.fog_light_color = Color(0.24, 0.15, 0.09)
+	env.fog_light_energy = 0.42
+	env.fog_density = 0.009
 	env_node.environment = env
 
 	var cam_attr := CameraAttributesPractical.new()
@@ -144,40 +144,41 @@ func _setup_environment_and_lights() -> void:
 	env_node.camera_attributes = cam_attr
 	add_child(env_node)
 
-	# 主晨光（从左侧格扇高窗斜射入殿，投射修长温暖的真实阴影）
+	# 主晨光（深沉金辉：从左侧格扇高窗斜射入殿，高对比明暗与修长投影）
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-31.0, -52.0, 0.0)
-	sun_light.light_color = Color(1.0, 0.87, 0.64)
-	sun_light.light_energy = 2.55
+	sun_light.light_color = Color(1.0, 0.84, 0.56)
+	sun_light.light_energy = 3.10
 	sun_light.shadow_enabled = true
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 0.6
-	sun_light.shadow_blur = 1.6
+	sun_light.shadow_blur = 1.5
 	sun_light.directional_shadow_max_distance = 38.0
 	add_child(sun_light)
 
 	# 右侧柔和窗光补光
 	fill_light = DirectionalLight3D.new()
 	fill_light.rotation_degrees = Vector3(-28.0, 56.0, 0.0)
-	fill_light.light_color = Color(0.92, 0.78, 0.58)
-	fill_light.light_energy = 0.42
+	fill_light.light_color = Color(0.88, 0.72, 0.48)
+	fill_light.light_energy = 0.34
 	fill_light.shadow_enabled = false
 	add_child(fill_light)
 
 	# 殿内暖灯环境点光源（烘托金砖反光与红柱层次）
 	var lamp_positions := [
 		Vector3(0.0, 4.4, 3.2),
-		Vector3(-4.2, 4.2, -2.5),
-		Vector3(4.2, 4.2, -2.5),
-		Vector3(0.0, 4.8, -11.5),
+		Vector3(-3.8, 5.4, -2.4),
+		Vector3(3.8, 5.4, -2.4),
+		Vector3(-3.8, 5.4, -9.2),
+		Vector3(3.8, 5.4, -9.2),
 	]
 	for lp in lamp_positions:
 		var ol := OmniLight3D.new()
 		ol.position = lp
-		ol.light_color = Color(1.0, 0.80, 0.48)
-		ol.light_energy = 0.95
-		ol.omni_range = 14.0
-		ol.omni_attenuation = 1.5
+		ol.light_color = Color(1.0, 0.78, 0.44)
+		ol.light_energy = 1.15
+		ol.omni_range = 13.0
+		ol.omni_attenuation = 1.6
 		add_child(ol)
 
 func _setup_camera() -> void:
@@ -226,11 +227,12 @@ func _build_chuigong_architecture() -> void:
 	arch.name = "Architecture"
 	add_child(arch)
 
-	# 1. 反光金砖地板（大殿主地面 Y=0）
-	var floor_mat := _make_pbr_mat("floor_gold.jpg", "floor_gold_normal.png", "floor_gold_rough.png", Vector3(7.0, 11.0, 1.0), 0.36, 0.08)
+	# 1. 深沉金辉反光金砖地板（大殿主地面 Y=0，高光泽清漆镜面质感）
+	var floor_mat := _make_pbr_mat("floor_gold.jpg", "floor_gold_normal.png", "floor_gold_rough.png", Vector3(7.0, 11.0, 1.0), 0.24, 0.16)
+	floor_mat.albedo_color = Color(0.68, 0.56, 0.42)
 	floor_mat.clearcoat_enabled = true
-	floor_mat.clearcoat = 0.52
-	floor_mat.clearcoat_roughness = 0.22
+	floor_mat.clearcoat = 0.82
+	floor_mat.clearcoat_roughness = 0.14
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(20.0, 32.0)
 	_add_mesh(arch, floor_mesh, floor_mat, Vector3(0.0, 0.0, -5.0), Vector3.ZERO, false)
@@ -407,34 +409,89 @@ func _build_incense_burners_and_fx() -> void:
 	fx_root.name = "Atmosphere3D"
 	add_child(fx_root)
 
-	# 青铜材质
-	var bronze_mat := StandardMaterial3D.new()
-	bronze_mat.albedo_color = Color(0.36, 0.31, 0.22)
-	bronze_mat.metallic = 0.78
-	bronze_mat.roughness = 0.38
+	# 1. 宋代《千里江山》青绿金箔紫檀大屏风（填充殿内侧翼与后殿空间，消除空旷感）
+	var scr_tex := _load_tex("screen.png")
+	if scr_tex != null:
+		var scr_mat := StandardMaterial3D.new()
+		scr_mat.albedo_texture = scr_tex
+		scr_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		scr_mat.alpha_scissor_threshold = 0.42
+		scr_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		scr_mat.roughness = 0.48
+		scr_mat.metallic = 0.14
+		var scr_aspect := float(scr_tex.get_width()) / float(maxi(1, scr_tex.get_height()))
+		var screen_placements := [
+			# 后殿正门左右八字护屏
+			{"p": Vector3(-5.15, 0.0, -14.8), "h": 3.55, "ry":  22.0},
+			{"p": Vector3( 5.15, 0.0, -14.8), "h": 3.55, "ry": -22.0},
+			# 东西偏殿廊柱间礼仪屏风
+			{"p": Vector3(-6.95, 0.0,  -4.6), "h": 3.15, "ry":  72.0},
+			{"p": Vector3( 6.95, 0.0,  -4.6), "h": 3.15, "ry": -72.0},
+			{"p": Vector3(-6.95, 0.0, -10.2), "h": 3.15, "ry":  76.0},
+			{"p": Vector3( 6.95, 0.0, -10.2), "h": 3.15, "ry": -76.0},
+		]
+		for sp_def in screen_placements:
+			var sh: float = float(sp_def["h"])
+			var sw: float = sh * scr_aspect
+			var sq := QuadMesh.new()
+			sq.size = Vector2(sw, sh)
+			var pos_v: Vector3 = sp_def["p"] as Vector3
+			_add_mesh(fx_root, sq, scr_mat, Vector3(pos_v.x, sh * 0.5, pos_v.z), Vector3(0.0, float(sp_def["ry"]), 0.0), true)
 
+	# 2. 6 盏垂拱殿鎏金朱漆宫灯（悬挂于大梁下方，暖光柔和泛光）
+	var lantern_wood := StandardMaterial3D.new()
+	lantern_wood.albedo_color = Color(0.26, 0.08, 0.06)
+	lantern_wood.roughness = 0.40
+	var lantern_glow := StandardMaterial3D.new()
+	lantern_glow.albedo_color = Color(1.0, 0.88, 0.58)
+	lantern_glow.emission_enabled = true
+	lantern_glow.emission = Color(1.0, 0.82, 0.42)
+	lantern_glow.emission_energy_multiplier = 2.2
+	var cord_m := CylinderMesh.new()
+	cord_m.top_radius = 0.025
+	cord_m.bottom_radius = 0.025
+	cord_m.height = 1.9
+	var body_m := CylinderMesh.new()
+	body_m.top_radius = 0.24
+	body_m.bottom_radius = 0.20
+	body_m.height = 0.62
+	body_m.radial_segments = 6
+	var cap_m := CylinderMesh.new()
+	cap_m.top_radius = 0.14
+	cap_m.bottom_radius = 0.32
+	cap_m.height = 0.16
+	cap_m.radial_segments = 6
+	for lz in [-2.4, -7.2, -12.0]:
+		for lx in [-3.85, 3.85]:
+			_add_mesh(fx_root, cord_m, lantern_wood, Vector3(lx, 7.25, lz), Vector3.ZERO, false)
+			_add_mesh(fx_root, body_m, lantern_glow, Vector3(lx, 6.02, lz), Vector3.ZERO, false)
+			_add_mesh(fx_root, cap_m, lantern_wood, Vector3(lx, 6.40, lz), Vector3.ZERO, false)
+			_add_mesh(fx_root, cap_m, lantern_wood, Vector3(lx, 5.65, lz), Vector3(180, 0, 0), false)
+
+	# 3. 4 座高清古铜蟠龙三足香炉（HD-2D Sprite3D + 真实阴影 + 3D 袅袅青烟）
+	var censer_tex := _load_tex("censer.png")
 	var burner_positions := [
-		Vector3(-4.55, 0.0, 0.85),
-		Vector3(4.55, 0.0, 0.85),
-		Vector3(-4.55, 0.0, -6.2),
-		Vector3(4.55, 0.0, -6.2),
+		Vector3(-4.55, 0.0, 0.75),
+		Vector3( 4.55, 0.0, 0.75),
+		Vector3(-4.55, 0.0, -6.5),
+		Vector3( 4.55, 0.0, -6.5),
 	]
 	for bp in burner_positions:
-		_create_bronze_burner(fx_root, bronze_mat, bp)
+		_create_bronze_burner(fx_root, censer_tex, bp)
 
-	# 斜射体积感晨光束（从左右格扇窗斜照殿内金砖）
+	# 4. 斜射体积感晨光束（从左右格扇窗斜照殿内金砖）
 	var beam_shader := load("res://shaders/court_sunbeam.gdshader") as Shader
 	if beam_shader != null:
 		var beam_mat := ShaderMaterial.new()
 		beam_mat.shader = beam_shader
-		beam_mat.set_shader_parameter("beam_color", Color(1.0, 0.88, 0.60, 0.12))
+		beam_mat.set_shader_parameter("beam_color", Color(1.0, 0.86, 0.54, 0.14))
 		var beam_mesh := QuadMesh.new()
-		beam_mesh.size = Vector2(4.2, 11.5)
+		beam_mesh.size = Vector2(3.8, 11.5)
 		for bz in [-0.5, -5.4, -10.4]:
 			_add_mesh(fx_root, beam_mesh, beam_mat, Vector3(-5.8, 3.8, bz), Vector3(0.0, 20.0, -44.0), false)
 			_add_mesh(fx_root, beam_mesh, beam_mat, Vector3(5.8, 3.8, bz), Vector3(0.0, -20.0, 44.0), false)
 
-	# 殿内漂浮的金色浮尘微光粒子（3D 空间真实景深）
+	# 5. 殿内漂浮的金色浮尘微光粒子（3D 空间真实景深）
 	var dust := GPUParticles3D.new()
 	dust.amount = 64
 	dust.lifetime = 8.0
@@ -463,44 +520,31 @@ func _build_incense_burners_and_fx() -> void:
 	dust.draw_pass_1 = dq
 	fx_root.add_child(dust)
 
-func _create_bronze_burner(parent: Node3D, mat: Material, pos: Vector3) -> void:
+func _create_bronze_burner(parent: Node3D, censer_tex: Texture2D, pos: Vector3) -> void:
 	var g := Node3D.new()
 	g.position = pos
 	parent.add_child(g)
 
-	# 底座圆盘
-	var base := CylinderMesh.new()
-	base.top_radius = 0.42
-	base.bottom_radius = 0.48
-	base.height = 0.18
-	_add_mesh(g, base, mat, Vector3(0, 0.09, 0))
+	# 脚底软接触阴影
+	var sh_m := PlaneMesh.new()
+	sh_m.size = Vector2(1.25, 0.85)
+	_add_mesh(g, sh_m, _contact_shadow_mat, Vector3(0, 0.018, 0), Vector3.ZERO, false)
 
-	# 三足
-	var leg := CylinderMesh.new()
-	leg.top_radius = 0.06
-	leg.bottom_radius = 0.05
-	leg.height = 0.62
-	for i in 3:
-		var ang := float(i) * TAU / 3.0
-		_add_mesh(g, leg, mat, Vector3(cos(ang) * 0.24, 0.45, sin(ang) * 0.24))
-
-	# 炉腹（扁球体）
-	var belly := SphereMesh.new()
-	belly.radius = 0.38
-	belly.height = 0.56
-	_add_mesh(g, belly, mat, Vector3(0, 0.88, 0))
-
-	# 炉口与镂空盖
-	var lid := CylinderMesh.new()
-	lid.top_radius = 0.22
-	lid.bottom_radius = 0.34
-	lid.height = 0.24
-	_add_mesh(g, lid, mat, Vector3(0, 1.24, 0))
-
-	var knob := SphereMesh.new()
-	knob.radius = 0.09
-	knob.height = 0.18
-	_add_mesh(g, knob, mat, Vector3(0, 1.42, 0))
+	if censer_tex != null:
+		var sp := Sprite3D.new()
+		sp.texture = censer_tex
+		sp.centered = true
+		var ch := 1.56
+		sp.pixel_size = ch / float(maxi(1, censer_tex.get_height()))
+		sp.position = Vector3(0.0, ch * 0.5, 0.0)
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.shaded = true
+		sp.double_sided = true
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.modulate = Color(0.96, 0.90, 0.82)
+		g.add_child(sp)
 
 	# 3D 袅袅青烟粒子（真实柔和羽化烟雾）
 	var smoke := GPUParticles3D.new()
