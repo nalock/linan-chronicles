@@ -4,6 +4,70 @@ class_name CitizenRegistry
 ## 10 大南宋社会阶层 × 10 位独立身份 = 100 位差异化角色（含姓名、职衔、行当、区域与临安市井闲谈）
 
 const ATLAS_PATH := "res://assets/characters_hd2d/citizens_atlas_100.png"
+const LIBRARY_PATH := "res://assets/characters_hd2d/character_library.json"
+
+static var _entries: Array[Dictionary] = []
+static var _named_entries: Array[Dictionary] = []
+
+static func get_all() -> Array[Dictionary]:
+	if _entries.is_empty():
+		_build_entries()
+	return _entries
+
+static func get_named_all() -> Array[Dictionary]:
+	if _named_entries.is_empty():
+		_build_entries()
+	return _named_entries
+
+static func get_citizen(cid: int) -> Dictionary:
+	var all := get_all()
+	return all[posmod(cid, all.size())]
+
+static func get_ids_for_area(area: String) -> Array[int]:
+	var out: Array[int] = []
+	for e in get_all():
+		if bool(e.get("enabled", true)) and str(e["area"]) == area:
+			out.append(int(e["id"]))
+	if out.is_empty():
+		for e in get_all():
+			if str(e["area"]) == area:
+				out.append(int(e["id"]))
+	return out
+
+static func _load_from_library_json() -> bool:
+	var abs_p := ProjectSettings.globalize_path(LIBRARY_PATH)
+	var txt := ""
+	if FileAccess.file_exists(LIBRARY_PATH):
+		txt = FileAccess.get_file_as_string(LIBRARY_PATH)
+	elif FileAccess.file_exists(abs_p):
+		txt = FileAccess.get_file_as_string(abs_p)
+	if txt.is_empty():
+		return false
+	var parsed = JSON.parse_string(txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var d: Dictionary = parsed
+	if d.has("named") and typeof(d["named"]) == TYPE_ARRAY:
+		_named_entries.clear()
+		for item in d["named"]:
+			if typeof(item) == TYPE_DICTIONARY:
+				_named_entries.append(item)
+	if d.has("citizens") and typeof(d["citizens"]) == TYPE_ARRAY and not (d["citizens"] as Array).is_empty():
+		_entries.clear()
+		for item in d["citizens"]:
+			if typeof(item) == TYPE_DICTIONARY:
+				var e: Dictionary = item
+				if not e.has("role"):
+					e["role"] = str(e.get("title", ""))
+				_entries.append(e)
+		return true
+	return false
+
+static func _build_entries() -> void:
+	_entries.clear()
+	if _load_from_library_json():
+		return
+	_build_fallback_entries()
 
 const CLASSES := [
 	{"row": 0, "group": "朝堂文官", "area": "palace", "roles": ["中书舍人", "翰林学士", "起居郎", "御史台察院", "太常博士", "户部郎中", "礼部员外郎", "国子监祭酒", "司农寺丞", "大理寺评事"]},
@@ -55,26 +119,7 @@ const QUOTES_BY_ROW := [
 	"从泉州到临安的福船装满香料与青瓷，大宋海上丝路举世无双！",
 ]
 
-static var _entries: Array[Dictionary] = []
-
-static func get_all() -> Array[Dictionary]:
-	if _entries.is_empty():
-		_build_entries()
-	return _entries
-
-static func get_citizen(cid: int) -> Dictionary:
-	var all := get_all()
-	return all[posmod(cid, all.size())]
-
-static func get_ids_for_area(area: String) -> Array[int]:
-	var out: Array[int] = []
-	for e in get_all():
-		if str(e["area"]) == area:
-			out.append(int(e["id"]))
-	return out
-
-static func _build_entries() -> void:
-	_entries.clear()
+static func _build_fallback_entries() -> void:
 	for r in CLASSES.size():
 		var cdef: Dictionary = CLASSES[r]
 		var roles: Array = cdef["roles"]
@@ -95,5 +140,6 @@ static func _build_entries() -> void:
 				"role": str(roles[c % roles.size()]),
 				"group": str(cdef["group"]),
 				"area": str(cdef["area"]),
+				"enabled": true,
 				"quote": str(QUOTES_BY_ROW[r]),
 			})
