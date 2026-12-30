@@ -618,7 +618,7 @@ func _spawn_hd2d_figure(tex: Texture2D, world_pos: Vector3, height_m: float, tin
 	_all_anim_sprites.append(entry)
 	return entry
 
-func rebuild_assembly(officials_list: Array, _portrait_fn: Callable) -> void:
+func rebuild_assembly(officials_list: Array, portrait_fn: Callable) -> void:
 	for ch in actors_root.get_children():
 		ch.queue_free()
 	minister_nodes.clear()
@@ -627,18 +627,19 @@ func rebuild_assembly(officials_list: Array, _portrait_fn: Callable) -> void:
 	_hovered_idx = -1
 
 	var hd_dir := TEX_DIR + "hd2d/"
-	var tex_eunuch := SongTheme.load_texture(hd_dir + "eunuch_blue.png")
 	var tex_crimson := SongTheme.load_texture(hd_dir + "official_crimson.png")
 	var tex_purple := SongTheme.load_texture(hd_dir + "official_purple.png")
 	var tex_green := SongTheme.load_texture(hd_dir + "official_green.png")
-	var tex_guard := SongTheme.load_texture(hd_dir + "palace_guard.png")
 
-	# 1. 前景御阶两侧蓝衣内侍（正身宝蓝官袍，对齐方案 B）
-	if tex_eunuch != null:
-		_spawn_hd2d_figure(tex_eunuch, Vector3(-3.20, 0.0, 1.25), 1.72, Color(0.98, 0.96, 0.94), 0.3)
-		_spawn_hd2d_figure(tex_eunuch, Vector3( 3.20, 0.0, 1.25), 1.72, Color(0.98, 0.96, 0.94), 1.9)
+	# 1. 前景御阶两侧蓝衣内侍（2 位独立年轻面孔，绝不重复）
+	var tex_eu_l := SongTheme.load_texture(hd_dir + "eunuch_l.png")
+	var tex_eu_r := SongTheme.load_texture(hd_dir + "eunuch_r.png")
+	if tex_eu_l != null:
+		_spawn_hd2d_figure(tex_eu_l, Vector3(-3.20, 0.0, 1.25), 1.72, Color(0.98, 0.96, 0.94), 0.3)
+	if tex_eu_r != null:
+		_spawn_hd2d_figure(tex_eu_r, Vector3( 3.20, 0.0, 1.25), 1.72, Color(0.98, 0.96, 0.94), 1.9)
 
-	# 2. 东班文官 & 西班武将命名重臣（统一正身持笏 HD-2D 宋制绯/紫/绿袍）
+	# 2. 东班文官 & 西班武将命名重臣（每人独有真实面容 + 统一方案 B 宋制公服）
 	var civils: Array[int] = []
 	var mils: Array[int] = []
 	for i in officials_list.size():
@@ -652,11 +653,15 @@ func rebuild_assembly(officials_list: Array, _portrait_fn: Callable) -> void:
 		else:
 			mils.append(i)
 
-	var rank_texs: Array[Texture2D] = [tex_crimson, tex_crimson, tex_purple, tex_green, tex_crimson]
+	var fallback_texs: Array[Texture2D] = [tex_crimson, tex_crimson, tex_purple, tex_green, tex_crimson]
 	var p_idx := 0
 	for k in mini(civils.size(), LEFT_SLOTS_3D.size()):
 		var off_idx: int = civils[k]
-		var tex: Texture2D = rank_texs[k % rank_texs.size()]
+		var oid: String = str(officials_list[off_idx].get("id", "wen"))
+		var pkey: String = str(portrait_fn.call(oid))
+		var tex := SongTheme.load_texture(hd_dir + "minister_%s.png" % pkey)
+		if tex == null:
+			tex = fallback_texs[k % fallback_texs.size()]
 		if tex != null:
 			var entry := _spawn_hd2d_figure(tex, LEFT_SLOTS_3D[k], 1.82, Color(1.0, 0.97, 0.92), float(p_idx) * 0.7)
 			entry["off_idx"] = off_idx
@@ -665,25 +670,32 @@ func rebuild_assembly(officials_list: Array, _portrait_fn: Callable) -> void:
 
 	for k in mini(mils.size(), RIGHT_SLOTS_3D.size()):
 		var off_idx: int = mils[k]
-		var tex: Texture2D = rank_texs[k % rank_texs.size()]
+		var oid: String = str(officials_list[off_idx].get("id", "meng"))
+		var pkey: String = str(portrait_fn.call(oid))
+		var tex := SongTheme.load_texture(hd_dir + "minister_%s.png" % pkey)
+		if tex == null:
+			tex = fallback_texs[k % fallback_texs.size()]
 		if tex != null:
 			var entry := _spawn_hd2d_figure(tex, RIGHT_SLOTS_3D[k], 1.82, Color(1.0, 0.97, 0.92), float(p_idx) * 0.7)
 			entry["off_idx"] = off_idx
 			minister_nodes[off_idx] = entry
 			p_idx += 1
 
-	# 3. 后排纵深文武百官（红/紫/绿袍交错，与前排连成完整双列仪仗）
+	# 3. 后排 14 名纵深文武百官（bg_01..bg_14，14 张完全不同的独立面孔！）
 	for i in BG_CROWD_3D.size():
 		var item: Dictionary = BG_CROWD_3D[i]
-		var rname: String = str(item["robe"])
-		var rtex := SongTheme.load_texture(hd_dir + rname)
+		var rtex := SongTheme.load_texture(hd_dir + "bg_%02d.png" % (i + 1))
+		if rtex == null:
+			rtex = SongTheme.load_texture(hd_dir + str(item["robe"]))
 		if rtex != null:
 			_spawn_hd2d_figure(rtex, item["p"] as Vector3, 1.78, Color(0.94, 0.90, 0.85), float(i) * 0.55)
 
-	# 4. 远端大殿正门披甲殿前司侍卫（4 人对称守门，复刻方案 B 远景纵深）
-	if tex_guard != null:
-		for gx in [-2.85, -1.55, 1.55, 2.85]:
-			_spawn_hd2d_figure(tex_guard, Vector3(gx, 0.0, -16.8), 1.86, Color(0.88, 0.84, 0.78), absf(gx))
+	# 4. 远端大殿正门 4 名披甲殿前司侍卫（4 张不同盔甲武将面孔！）
+	var gxs := [-2.85, -1.55, 1.55, 2.85]
+	for gi in gxs.size():
+		var gtex := SongTheme.load_texture(hd_dir + "guard_%d.png" % gi)
+		if gtex != null:
+			_spawn_hd2d_figure(gtex, Vector3(gxs[gi], 0.0, -16.8), 1.86, Color(0.88, 0.84, 0.78), absf(gxs[gi]))
 
 	apply_time_of_day(GameState.time_slot)
 
