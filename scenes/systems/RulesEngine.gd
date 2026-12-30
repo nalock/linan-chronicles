@@ -387,9 +387,9 @@ static func _trigger_random_disaster(gs: Node) -> void:
 	gs.active_disaster = dname
 	gs.disaster_months_left = 3
 	var choices: Array = [
-		{"label": "开常平仓放粮赈灾（粮草-180，民心+8，立解灾荒）", "callback": RulesEngine._apply_misc_choice.bind(gs, "disaster_granary", dname)},
-		{"label": "派钦差携银赈济并督修水利（实银-160，民心+5，灾期减半）", "callback": RulesEngine._apply_misc_choice.bind(gs, "disaster_envoy", dname)},
-		{"label": "令地方自行筹措，国库暂不拨款（民心-10，未来3月减产）", "callback": RulesEngine._apply_misc_choice.bind(gs, "disaster_ignore", dname)},
+		{"label": "开常平仓放粮赈灾（粮草-180，民心+8，立解灾荒）", "callback": func(): _apply_misc_choice(gs, "disaster_granary", dname)},
+		{"label": "派钦差携银赈济并督修水利（实银-160，民心+5，灾期减半）", "callback": func(): _apply_misc_choice(gs, "disaster_envoy", dname)},
+		{"label": "令地方自行筹措，国库暂不拨款（民心-10，未来3月减产）", "callback": func(): _apply_misc_choice(gs, "disaster_ignore", dname)},
 	]
 	EventBus.sound_requested.emit("bell")
 	EventBus.dialogue_requested.emit("户部 · 灾情急奏", "天灾预警 · %s" % dname, "地方急报突发【%s】，田亩受损、米价波动！请陛下速降赈灾圣旨：" % dname, choices)
@@ -793,29 +793,29 @@ static func go_incognito_adventure(gs: Node) -> Dictionary:
 			title = "瓦舍茶楼 · 暗访贪吏账册"
 			text = "微服步入临安御街茶楼，听闻两浙盐运判官勾结豪商私吞官盐。小二低声称其账房就在后巷！"
 			choices = [
-				{"label": "密召皇城司突袭抄没（实银+220，贪腐-3%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_salt_raid", "")},
-				{"label": "打草惊蛇令其暗中退赃（实银+120，民心+4）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_salt_warn", "")},
+				{"label": "密召皇城司突袭抄没（实银+220，贪腐-3%）", "callback": func(): _apply_misc_choice(gs, "incog_salt_raid", "")},
+				{"label": "打草惊蛇令其暗中退赃（实银+120，民心+4）", "callback": func(): _apply_misc_choice(gs, "incog_salt_warn", "")},
 			]
 		1:
 			title = "钱塘码头 · 偶遇民间神匠"
 			text = "在钱塘江畔偶遇一位精通水力风箱与火药配比的落第工匠，正因无资财买铁而叹息。"
 			choices = [
-				{"label": "赐银100贯招入皇家格物院（科研+45，火药+40）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_craft_hire", "")},
-				{"label": "勉励数语赐酒而别（皇威+2，民心+3）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_craft_drink", "")},
+				{"label": "赐银100贯招入皇家格物院（科研+45，火药+40）", "callback": func(): _apply_misc_choice(gs, "incog_craft_hire", "")},
+				{"label": "勉励数语赐酒而别（皇威+2，民心+3）", "callback": func(): _apply_misc_choice(gs, "incog_craft_drink", "")},
 			]
 		2:
 			title = "米市风波 · 体察民间疾苦"
 			text = "城南米行前百姓排起长龙，老妪叹息会子折价、新米偏贵。你决定："
 			choices = [
-				{"label": "暗中命户部平价抛粮稳市（粮-100，民心+9，会子+4）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_rice_sell", "")},
-				{"label": "记下市情回宫议政（策略+25，精力不白费）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_rice_note", "")},
+				{"label": "暗中命户部平价抛粮稳市（粮-100，民心+9，会子+4）", "callback": func(): _apply_misc_choice(gs, "incog_rice_sell", "")},
+				{"label": "记下市情回宫议政（策略+25，精力不白费）", "callback": func(): _apply_misc_choice(gs, "incog_rice_note", "")},
 			]
 		_:
 			title = "西湖书院 · 寒门士子论政"
 			text = "白堤茶肆中几名太学生慷慨陈词北伐与革弊之策，见解颇为老辣。"
 			choices = [
-				{"label": "破格召见赐宴论政（策略+30，皇威+4，主战+4%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_scholar_war", "")},
-				{"label": "暗中记名留待春闱（科研+25，格物+4%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "incog_scholar_gewu", "")},
+				{"label": "破格召见赐宴论政（策略+30，皇威+4，主战+4%）", "callback": func(): _apply_misc_choice(gs, "incog_scholar_war", "")},
+				{"label": "暗中记名留待春闱（科研+25，格物+4%）", "callback": func(): _apply_misc_choice(gs, "incog_scholar_gewu", "")},
 			]
 	EventBus.sound_requested.emit("scroll")
 	EventBus.dialogue_requested.emit("微服私访 · 临安市井", title, text, choices)
@@ -827,16 +827,16 @@ static func trigger_battle_prisoner_event(gs: Node, enemy_name: String, enemy_id
 	var p_title := "战场俘获 · %s" % ("西域回回炮匠" if is_siege_craft else ("%s 降将" % enemy_name))
 	var p_text := "王师大捷，活捉敌军【%s】核心将佐与随军工匠，如何处置？" % enemy_name
 	var choices: Array = [
-		{"label": "厚礼劝降入仕（科研+35，精铁+30，战马+15）", "callback": RulesEngine._apply_misc_choice.bind(gs, "prisoner_recruit", "")},
-		{"label": "索要赎金放归（实银+240，战马+25）", "callback": RulesEngine._apply_misc_choice.bind(gs, "prisoner_ransom", "")},
-		{"label": "斩首祭旗立威（皇威+6，主战派+5%）", "callback": RulesEngine._apply_misc_choice.bind(gs, "prisoner_execute", "")},
+		{"label": "厚礼劝降入仕（科研+35，精铁+30，战马+15）", "callback": func(): _apply_misc_choice(gs, "prisoner_recruit", "")},
+		{"label": "索要赎金放归（实银+240，战马+25）", "callback": func(): _apply_misc_choice(gs, "prisoner_ransom", "")},
+		{"label": "斩首祭旗立威（皇威+6，主战派+5%）", "callback": func(): _apply_misc_choice(gs, "prisoner_execute", "")},
 	]
 	EventBus.dialogue_requested.emit("前线捷报 · 俘虏处置", p_title, p_text, choices)
 
 static func _trigger_harem_secret_event(gs: Node) -> void:
 	var choices: Array = [
-		{"label": "赏赐织锦嘉奖并召皇子同席（皇子才干+3，实银-60）", "callback": RulesEngine._apply_misc_choice.bind(gs, "harem_banquet", "")},
-		{"label": "收下异域珍玩充实格物与国库（科研+25，实银+90）", "callback": RulesEngine._apply_misc_choice.bind(gs, "harem_treasure", "")},
+		{"label": "赏赐织锦嘉奖并召皇子同席（皇子才干+3，实银-60）", "callback": func(): _apply_misc_choice(gs, "harem_banquet", "")},
+		{"label": "收下异域珍玩充实格物与国库（科研+25，实银+90）", "callback": func(): _apply_misc_choice(gs, "harem_treasure", "")},
 	]
 	EventBus.dialogue_requested.emit("坤宁殿 · 宫廷秘闻", "后宫雅集与献宝", "春日御花园雅集，众妃嫔呈上江南新贡与西域星图奇珍，并请圣上考校诸皇子功课。", choices)
 

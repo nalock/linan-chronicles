@@ -283,7 +283,7 @@ func _build_hud() -> void:
 		EventBus.sound_requested.emit("click")
 		var ids := RegionalCityTheme.ORDERED_IDS
 		var cur_i := ids.find(palace_scene.current_region_id)
-		var nxt_id := ids[(cur_i + 1) % ids.size()]
+		var nxt_id: String = ids[(cur_i + 1) % ids.size()]
 		palace_scene.switch_city_region(nxt_id)
 		reg_btn.text = "巡幸：" + str(RegionalCityTheme.get_theme(nxt_id)["name"])
 	)
@@ -373,9 +373,11 @@ func _build_modals() -> void:
 	city_manage_panel.z_index = 50
 	hud_root.add_child(city_manage_panel)
 
-	rules_stage_panel = load("res://scenes/ui/RulesStagePanel.gd").new()
-	rules_stage_panel.z_index = 52
-	hud_root.add_child(rules_stage_panel)
+	var rs_script = load("res://scenes/ui/RulesStagePanel.gd")
+	if rs_script != null:
+		rules_stage_panel = rs_script.new()
+		rules_stage_panel.z_index = 52
+		hud_root.add_child(rules_stage_panel)
 
 	court_session_view = load("res://scenes/ui/CourtSessionView.gd").new()
 	court_session_view.z_index = 60

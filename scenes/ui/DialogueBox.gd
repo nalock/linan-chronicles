@@ -261,7 +261,7 @@ func _populate_choices() -> void:
 		b.text = str(item.get("label", "确定"))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(func():
-			var cb = item.get("cb", null)
+			var cb = item.get("cb", item.get("callback", null))
 			if cb is Callable:
 				cb.call()
 			EventBus.sound_requested.emit("coin")
