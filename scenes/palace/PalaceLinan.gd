@@ -224,6 +224,74 @@ func _rebuild_metropolis(force: bool = false) -> void:
 		light.visible = (GameState.time_slot >= 2)
 		add_child(light)
 		lantern_lights.append(light)
+	_spawn_palace_hd2d_props()
+
+var _palace_props_root: Node3D
+
+func _spawn_palace_hd2d_props() -> void:
+	if _palace_props_root != null and is_instance_valid(_palace_props_root):
+		_palace_props_root.queue_free()
+	_palace_props_root = Node3D.new()
+	_palace_props_root.name = "PalaceHD2DProps"
+	add_child(_palace_props_root)
+
+	var is_b := (GameState.current_capital == "汴京")
+	# 1. 御道织锦地毯（和宁门至垂拱殿中轴大道）
+	var carp_tex := SongTheme.load_texture("res://assets/court3d/carpet.jpg")
+	if carp_tex != null:
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_texture = carp_tex
+		cmat.uv1_scale = Vector3(1.0, 12.0, 1.0)
+		cmat.roughness = 0.85
+		for seg_z in [12.0, 26.0, 42.0, 56.0]:
+			var sy := LinanMetropolisBuilder.terrain_height_at(0.0, seg_z, is_b) + 0.08
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(3.6, 13.5)
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			mi.material_override = cmat
+			mi.position = Vector3(0.0, sy, seg_z)
+			_palace_props_root.add_child(mi)
+
+	# 2. 6 座高清宋代古铜蟠龙三足香炉（垂拱殿/御书房/坤宁殿中轴对称陈设）
+	var cen_tex := SongTheme.load_texture("res://assets/court3d/censer.png")
+	if cen_tex != null:
+		var ch := 3.1
+		var psize := ch / float(maxi(1, cen_tex.get_height()))
+		for cz in [14.0, 34.0, 54.0]:
+			for cx in [-6.8, 6.8]:
+				var cy := LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b)
+				var sp := Sprite3D.new()
+				sp.texture = cen_tex
+				sp.centered = true
+				sp.pixel_size = psize
+				sp.position = Vector3(cx, cy + ch * 0.5, cz)
+				sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				sp.shaded = true
+				sp.double_sided = true
+				sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				_palace_props_root.add_child(sp)
+
+	# 3. 雕花朱漆鎏金御阶栏杆（凤凰山台地阶梯两侧）
+	var bal_tex := SongTheme.load_texture("res://assets/court3d/balustrade.png")
+	if bal_tex != null:
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_texture = bal_tex
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		bmat.alpha_scissor_threshold = 0.42
+		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var bq := QuadMesh.new()
+		bq.size = Vector2(7.5, 1.8)
+		for bz in [24.0, 48.0]:
+			for bx in [-7.2, 7.2]:
+				var by := LinanMetropolisBuilder.terrain_height_at(bx, bz, is_b)
+				var bmi := MeshInstance3D.new()
+				bmi.mesh = bq
+				bmi.material_override = bmat
+				bmi.position = Vector3(bx, by + 0.9, bz)
+				_palace_props_root.add_child(bmi)
 
 func _spawn_emperor_and_camera() -> void:
 	emp_node = Node3D.new()

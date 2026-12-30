@@ -63,7 +63,9 @@ const ROOM_DEFS: Dictionary = {
 }
 
 var current_room_id: String = "chuigong"
-var bg_tex_rect: TextureRect
+var vp_container: SubViewportContainer
+var sub_vp: SubViewport
+var room_3d: Node3D
 var stage_portrait: TextureRect
 var plaque_title: Label
 var plaque_sub: Label
@@ -80,27 +82,38 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = SongTheme.build_global_theme()
 
-	# 1. 全屏 2D 殿宇室内画卷
-	bg_tex_rect = TextureRect.new()
-	bg_tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(bg_tex_rect)
+	# 1. 全屏真 3D 殿宇室内实时渲染舞台（御书房/枢密院/格物阁/户部/坤宁殿/御花园/福宁殿/垂拱殿）
+	vp_container = SubViewportContainer.new()
+	vp_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vp_container.stretch = true
+	vp_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(vp_container)
+
+	sub_vp = SubViewport.new()
+	sub_vp.own_world_3d = true
+	sub_vp.msaa_3d = Viewport.MSAA_4X
+	sub_vp.positional_shadow_atlas_size = 4096
+	sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	vp_container.add_child(sub_vp)
+
+	var r3d_script := load("res://scenes/palace/PalaceRoom3D.gd") as GDScript
+	room_3d = r3d_script.new()
+	sub_vp.add_child(room_3d)
 
 	# 底部轻暗渐层，突出人物与交互区
 	var bottom_scrim := ColorRect.new()
 	bottom_scrim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_scrim.offset_top = -220
+	bottom_scrim.offset_top = -210
 	bottom_scrim.offset_bottom = 0
-	bottom_scrim.color = Color(0.03, 0.04, 0.06, 0.62)
+	bottom_scrim.color = Color(0.03, 0.04, 0.06, 0.56)
 	add_child(bottom_scrim)
 
-	# 2. 右侧沉浸式高清透明工笔半身大立绘（直接融入殿宇画面，无生硬方框！）
+	# 2. 右侧沉浸式高清透明工笔半身大立绘（与真 3D 殿宇实景融合）
 	stage_portrait = TextureRect.new()
 	stage_portrait.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	stage_portrait.offset_left = -520
-	stage_portrait.offset_right = -40
-	stage_portrait.offset_top = -540
+	stage_portrait.offset_left = -500
+	stage_portrait.offset_right = -32
+	stage_portrait.offset_top = -520
 	stage_portrait.offset_bottom = -95
 	stage_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stage_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -158,6 +171,7 @@ func _ready() -> void:
 	exit_btn.pressed.connect(func():
 		EventBus.sound_requested.emit("click")
 		visible = false
+		if sub_vp != null: sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		exit_to_3d_palace.emit()
 	)
 	sp_row.add_child(exit_btn)
@@ -199,9 +213,11 @@ func open_room(room_id: String) -> void:
 	current_room_id = room_id
 	var rdef: Dictionary = ROOM_DEFS[room_id]
 
-	var tex := SongTheme.load_texture(str(rdef["bg"]))
-	if tex != null:
-		bg_tex_rect.texture = tex
+	if sub_vp != null:
+		sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if room_3d != null:
+		room_3d.call("load_room", room_id)
+
 	plaque_title.text = "【%s】" % str(rdef["name"])
 	plaque_sub.text = str(rdef["sub"])
 	npc_name_lbl.text = str(rdef["npc_name"])
