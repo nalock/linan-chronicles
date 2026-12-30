@@ -745,6 +745,7 @@ func recruit_unit_at_city(city_id: String, unit_id: String) -> bool:
 	var cost_s := int(udef.get("cost_silver", 150))
 	if str(udef.get("domain", "land")) == "sea" and GameState.has_policy("pol_maritime_hub"):
 		cost_s = int(float(cost_s) * 0.8)
+	cost_s = int(round(float(cost_s) * (1.0 + float(GameState.inflation_rate))))
 	var cost_i := int(udef.get("cost_iron", 0))
 	var cost_c := int(udef.get("cost_coal", 0))
 	var cost_t := int(udef.get("cost_timber", 0))
@@ -1085,7 +1086,8 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 	var tech_mult := 1.15 if (str(a["faction"]) == "song" and GameState.has_tech("tech_thunder_bomb")) else 1.0
 	var sup_mult := 1.0 if bool(a.get("supplied", true)) else 0.80
 	var ctr := _get_counter_bonus(a, d)
-	var raw_dmg := float(a["atk"]) * tech_mult * sup_mult * float(ctr["mult"]) * 0.90 - float(d["def"]) * terr_def * 0.32
+	var rmods := RulesEngine.get_combat_modifiers(GameState, a, d)
+	var raw_dmg := float(a["atk"]) * tech_mult * sup_mult * float(ctr["mult"]) * float(rmods["atk_mult"]) * 0.90 - float(d["def"]) * terr_def * float(rmods["def_mult"]) * 0.32
 	var dmg := maxi(14, int(round(raw_dmg)))
 	d["hp"] = maxi(0, int(d["hp"]) - dmg)
 	a["moved"] = true
@@ -1123,6 +1125,8 @@ func _resolve_unit_attack(atk_idx: int, def_idx: int) -> void:
 
 	if int(d["hp"]) <= 0:
 		msg += " 💥 敌军全歼！"
+		if str(a["faction"]) == "song":
+			GameState.enemies_defeated += 1
 		if str(d["id"]) == "mongol_trebuchet" and str(a["faction"]) == "song":
 			GameState.trigger_eureka("tech_bronze_cannon", "战场缴获蒙古回回炮图纸")
 		(d["root"] as Node3D).queue_free()
@@ -1155,6 +1159,8 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 	if str(a["faction"]) == "song" and GameState.has_tech("tech_bronze_cannon"):
 		siege_mult += 0.25
 	var def_mod := 0.80 if (str(c["owner"]) == "song" and GameState.has_policy("pol_mountain_fort")) else 1.0
+	if str(c["owner"]) == "song" and GameState.completed_stages.has(2):
+		def_mod *= 0.85
 	var dmg := maxi(20, int(round(float(a["atk"]) * 0.96 * siege_mult * def_mod)))
 	var c_hp_after: int = maxi(0, c_hp_before - dmg)
 	c["hp"] = c_hp_after
@@ -1191,6 +1197,8 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 			GameState.city_owners[str(c["id"])] = str(a["faction"])
 			combat_logged.emit("⚠️ 急报！【%s】被敌军攻陷！" % c["name"])
 			EventBus.toast_message.emit("⚠️ 急报！【%s】被敌军攻陷！" % c["name"])
+			if str(c["id"]) == "linan":
+				GameState.trigger_linan_fallen(str(a["faction"]))
 	else:
 		_refresh_city_label(c)
 		var msg := "🔥 %s 猛攻【%s】，城防 -%d（余 %d/%d）" % [a["name"], c["name"], dmg, int(c["hp"]), int(c["max_hp"])]
@@ -1205,6 +1213,12 @@ func _resolve_city_siege(atk_idx: int, c: Dictionary) -> void:
 func end_strategic_turn() -> void:
 	_clear_highlights()
 	_recompute_supply()
+	for spy_k in GameState.spy_debuffs.keys():
+		var rem: int = int(GameState.spy_debuffs[spy_k]) - 1
+		if rem <= 0:
+			GameState.spy_debuffs.erase(spy_k)
+		else:
+			GameState.spy_debuffs[spy_k] = rem
 
 	# 1. 宋军补给回血 / 断粮损耗 & 重置行动
 	for u in unit_records:

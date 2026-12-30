@@ -32,6 +32,8 @@ var economy_panel: PanelContainer
 var court_panel: PanelContainer
 var harem_panel: PanelContainer
 var city_manage_panel: PanelContainer
+var rules_stage_panel: PanelContainer
+var game_over_overlay: ColorRect
 var title_screen: Control
 
 var city_toolbar: HBoxContainer
@@ -68,6 +70,7 @@ func _ready() -> void:
 	EventBus.dialogue_requested.connect(_show_dialogue)
 	EventBus.modal_requested.connect(_on_modal_requested)
 	EventBus.toast_message.connect(_show_toast)
+	EventBus.game_over_triggered.connect(_show_game_over)
 	_refresh_hud()
 	_set_hud_visible(false)
 	AudioManager.set_bgm_mode("palace")
@@ -188,6 +191,7 @@ func _build_hud() -> void:
 
 	_add_btn(nav_hb, "殿内", func(): _open_palace_room("chuigong"), "crimson")
 	_add_btn(nav_hb, "上朝", func(): _open_court_session(0), "gold")
+	_add_btn(nav_hb, "国运", func(): _toggle_modal(rules_stage_panel), "gold")
 	_add_btn(nav_hb, "户部", func(): _toggle_modal(economy_panel), "ink")
 	_add_btn(nav_hb, "格物", func(): _toggle_modal(tech_panel), "ink")
 	_add_btn(nav_hb, "后宫", func(): _toggle_modal(harem_panel), "ink")
@@ -344,6 +348,10 @@ func _build_modals() -> void:
 	city_manage_panel.z_index = 50
 	hud_root.add_child(city_manage_panel)
 
+	rules_stage_panel = load("res://scenes/ui/RulesStagePanel.gd").new()
+	rules_stage_panel.z_index = 52
+	hud_root.add_child(rules_stage_panel)
+
 	court_session_view = load("res://scenes/ui/CourtSessionView.gd").new()
 	court_session_view.z_index = 60
 	court_session_view.court_closed.connect(func(): _refresh_hud())
@@ -448,6 +456,8 @@ func _close_all_modals() -> void:
 	court_panel.visible = false
 	harem_panel.visible = false
 	city_manage_panel.visible = false
+	if rules_stage_panel != null:
+		rules_stage_panel.visible = false
 
 func _toggle_modal(target: PanelContainer) -> void:
 	var was_vis := target.visible
@@ -461,6 +471,60 @@ func _on_modal_requested(modal_name: String, payload: Dictionary) -> void:
 	_close_all_modals()
 	if modal_name == "city_manage":
 		city_manage_panel.open_for_city(payload, world_map)
+
+func _show_game_over(reason: String, detail: String) -> void:
+	_close_all_modals()
+	if game_over_overlay != null:
+		game_over_overlay.queue_free()
+	game_over_overlay = ColorRect.new()
+	game_over_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	game_over_overlay.color = Color(0.05, 0.02, 0.02, 0.88)
+	game_over_overlay.z_index = 140
+	hud_root.add_child(game_over_overlay)
+
+	var card := PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.custom_minimum_size = Vector2(540, 310)
+	card.offset_left = -270; card.offset_right = 270
+	card.offset_top = -155; card.offset_bottom = 155
+	card.add_theme_stylebox_override("panel", SongTheme.make_panel_style(Color(0.11, 0.04, 0.04, 0.96), SongTheme.COL_GOLD, 2, 8, 28, 22))
+	game_over_overlay.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+
+	var t := Label.new()
+	t.text = "山河泣血 · " + reason
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 24)
+	t.add_theme_color_override("font_color", Color(0.98, 0.42, 0.36))
+	vb.add_child(t)
+
+	var body := Label.new()
+	body.text = detail
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 15)
+	body.add_theme_color_override("font_color", Color(0.92, 0.88, 0.82))
+	vb.add_child(body)
+
+	var btn_hb := HBoxContainer.new()
+	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_hb.add_theme_constant_override("separation", 16)
+	vb.add_child(btn_hb)
+
+	_add_btn(btn_hb, "读取存档重振山河", func():
+		game_over_overlay.queue_free()
+		game_over_overlay = null
+		title_screen.open_pause()
+	, "gold")
+	_add_btn(btn_hb, "返回主菜单", func():
+		game_over_overlay.queue_free()
+		game_over_overlay = null
+		title_screen.open_title()
+	, "crimson")
 
 func _refresh_hud() -> void:
 	emp_avatar_rect.texture = PixelArtFactory.make_portrait_texture("incognito" if GameState.is_incognito else "emperor")
@@ -538,7 +602,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				dialogue_box.close_dialogue()
 			elif court_session_view.visible:
 				court_session_view._on_dismiss_court()
-			elif tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible:
+			elif tech_panel.visible or economy_panel.visible or court_panel.visible or harem_panel.visible or city_manage_panel.visible or (rules_stage_panel != null and rules_stage_panel.visible):
 				_close_all_modals()
 			elif title_screen.visible:
 				if title_screen.is_pause_mode:

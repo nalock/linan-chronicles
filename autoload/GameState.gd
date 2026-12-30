@@ -119,6 +119,20 @@ var captured_capitals: Array[String] = []
 var game_data: Dictionary = {}
 var battle_victory_shown: bool = false
 
+# 完整游戏规则引擎状态（五大历史阶段 / 民心与军粮 / 历史波次 / 停战与细作 / 临安陷落判负）
+var current_stage: int = 1
+var completed_stages: Array[int] = []
+var popular_morale: int = 72
+var army_starving: bool = false
+var mongol_truce_months: int = 0
+var enemies_defeated: int = 0
+var active_disaster: String = ""
+var disaster_months_left: int = 0
+var triggered_waves: Array[String] = []
+var maritime_treaties: Dictionary = {}
+var spy_debuffs: Dictionary = {}
+var linan_fallen: bool = false
+
 func _ready() -> void:
 	_load_game_data()
 	_init_domestic_defaults()
@@ -140,6 +154,18 @@ func _init_domestic_defaults() -> void:
 	last_exam_turn = 0
 	active_chains.clear()
 	completed_chain_ids.clear()
+	current_stage = 1
+	completed_stages.clear()
+	popular_morale = 72
+	army_starving = false
+	mongol_truce_months = 0
+	enemies_defeated = 0
+	active_disaster = ""
+	disaster_months_left = 0
+	triggered_waves.clear()
+	maritime_treaties = {"ryukyu": true}
+	spy_debuffs.clear()
+	linan_fallen = false
 	_try_spawn_memorial_chain()
 
 func _load_game_data() -> void:
@@ -270,6 +296,7 @@ func _process_monthly_economy() -> void:
 		"active_routes": maxi(3, song_cities >> 1),
 		"blocked_routes": 1 if str(diplomacy.get("mongol", "war")) == "war" else 0,
 	}
+	RulesEngine.process_monthly_rules(self)
 
 func _process_northern_recovery() -> void:
 	var spd := 24.0 if has_policy("pol_northern_migration") else 14.0
@@ -634,13 +661,14 @@ func stabilize_huizi() -> void:
 	EventBus.state_changed.emit()
 
 func upgrade_palace_wing(wing_key: String, cost_silver: int, cost_timber: int) -> bool:
-	if silver < cost_silver or int(resources["timber"]) < cost_timber:
-		EventBus.toast_message.emit("国库银两或珍木不足，无法扩建！")
+	var eff_silver := int(round(float(cost_silver) * (1.0 + float(inflation_rate))))
+	if silver < eff_silver or int(resources["timber"]) < cost_timber:
+		EventBus.toast_message.emit("国库银两（需 %d 贯）或珍木不足，无法扩建！" % eff_silver)
 		return false
 	if int(palace_levels.get(wing_key, 0)) >= 3:
 		EventBus.toast_message.emit("该宫殿院落已达帝国奇观最高级！")
 		return false
-	silver -= cost_silver
+	silver -= eff_silver
 	resources["timber"] = int(resources["timber"]) - cost_timber
 	palace_levels[wing_key] = int(palace_levels.get(wing_key, 0)) + 1
 	stats["prestige"] = mini(100, int(stats["prestige"]) + 4)
@@ -648,6 +676,15 @@ func upgrade_palace_wing(wing_key: String, cost_silver: int, cost_timber: int) -
 	EventBus.toast_message.emit("皇城扩建完成！新院落已落成。")
 	EventBus.state_changed.emit()
 	return true
+
+func trigger_linan_fallen(attacker_faction: String) -> void:
+	if linan_fallen:
+		return
+	linan_fallen = true
+	EventBus.sound_requested.emit("bell")
+	var detail := "端平%d年（%d年）%d月，行在临安终被【%s】攻破。\n钱塘烟火骤歇，大宋社稷倾覆，山河泣血。" % [year - 1233, year, month, attacker_faction]
+	EventBus.game_over_triggered.emit("行在临安陷落", detail)
+	EventBus.state_changed.emit()
 
 # ============================================================================
 # 多槽位存档与读档（user://saves/slot_1..3.json）
@@ -687,6 +724,12 @@ func save_game(slot: int) -> bool:
 		"officials": officials, "harem": harem, "heirs": heirs, "diplomacy": diplomacy,
 		"city_owners": city_owners, "world_units_snapshot": world_units_snapshot,
 		"captured_capitals": captured_capitals,
+		"current_stage": current_stage, "completed_stages": completed_stages,
+		"popular_morale": popular_morale, "army_starving": army_starving,
+		"mongol_truce_months": mongol_truce_months, "enemies_defeated": enemies_defeated,
+		"active_disaster": active_disaster, "disaster_months_left": disaster_months_left,
+		"triggered_waves": triggered_waves, "maritime_treaties": maritime_treaties,
+		"spy_debuffs": spy_debuffs, "linan_fallen": linan_fallen,
 	}
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -727,6 +770,20 @@ func load_game(slot: int) -> bool:
 	for ch in d.get("active_chains", []): active_chains.append(ch)
 	completed_chain_ids.clear()
 	for cid in d.get("completed_chain_ids", []): completed_chain_ids.append(str(cid))
+	current_stage = int(d.get("current_stage", 1))
+	completed_stages.clear()
+	for cs in d.get("completed_stages", []): completed_stages.append(int(cs))
+	popular_morale = int(d.get("popular_morale", 72))
+	army_starving = bool(d.get("army_starving", false))
+	mongol_truce_months = int(d.get("mongol_truce_months", 0))
+	enemies_defeated = int(d.get("enemies_defeated", 0))
+	active_disaster = str(d.get("active_disaster", ""))
+	disaster_months_left = int(d.get("disaster_months_left", 0))
+	triggered_waves.clear()
+	for tw in d.get("triggered_waves", []): triggered_waves.append(str(tw))
+	maritime_treaties = d.get("maritime_treaties", {"ryukyu": true})
+	spy_debuffs = d.get("spy_debuffs", {})
+	linan_fallen = bool(d.get("linan_fallen", false))
 	stats = d.get("stats", stats)
 	silver = int(d.get("silver", 1800))
 	huizi_credit = int(d.get("huizi_credit", 78))
