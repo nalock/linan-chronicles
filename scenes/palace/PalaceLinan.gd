@@ -392,20 +392,65 @@ func _spawn_qingming_city_props() -> void:
 			lsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			_city_props_root.add_child(lsp)
 
+var _shadow_mat: ShaderMaterial
+var _vol_char_sh: Shader
+var _emp_mesh_inst: MeshInstance3D
+var cit_shadow_mm: MultiMeshInstance3D
+
+func _get_shadow_mat() -> ShaderMaterial:
+	if _shadow_mat != null:
+		return _shadow_mat
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+void fragment() {
+	vec2 d = (UV - vec2(0.5)) * 2.0;
+	float r = length(d);
+	float alpha = smoothstep(1.0, 0.12, r) * 0.48;
+	ALBEDO = vec3(0.05, 0.04, 0.06);
+	ALPHA = alpha;
+}
+"""
+	_shadow_mat = ShaderMaterial.new()
+	_shadow_mat.shader = sh
+	return _shadow_mat
+
+func _make_ground_shadow_disc(radius: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(radius * 2.0, radius * 1.45)
+	mi.mesh = pm
+	mi.material_override = _get_shadow_mat()
+	mi.position = Vector3(0.0, 0.06, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+func _make_volumetric_char_node(tex: Texture2D, h_world: float, sway_speed: float = 2.6) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var aspect := float(maxi(1, tex.get_width())) / float(maxi(1, tex.get_height()))
+	var qm := QuadMesh.new()
+	qm.size = Vector2(h_world * aspect, h_world)
+	mi.mesh = qm
+	mi.position = Vector3(0.0, h_world * 0.5, 0.0)
+	if _vol_char_sh == null:
+		_vol_char_sh = load("res://shaders/hd2d_character_volume.gdshader")
+	if _vol_char_sh != null:
+		var sm := ShaderMaterial.new()
+		sm.shader = _vol_char_sh
+		sm.set_shader_parameter("char_tex", tex)
+		sm.set_shader_parameter("sway_speed", sway_speed)
+		mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return mi
+
 func _spawn_emperor_and_camera() -> void:
 	emp_node = Node3D.new()
 	var y0 := LinanMetropolisBuilder.terrain_height_at(emp_pos.x, emp_pos.y, GameState.current_capital == "汴京")
 	emp_node.position = Vector3(emp_pos.x, y0, emp_pos.y)
 	add_child(emp_node)
 
-	emp_sprite = Sprite3D.new()
-	emp_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	emp_sprite.shaded = true
-	emp_sprite.double_sided = true
-	emp_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	emp_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	emp_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	emp_node.add_child(emp_sprite)
+	emp_node.add_child(_make_ground_shadow_disc(1.35))
 	_refresh_emperor_skin()
 
 	active_prompt_label = Label3D.new()
@@ -439,35 +484,26 @@ func _apply_fixed_camera() -> void:
 	camera.look_at(cam_focus, Vector3.UP)
 
 func _refresh_emperor_skin() -> void:
-	if emp_sprite == null:
+	if emp_node == null:
 		return
 	var key := "incognito" if GameState.is_incognito else "emperor"
 	var tex := PixelArtFactory.make_hd2d_character_texture(key)
 	if tex != null:
-		emp_sprite.texture = tex
-		var th := float(maxi(1, tex.get_height()))
-		var h_world := 3.85
-		emp_sprite.pixel_size = h_world / th
-		emp_sprite.position = Vector3(0.0, h_world * 0.5, 0.0)
+		if _emp_mesh_inst != null and is_instance_valid(_emp_mesh_inst):
+			_emp_mesh_inst.queue_free()
+		_emp_mesh_inst = _make_volumetric_char_node(tex, 3.85, 2.5)
+		emp_node.add_child(_emp_mesh_inst)
 
 func _spawn_npcs() -> void:
+	var idx := 0
 	for info in FAMOUS_NPCS:
 		var holder := Node3D.new()
-		var spr := Sprite3D.new()
+		holder.add_child(_make_ground_shadow_disc(1.22))
 		var nid: String = str(info.get("id", "wen"))
 		var tex := PixelArtFactory.make_hd2d_character_texture(nid)
 		if tex != null:
-			spr.texture = tex
-			var h_world := 3.70
-			spr.pixel_size = h_world / float(maxi(1, tex.get_height()))
-			spr.position = Vector3(0.0, h_world * 0.5, 0.0)
-		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		spr.shaded = true
-		spr.double_sided = true
-		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-		spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		holder.add_child(spr)
+			holder.add_child(_make_volumetric_char_node(tex, 3.70, 2.2 + float(idx % 4) * 0.25))
+		idx += 1
 
 		var tag := Label3D.new()
 		tag.text = "%s\n[%s]" % [info["name"], info["title"]]
@@ -562,6 +598,19 @@ func _init_citizens() -> void:
 		var c: Dictionary = citizens[i]
 		mm.set_instance_custom_data(i, Color(float(c["col_idx"]), float(c["row_idx"]), float(c["phase"]), float(c["flip"])))
 	add_child(citizens_mm)
+
+	# 120 位路人脚下柔和接地阴影（1 Draw Call，消除漂浮纸片感）
+	cit_shadow_mm = MultiMeshInstance3D.new()
+	var smm := MultiMesh.new()
+	smm.transform_format = MultiMesh.TRANSFORM_3D
+	smm.instance_count = total_citizens
+	var spm := PlaneMesh.new()
+	spm.size = Vector2(2.0, 1.45)
+	smm.mesh = spm
+	cit_shadow_mm.multimesh = smm
+	cit_shadow_mm.material_override = _get_shadow_mat()
+	cit_shadow_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cit_shadow_mm)
 
 func _init_dynamic_props() -> void:
 	# 炉窑升腾白烟粒子（MultiMesh）
@@ -875,11 +924,14 @@ func _step_citizens(delta: float, is_b: bool) -> void:
 	var segs: Array = road_graph["segs"]
 	var adj: Array = road_graph["adj"]
 	var mm := citizens_mm.multimesh
+	var smm: MultiMesh = cit_shadow_mm.multimesh if cit_shadow_mm != null else null
 	var vis_cnt := mini(citizens.size(), maxi(30, int(float(citizens.size()) * (0.28 + GameState.city_prosperity / 115.0))))
 	for i in citizens.size():
 		var c: Dictionary = citizens[i]
 		if i >= vis_cnt:
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -100, 0)))
+			if smm != null:
+				smm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -100, 0)))
 			continue
 		var na: Dictionary = nodes[c["from"]]
 		var nb: Dictionary = nodes[c["to"]]
@@ -926,6 +978,8 @@ func _step_citizens(delta: float, is_b: bool) -> void:
 		var cz: float = a2["z"] + dz2 * c["t"] + nz * eff_lane
 		var cy: float = LinanMetropolisBuilder.terrain_height_at(cx, cz, is_b)
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, cy, cz)))
+		if smm != null:
+			smm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, cy + 0.05, cz)))
 
 func _step_dynamic_props() -> void:
 	if smoke_mm != null and not smoke_anchors.is_empty():
