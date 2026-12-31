@@ -340,14 +340,14 @@ func _refresh_gazette_and_princes() -> void:
 		lbl.add_theme_font_size_override("font_size", 13)
 		hb.add_child(lbl)
 
-		var h_idx := i
+		var h_idx: int = i
 		for cid in ["xiangyang", "quanzhou", "chengdu", "linan"]:
 			var b := Button.new()
 			b.text = str(RulesEngine.PRINCE_POSTS[cid]["name"])
 			b.tooltip_text = str(RulesEngine.PRINCE_POSTS[cid]["desc"])
-			SongTheme.style_button(b, "celadon" if post == cid else "ink")
+			SongTheme.style_button(b, "celadon" if post == str(cid) else "ink")
 			b.disabled = (age < 12)
-			var target_cid := cid
+			var target_cid: String = str(cid)
 			b.pressed.connect(func():
 				var res := RulesEngine.assign_prince_governor(GameState, h_idx, target_cid)
 				if not bool(res["ok"]): EventBus.toast_message.emit(str(res["msg"]))
@@ -389,8 +389,8 @@ func _refresh_city_facilities() -> void:
 			b.tooltip_text = str(fdef["desc"])
 			SongTheme.style_button(b, "celadon" if is_built else "gold")
 			b.disabled = is_built
-			var tc := cid
-			var tf := fkey
+			var tc: String = cid
+			var tf: String = str(fkey)
 			b.pressed.connect(func():
 				var res := RulesEngine.build_city_facility(GameState, tc, tf)
 				if not bool(res["ok"]): EventBus.toast_message.emit(str(res["msg"]))
