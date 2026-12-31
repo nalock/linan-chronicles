@@ -937,9 +937,9 @@ func _physics_process(delta: float) -> void:
 				_emp_dir_row = 2 if sx > 0.0 else 3
 			else:
 				_emp_dir_row = 1 if sy > 0.0 else 0
-			_emp_walk_t += delta * 10.5
+			_emp_walk_t += delta * 6.5
 			_emp_walk_mat.set_shader_parameter("frame_row", float(_emp_dir_row))
-			_emp_walk_mat.set_shader_parameter("frame_col", float(int(floor(_emp_walk_t)) % 8))
+			_emp_walk_mat.set_shader_parameter("frame_col", float(int(floor(_emp_walk_t)) % 4))
 		else:
 			_emp_walk_t = 0.0
 			_emp_walk_mat.set_shader_parameter("frame_col", 0.0)

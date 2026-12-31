@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D sheet_tex : source_color, filter_linear_mipmap;
-uniform float frame_col = 0.0; // 0..7
+uniform float frame_col = 0.0; // 0..3
 uniform float frame_row = 0.0; // 0=front, 1=back, 2=right, 3=left
 
 varying vec2 v_uv;
@@ -10,7 +10,7 @@ varying vec2 v_local_uv;
 
 void vertex() {
 	v_local_uv = UV;
-	v_uv = (vec2(frame_col, frame_row) + UV) / vec2(8.0, 4.0);
+	v_uv = (vec2(frame_col, frame_row) + UV) / vec2(4.0, 4.0);
 
 	// Y-axis cylindrical billboard facing camera
 	vec3 cam_right = vec3(VIEW_MATRIX[0][0], VIEW_MATRIX[1][0], VIEW_MATRIX[2][0]);
