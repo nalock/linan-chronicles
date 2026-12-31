@@ -483,14 +483,41 @@ func _apply_fixed_camera() -> void:
 	camera.position = cam_focus + Vector3(sin(FIXED_YAW) * horiz, vert, -cos(FIXED_YAW) * horiz)
 	camera.look_at(cam_focus, Vector3.UP)
 
+var _emp_walk_mat: ShaderMaterial
+var _emp_dir_row: int = 0
+var _emp_walk_t: float = 0.0
+var _emp_prev_pos: Vector2 = Vector2.ZERO
+
 func _refresh_emperor_skin() -> void:
 	if emp_node == null:
 		return
+	if _emp_mesh_inst != null and is_instance_valid(_emp_mesh_inst):
+		_emp_mesh_inst.queue_free()
+		_emp_mesh_inst = null
+	_emp_walk_mat = null
+
+	var sheet_tex := SongTheme.load_texture("res://assets/characters_hd2d/emperor_pixel_sheet.png") if not GameState.is_incognito else null
+	var walk_sh: Shader = load("res://shaders/hd2d_walk_4dir.gdshader")
+	if sheet_tex != null and walk_sh != null:
+		var mi := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(3.85, 3.85)
+		mi.mesh = qm
+		mi.position = Vector3(0.0, 1.925, 0.0)
+		_emp_walk_mat = ShaderMaterial.new()
+		_emp_walk_mat.shader = walk_sh
+		_emp_walk_mat.set_shader_parameter("sheet_tex", sheet_tex)
+		_emp_walk_mat.set_shader_parameter("frame_col", 0.0)
+		_emp_walk_mat.set_shader_parameter("frame_row", float(_emp_dir_row))
+		mi.material_override = _emp_walk_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_emp_mesh_inst = mi
+		emp_node.add_child(_emp_mesh_inst)
+		return
+
 	var key := "incognito" if GameState.is_incognito else "emperor"
 	var tex := PixelArtFactory.make_hd2d_character_texture(key)
 	if tex != null:
-		if _emp_mesh_inst != null and is_instance_valid(_emp_mesh_inst):
-			_emp_mesh_inst.queue_free()
 		_emp_mesh_inst = _make_volumetric_char_node(tex, 3.85, 2.5)
 		emp_node.add_child(_emp_mesh_inst)
 
@@ -898,6 +925,24 @@ func _physics_process(delta: float) -> void:
 		emp_moving = true
 
 	var emp_y := LinanMetropolisBuilder.terrain_height_at(emp_pos.x, emp_pos.y, is_b)
+	var dmove := emp_pos - _emp_prev_pos
+	_emp_prev_pos = emp_pos
+	if _emp_walk_mat != null and camera != null:
+		if emp_moving and dmove.length_squared() > 0.0001:
+			var cam_r := Vector2(camera.global_transform.basis.x.x, camera.global_transform.basis.x.z).normalized()
+			var cam_f := Vector2(-camera.global_transform.basis.z.x, -camera.global_transform.basis.z.z).normalized()
+			var sx := dmove.dot(cam_r)
+			var sy := dmove.dot(cam_f)
+			if absf(sx) >= absf(sy):
+				_emp_dir_row = 2 if sx > 0.0 else 3
+			else:
+				_emp_dir_row = 1 if sy > 0.0 else 0
+			_emp_walk_t += delta * 6.2
+			_emp_walk_mat.set_shader_parameter("frame_row", float(_emp_dir_row))
+			_emp_walk_mat.set_shader_parameter("frame_col", float(int(floor(_emp_walk_t)) % 4))
+		else:
+			_emp_walk_t = 0.0
+			_emp_walk_mat.set_shader_parameter("frame_col", 0.0)
 	emp_node.position = Vector3(emp_pos.x, emp_y, emp_pos.y)
 	if cam_mode == "follow":
 		cam_focus = cam_focus.lerp(emp_node.position + Vector3(0.0, 2.0, 0.0), minf(1.0, delta * 7.5))
