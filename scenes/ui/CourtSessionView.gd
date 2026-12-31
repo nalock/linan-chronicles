@@ -60,8 +60,9 @@ func _ready() -> void:
 	vp_container.add_child(sub_vp)
 
 	var hall_script := load("res://scenes/ui/CourtHall3D.gd") as GDScript
-	hall_3d = hall_script.new()
-	sub_vp.add_child(hall_3d)
+	if hall_script != null:
+		hall_3d = hall_script.new()
+		sub_vp.add_child(hall_3d)
 
 	# 2. 3D 投影悬浮名牌 + 人物点击热区层
 	stage_layer = Control.new()

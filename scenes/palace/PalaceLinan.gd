@@ -43,13 +43,14 @@ var is_dragging := false
 var drag_moved := false
 var drag_start := Vector2.ZERO
 
-# 120 位沿路漫步官民 + 6 位四时段历史名臣 + 动态烟柱
+# 120 位沿路漫步官民 + 11 位四时段历史名臣/名流 + 动态烟柱
 var citizens: Array[Dictionary] = []
 var smoke_anchors: Array[Vector3] = []
 var npc_nodes: Array[Dictionary] = []
 var interactables: Array[Dictionary] = []
 var anim_time := 0.0
 var last_build_sig := ""
+var _walk_4dir_shader: Shader = null
 
 const FAMOUS_NPCS := [
 	{
@@ -93,7 +94,7 @@ const FAMOUS_NPCS := [
 		]
 	},
 	{
-		"id": "wen", "name": "文天祥", "title": "太学才俊",
+		"id": "wen", "name": "文天祥", "title": "同平章事·文臣",
 		"col": Color(0.90, 0.88, 0.82), "acc": Color(0.13, 0.14, 0.17),
 		"sched": [
 			{"x": -86.0, "z": -76.0, "royal": "太学诸生晨读经史，闻陛下励精图治，皆愿投笔从戎、克复神州！", "incog": "赵兄所见略同！今日大宋须文武兼修、兼收格物新学！"},
@@ -110,6 +111,56 @@ const FAMOUS_NPCS := [
 			{"x": 92.0, "z": -68.0, "royal": "钱塘江潮正盛，五大码头与干船坞昼夜赶工，待钢铁突破便造蒸汽铁甲巨舰！", "incog": "这干船坞龙门架可是秦九韶大人亲自改良的！"},
 			{"x": 92.0, "z": -82.0, "royal": "蕃坊刚靠岸三艘阿拉伯香料船，市舶司今日收银颇丰！", "incog": "蕃坊市集热闹非凡，西洋星盘与南洋香料应有尽有！"},
 			{"x": 92.0, "z": -68.0, "royal": "江畔灯塔已亮，夜间船坞炉火不熄，护我大宋海疆！", "incog": "夜航有钱塘灯塔引路，绝无触礁之虞！"},
+		]
+	},
+	{
+		"id": "lu", "name": "陆秀夫", "title": "户部尚书·文臣",
+		"col": Color(0.76, 0.22, 0.18), "acc": Color(0.92, 0.80, 0.42),
+		"sched": [
+			{"x": 14.0, "z": 56.0, "royal": "陛下，六州秋税与市舶银账册已核清，可拨付三成充作荆襄军饷。", "incog": "公子也在看宫城早朝气象？愿圣上恤民省赋、充盈国库。"},
+			{"x": 0.0, "z": -26.0, "royal": "臣正巡查御街交子务与平准库，今岁会子兑银尚算平稳。", "incog": "米价微涨，赵兄莫慌，户部常平仓明日便会平价粜粮。"},
+			{"x": 14.0, "z": 32.0, "royal": "资政殿外已备好下月财政预算奏折，请陛下御览朱批。", "incog": "官署重地，若无公干还请在外街等候。"},
+			{"x": 0.0, "z": 32.0, "royal": "亥时灯下核对各地漕运损耗，一文国帑皆系百姓膏血，不敢懈怠。", "incog": "夜深露重，公子早些归家歇息吧。"},
+		]
+	},
+	{
+		"id": "jia", "name": "贾似道", "title": "参知政事·权臣",
+		"col": Color(0.54, 0.18, 0.46), "acc": Color(0.95, 0.82, 0.36),
+		"sched": [
+			{"x": -14.0, "z": 56.0, "royal": "陛下宽心，前线小股蒙骑不足为虑，临安歌舞升平才是太平气象。", "incog": "哟，这位公子面生得很，倒有几分贵气。"},
+			{"x": 16.0, "z": 84.0, "royal": "大庆殿礼仪章程臣已悉数打点妥当，诸司官员莫敢不从。", "incog": "宫禁之内非闲人可入，公子还是去清河坊听曲更自在。"},
+			{"x": -46.0, "z": -68.0, "royal": "微臣偶尔出宫体察商情……绝非流连瓦舍，请陛下明鉴！", "incog": "今夜樊楼斗蟋蟀押注百贯，赵公子要不要凑个热闹？"},
+			{"x": 0.0, "z": -16.0, "royal": "夜色已深，臣刚从和宁门外巡视回府，恭送圣驾。", "incog": "御街宵禁将至，赵公子快回罢。"},
+		]
+	},
+	{
+		"id": "shi", "name": "史弥远", "title": "礼部尚书·旧臣",
+		"col": Color(0.68, 0.16, 0.16), "acc": Color(0.86, 0.72, 0.36),
+		"sched": [
+			{"x": 0.0, "z": 84.0, "royal": "老臣参见陛下！祖宗成法行之二百余载，变法轻举恐动国本啊。", "incog": "年轻后生切莫妄议朝政，守成方能长久。"},
+			{"x": 20.0, "z": 56.0, "royal": "垂拱殿诸司礼制井然，太学经义科举不可因格物奇技而偏废。", "incog": "礼法纲常乃立国之基，公子当多读圣贤书。"},
+			{"x": -18.0, "z": 32.0, "royal": "臣正与中书舍人校勘旧典，若陛下欲行新政，还请三思而行。", "incog": "资政殿外清净雅致，老夫在此散步养神。"},
+			{"x": 16.0, "z": 14.0, "royal": "老臣年迈精力不济，嘱托内侍照料殿宇香火，先行告退。", "incog": "夜风渐凉，老夫也要回府歇息了。"},
+		]
+	},
+	{
+		"id": "yujie", "name": "余玠", "title": "兵部尚书·蜀帅",
+		"col": Color(0.28, 0.42, 0.34), "acc": Color(0.88, 0.74, 0.36),
+		"sched": [
+			{"x": -28.0, "z": 56.0, "royal": "陛下，臣已绘就川蜀钓鱼城等八大山城舆图，依山结寨可困蒙军十年！", "incog": "赵兄若懂山川形胜，不妨与余某共论守蜀方略！"},
+			{"x": 32.0, "z": 14.0, "royal": "演武场新募工兵已熟练架设回回炮防盾与山地鹿砦。", "incog": "练兵不仅靠勇武，更靠地利与后勤粮道。"},
+			{"x": 48.0, "z": -68.0, "royal": "臣来军器监催验新铸震天雷与神臂弓，川蜀前线急需补给！", "incog": "工坊炉火不息，大宋山河便有脊梁！"},
+			{"x": -28.0, "z": 32.0, "royal": "西庑值房灯火犹明，臣正核算各路关隘屯田军粮。", "incog": "夜深研读兵图，只盼早日收复汉中关陇。"},
+		]
+	},
+	{
+		"id": "ding", "name": "丁大全", "title": "殿前都指挥使",
+		"col": Color(0.42, 0.24, 0.20), "acc": Color(0.90, 0.72, 0.32),
+		"sched": [
+			{"x": 0.0, "z": -2.0, "royal": "末将率殿前司禁军拱卫和宁门，皇城内外水泄不通，请陛下安心！", "incog": "和宁门乃大内门户，闲杂人等不得擅闯！"},
+			{"x": 70.0, "z": -150.0, "royal": "殿前司三万精锐正在大营演练步人甲方阵，随时听候陛下调遣！", "incog": "禁军重地，公子止步！"},
+			{"x": 0.0, "z": -16.0, "royal": "臣正带队巡查十里御街治安，绝不容细作混入临安！", "incog": "御街巡防严密，百姓自可安居乐业。"},
+			{"x": 0.0, "z": 14.0, "royal": "宫城夜巡换岗完毕，各殿火烛无虞，恭请圣安！", "incog": "夜间宫禁森严，请速速出示腰牌！"},
 		]
 	},
 ]
@@ -488,6 +539,31 @@ var _emp_dir_row: int = 0
 var _emp_walk_t: float = 0.0
 var _emp_prev_pos: Vector2 = Vector2.ZERO
 
+func _get_walk_4dir_shader() -> Shader:
+	if _walk_4dir_shader == null:
+		_walk_4dir_shader = load("res://shaders/hd2d_walk_4dir.gdshader") as Shader
+	return _walk_4dir_shader
+
+func _make_walk_4dir_visual(char_id: String, height_m: float, init_row: int = 0) -> Dictionary:
+	var sheet_path := "res://assets/characters_hd2d/%s_pixel_sheet.png" % char_id
+	var sheet_tex := SongTheme.load_texture(sheet_path)
+	var walk_sh := _get_walk_4dir_shader()
+	if sheet_tex == null or walk_sh == null:
+		return {}
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(height_m, height_m)
+	mi.mesh = qm
+	mi.position = Vector3(0.0, height_m * 0.5, 0.0)
+	var smat := ShaderMaterial.new()
+	smat.shader = walk_sh
+	smat.set_shader_parameter("sheet_tex", sheet_tex)
+	smat.set_shader_parameter("frame_col", 0.0)
+	smat.set_shader_parameter("frame_row", float(init_row))
+	mi.material_override = smat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return {"mesh": mi, "mat": smat}
+
 func _refresh_emperor_skin() -> void:
 	if emp_node == null:
 		return
@@ -496,26 +572,14 @@ func _refresh_emperor_skin() -> void:
 		_emp_mesh_inst = null
 	_emp_walk_mat = null
 
-	var sheet_tex := SongTheme.load_texture("res://assets/characters_hd2d/emperor_pixel_sheet.png") if not GameState.is_incognito else null
-	var walk_sh: Shader = load("res://shaders/hd2d_walk_4dir.gdshader")
-	if sheet_tex != null and walk_sh != null:
-		var mi := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(3.85, 3.85)
-		mi.mesh = qm
-		mi.position = Vector3(0.0, 1.925, 0.0)
-		_emp_walk_mat = ShaderMaterial.new()
-		_emp_walk_mat.shader = walk_sh
-		_emp_walk_mat.set_shader_parameter("sheet_tex", sheet_tex)
-		_emp_walk_mat.set_shader_parameter("frame_col", 0.0)
-		_emp_walk_mat.set_shader_parameter("frame_row", float(_emp_dir_row))
-		mi.material_override = _emp_walk_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		_emp_mesh_inst = mi
+	var key := "incognito" if GameState.is_incognito else "emperor"
+	var w4 := _make_walk_4dir_visual(key, 3.85, _emp_dir_row)
+	if not w4.is_empty():
+		_emp_mesh_inst = w4["mesh"] as MeshInstance3D
+		_emp_walk_mat = w4["mat"] as ShaderMaterial
 		emp_node.add_child(_emp_mesh_inst)
 		return
 
-	var key := "incognito" if GameState.is_incognito else "emperor"
 	var tex := PixelArtFactory.make_hd2d_character_texture(key)
 	if tex != null:
 		_emp_mesh_inst = _make_volumetric_char_node(tex, 3.85, 2.5)
@@ -527,10 +591,15 @@ func _spawn_npcs() -> void:
 		var holder := Node3D.new()
 		holder.add_child(_make_ground_shadow_disc(1.22))
 		var nid: String = str(info.get("id", "wen"))
-		var tex := PixelArtFactory.make_hd2d_character_texture(nid)
-		if tex != null:
-			holder.add_child(_make_volumetric_char_node(tex, 3.70, 2.2 + float(idx % 4) * 0.25))
-		idx += 1
+		var walk_mat: ShaderMaterial = null
+		var w4 := _make_walk_4dir_visual(nid, 3.70, 0)
+		if not w4.is_empty():
+			holder.add_child(w4["mesh"] as MeshInstance3D)
+			walk_mat = w4["mat"] as ShaderMaterial
+		else:
+			var tex := PixelArtFactory.make_hd2d_character_texture(nid)
+			if tex != null:
+				holder.add_child(_make_volumetric_char_node(tex, 3.70, 2.2 + float(idx % 4) * 0.25))
 
 		var tag := Label3D.new()
 		tag.text = "%s\n[%s]" % [info["name"], info["title"]]
@@ -540,7 +609,22 @@ func _spawn_npcs() -> void:
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		holder.add_child(tag)
 		add_child(holder)
-		npc_nodes.append({"info": info, "node": holder})
+
+		npc_nodes.append({
+			"info": info,
+			"node": holder,
+			"walk_mat": walk_mat,
+			"pos": Vector2.ZERO,
+			"anchor": Vector2.ZERO,
+			"patrol_path": [] as Array[Vector2],
+			"pause_t": 1.0 + float(idx % 5) * 0.65,
+			"dir_row": 0,
+			"walk_t": 0.0,
+			"speed": 4.8 + float(idx % 4) * 0.45,
+			"seed": int((idx + 17) * 2654435761) & 0x7FFFFFFF,
+			"interact_ref": {},
+		})
+		idx += 1
 
 func _update_npc_schedules() -> void:
 	interactables.clear()
@@ -549,16 +633,138 @@ func _update_npc_schedules() -> void:
 	for entry in npc_nodes:
 		var info: Dictionary = entry["info"]
 		var sc: Dictionary = info["sched"][slot]
-		var y := LinanMetropolisBuilder.terrain_height_at(sc["x"], sc["z"], is_b)
-		var pos := Vector3(sc["x"], y, sc["z"])
+		var ax: float = float(sc["x"])
+		var az: float = float(sc["z"])
+		var pr: Dictionary = LinanMetropolisBuilder.project_to_road(road_graph, ax, az)
+		var sx: float = float(pr["px"]) if not pr.is_empty() else ax
+		var sz: float = float(pr["pz"]) if not pr.is_empty() else az
+		var y := LinanMetropolisBuilder.terrain_height_at(sx, sz, is_b)
+		var pos := Vector3(sx, y, sz)
 		entry["node"].position = pos
-		interactables.append({
+		entry["pos"] = Vector2(sx, sz)
+		entry["anchor"] = Vector2(sx, sz)
+		var empty_path: Array[Vector2] = []
+		entry["patrol_path"] = empty_path
+		entry["pause_t"] = 1.4 + float(int(entry["seed"]) % 25) * 0.12
+		entry["walk_t"] = 0.0
+		entry["dir_row"] = 0
+		var wmat: ShaderMaterial = entry["walk_mat"] as ShaderMaterial
+		if wmat != null:
+			wmat.set_shader_parameter("frame_row", 0.0)
+			wmat.set_shader_parameter("frame_col", 0.0)
+		var iref: Dictionary = {
 			"name": info["name"],
 			"title": info["title"],
 			"pos": pos,
 			"royal": sc["royal"],
 			"incog": sc["incog"],
-		})
+		}
+		entry["interact_ref"] = iref
+		interactables.append(iref)
+
+func _pick_npc_patrol_path(entry: Dictionary) -> Array[Vector2]:
+	var anchor: Vector2 = entry["anchor"] as Vector2
+	var cur: Vector2 = entry["pos"] as Vector2
+	var nodes: Array = road_graph["nodes"]
+	var anchor_in_palace: bool = (anchor.y >= -4.0 and absf(anchor.x) <= 44.0)
+	var candidates: Array[Vector2] = []
+	for nd in nodes:
+		var nd_dict: Dictionary = nd as Dictionary
+		var nd_area: String = str(nd_dict["area"])
+		if anchor_in_palace and nd_area != "palace":
+			continue
+		if not anchor_in_palace and nd_area == "palace":
+			continue
+		var p := Vector2(float(nd_dict["x"]), float(nd_dict["z"]))
+		var da := p.distance_to(anchor)
+		var dc := p.distance_to(cur)
+		if da <= 38.0 and dc >= 8.0:
+			candidates.append(p)
+	if anchor.distance_to(cur) >= 6.0:
+		candidates.append(anchor)
+	if candidates.is_empty():
+		var fallback: Array[Vector2] = []
+		return fallback
+	var next_seed: int = (int(entry["seed"]) * 1664525 + 1013904223) & 0x7FFFFFFF
+	entry["seed"] = next_seed
+	var goal: Vector2 = candidates[next_seed % candidates.size()]
+	return LinanMetropolisBuilder.find_road_path(road_graph, cur.x, cur.y, goal.x, goal.y)
+
+func _step_famous_npcs(delta: float, is_b: bool) -> void:
+	if npc_nodes.is_empty() or camera == null:
+		return
+	var cam_r := Vector2(camera.global_transform.basis.x.x, camera.global_transform.basis.x.z).normalized()
+	var cam_f := Vector2(-camera.global_transform.basis.z.x, -camera.global_transform.basis.z.z).normalized()
+
+	for entry in npc_nodes:
+		var holder: Node3D = entry["node"] as Node3D
+		if holder == null:
+			continue
+		var pos2: Vector2 = entry["pos"] as Vector2
+		var wmat: ShaderMaterial = entry["walk_mat"] as ShaderMaterial
+		var iref: Dictionary = entry["interact_ref"] as Dictionary
+
+		# 皇帝靠近时礼貌驻足面向圣驾，方便点击与 [E] 交谈
+		if pos2.distance_to(emp_pos) < 10.5:
+			if wmat != null:
+				entry["dir_row"] = 0
+				entry["walk_t"] = 0.0
+				wmat.set_shader_parameter("frame_row", 0.0)
+				wmat.set_shader_parameter("frame_col", 0.0)
+			continue
+
+		var ppath: Array[Vector2] = entry["patrol_path"] as Array[Vector2]
+		if ppath.is_empty():
+			var pt: float = float(entry["pause_t"]) - delta
+			entry["pause_t"] = pt
+			if wmat != null:
+				entry["walk_t"] = 0.0
+				wmat.set_shader_parameter("frame_col", 0.0)
+			if pt <= 0.0:
+				var new_path: Array[Vector2] = _pick_npc_patrol_path(entry)
+				entry["patrol_path"] = new_path
+				if new_path.is_empty():
+					entry["pause_t"] = 3.2
+			continue
+
+		var target: Vector2 = ppath[0]
+		var diff: Vector2 = target - pos2
+		var dist: float = diff.length()
+		var step: float = float(entry["speed"]) * delta
+		var moved := Vector2.ZERO
+		if dist <= step:
+			moved = diff
+			pos2 = target
+			ppath.remove_at(0)
+			if ppath.is_empty():
+				var ns: int = (int(entry["seed"]) * 1664525 + 1013904223) & 0x7FFFFFFF
+				entry["seed"] = ns
+				entry["pause_t"] = 2.4 + float(ns % 24) * 0.10
+		else:
+			moved = (diff / dist) * step
+			pos2 += moved
+
+		entry["pos"] = pos2
+		entry["patrol_path"] = ppath
+		var ny := LinanMetropolisBuilder.terrain_height_at(pos2.x, pos2.y, is_b)
+		var pos3 := Vector3(pos2.x, ny, pos2.y)
+		holder.position = pos3
+		if not iref.is_empty():
+			iref["pos"] = pos3
+
+		if wmat != null and moved.length_squared() > 0.00001:
+			var sx: float = moved.dot(cam_r)
+			var sy: float = moved.dot(cam_f)
+			var drow: int = 0
+			if absf(sx) >= absf(sy):
+				drow = 2 if sx > 0.0 else 3
+			else:
+				drow = 1 if sy > 0.0 else 0
+			var wt: float = float(entry["walk_t"]) + delta * 5.2
+			entry["dir_row"] = drow
+			entry["walk_t"] = wt
+			wmat.set_shader_parameter("frame_row", float(drow))
+			wmat.set_shader_parameter("frame_col", float(int(floor(wt)) % 4))
 
 func _init_citizens() -> void:
 	var segs: Array = road_graph["segs"]
@@ -948,7 +1154,10 @@ func _physics_process(delta: float) -> void:
 		cam_focus = cam_focus.lerp(emp_node.position + Vector3(0.0, 2.0, 0.0), minf(1.0, delta * 7.5))
 		_apply_fixed_camera()
 
-	# 2. 120 名市民严格沿 ROAD_SEGS 边对边移动（绝不跨墙跨河！）
+	# 2. 11 位核心命名大臣/名流沿所属区域路网小范围漫步 + 四方向行走动画
+	_step_famous_npcs(delta, is_b)
+
+	# 3. 120 名市民严格沿 ROAD_SEGS 边对边移动（绝不跨墙跨河！）
 	_step_citizens(delta, is_b)
 
 	# 3. 炉窑烟柱、西湖画舫、天工飞艇动画

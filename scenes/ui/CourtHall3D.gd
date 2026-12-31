@@ -357,10 +357,11 @@ func _build_chuigong_architecture() -> void:
 	var cross_beam := BoxMesh.new()
 	cross_beam.size = Vector3(18.0, 0.58, 0.52)
 
-	var pillar_zs := [2.4, -2.4, -7.2, -12.0, -16.8]
-	for pz in pillar_zs:
-		for side in [-1.0, 1.0]:
-			var px := side * 5.25
+	var pillar_zs: Array[float] = [2.4, -2.4, -7.2, -12.0, -16.8]
+	var sides: Array[float] = [-1.0, 1.0]
+	for pz: float in pillar_zs:
+		for side: float in sides:
+			var px: float = side * 5.25
 			_add_mesh(arch, pil_cyl, pillar_mat, Vector3(px, 4.2, pz))
 			_add_mesh(arch, plinth_cyl, stone_base_mat, Vector3(px, 0.17, pz))
 			_add_mesh(arch, collar_cyl, gold_trim_mat, Vector3(px, 0.38, pz))
@@ -691,7 +692,7 @@ func rebuild_assembly(officials_list: Array, portrait_fn: Callable) -> void:
 			_spawn_hd2d_figure(rtex, item["p"] as Vector3, 1.78, Color(0.94, 0.90, 0.85), float(i) * 0.55)
 
 	# 4. 远端大殿正门 4 名披甲殿前司侍卫（4 张不同盔甲武将面孔！）
-	var gxs := [-2.85, -1.55, 1.55, 2.85]
+	var gxs: Array[float] = [-2.85, -1.55, 1.55, 2.85]
 	for gi in gxs.size():
 		var gtex := SongTheme.load_texture(hd_dir + "guard_%d.png" % gi)
 		if gtex != null:

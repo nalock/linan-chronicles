@@ -209,6 +209,61 @@ static func make_seal_badge(stamp_text: String = "御览") -> PanelContainer:
 	p.add_child(lbl)
 	return p
 
+## 极简宋风图标数字芯片（图标 + 精炼数值 + 悬停说明），返回 {"node": PanelContainer, "label": Label}
+static func make_icon_chip(
+	icon_file: String,
+	val_text: String = "",
+	val_col: Color = COL_TEXT_LIGHT,
+	tip: String = "",
+	icon_px: int = 18
+) -> Dictionary:
+	var p := PanelContainer.new()
+	var sb := make_panel_style(Color(0.10, 0.11, 0.15, 0.90), Color(0.64, 0.50, 0.24, 0.75), 1, 5, 8, 3)
+	sb.shadow_size = 0
+	p.add_theme_stylebox_override("panel", sb)
+	p.tooltip_text = tip
+
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 5)
+	p.add_child(hb)
+
+	if not icon_file.is_empty():
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(float(icon_px), float(icon_px))
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.texture = load_texture("res://assets/ui/icons/" + icon_file)
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(ico)
+
+	var lbl := Label.new()
+	lbl.text = val_text
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", val_col)
+	hb.add_child(lbl)
+	return {"node": p, "label": lbl}
+
+## 极简宋风小铭牌（无 Emoji，用于兵种/状态/政策/关系短标）
+static func make_tag_pill(
+	tag_text: String,
+	bg_col: Color = Color(0.16, 0.17, 0.22, 0.92),
+	txt_col: Color = COL_GOLD_BRIGHT,
+	border_col: Color = Color(0.72, 0.56, 0.26, 0.85),
+	font_sz: int = 12
+) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := make_panel_style(bg_col, border_col, 1, 4, 7, 2)
+	sb.shadow_size = 0
+	p.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = tag_text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", font_sz)
+	lbl.add_theme_color_override("font_color", txt_col)
+	p.add_child(lbl)
+	return p
+
 ## 弹出宋式朱漆鎏金确认对话框（用于退出游戏、覆写存档、重大诏书决策等）
 static func show_confirm_dialog(
 	parent: Node,

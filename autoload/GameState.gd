@@ -1342,4 +1342,3 @@ func reprimand_official(idx: int) -> String:
 	EventBus.toast_message.emit(msg)
 	EventBus.state_changed.emit()
 	return msg
-
